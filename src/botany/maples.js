@@ -10,6 +10,11 @@
  *     layers  tiers of foliage up the crown;  gap: open air between tiers, 0–1
  *     pad     width of one foliage pad, share of crown radius
  *     flat    how level the twigs lie, 0–1;  wander: how sinuous the limbs are
+ *     kind    'cascade': limbs whose branches arch over and hang in tiers
+ *     limbs, spread, layers, wander as above;  arches: branches per tier
+ *     rise    how far a branch lifts before it turns over;  hang: how far it falls (both shares of height);  slope: 0 square shoulder → 1 tent
+ *     fan     length of side branchlets, share of crown radius;  weep: how strongly shoots droop
+ *     irregular  0 even mound → 1 lopsided and windswept
  *   leaf    – one adjustable blade (mapleLeaf.js), sizes in inches
  *     lobes, sinus (depth of the cuts), w (lobe width), peak (where a lobe is
  *     widest), cut/cutDepth (side cuts: fern leaf, laceleaf), teeth, reach (how
@@ -17,7 +22,7 @@
  *     (middle-lobe length), length, petiole
  *   foliage – how leaves sit: pairs per spray, hang (droop), loose (scatter),
  *     twiggy (fineness of branching), fill (leafiness)
- *   color   – the calendar (seasonStages below) plus edge, under, stem, and uneven: how
+ *   color   – the calendar (seasonStages below) plus edge (with edgeAmount, 0–1), under, stem, and uneven: how
  *     unevenly the crown turns: in fall, how far the shaded leaves lag the sunlit top
  *
  * Placed trees store the variety's key (`cv`) and read the rest from here, so
@@ -47,6 +52,54 @@ export const MAPLES = {
       open: 0xb02a34,
       stages: [{ day: [16, 42], color: 0x8a6a2a }, { day: [40, 80], color: 0x55762a }, { fall: [0, 0.18], color: 0xd0681c }, { fall: [0.1, 0.38], color: 0xc0201c }],
       under: 0x8fa070, stem: 0x9a3a30, uneven: 0.8,
+    },
+  },
+  // Burgundy lace from spring to fall on a low weeping mound that flares at the skirt; scarlet from the top down (Iseli).
+  winterqueen: {
+    name: 'Winter Queen Maple',
+    frame: { kind: 'cascade', fork: 0.12, limbs: 5, spread: 0.4, layers: 5, arches: 8, rise: 0.1, hang: 0.34, slope: 0.6, fan: 0.26, weep: 0.5, flat: 0.35, wander: 0.7, irregular: 0.5 },
+    leaf: { lobes: 7, sinus: 0.98, w: 0.125, peak: 0.5, cut: 6, cutDepth: 0.72, reach: 1.9, length: 3.4, petiole: 1 },
+    foliage: { pairs: 2, hang: 0.7, loose: 0.5, twiggy: 0.3, fill: 0.9 },
+    color: {
+      open: 0x9a1c30,
+      stages: [{ day: [15, 45], color: 0x5c1628 }, { fall: [0.05, 0.4], color: 0xcc1420 }],
+      under: 0x7a3a42, stem: 0x7a2028, uneven: 1,
+    },
+  },
+  // Coral-red new growth, green with a red edge, a dusky red blush in early fall, then orange and red, on a full dome (Iseli).
+  icedragon: {
+    name: 'Ice Dragon Maple',
+    frame: { kind: 'cascade', fork: 0.14, limbs: 6, spread: 0.42, layers: 5, arches: 11, rise: 0.12, hang: 0.4, slope: 0.4, fan: 0.24, weep: 0.65, flat: 0.3, wander: 0.5, irregular: 0.2 },
+    leaf: { lobes: 9, sinus: 0.95, w: 0.12, peak: 0.52, cut: 5, cutDepth: 0.6, reach: 2.1, length: 3.5, petiole: 1.1 },
+    foliage: { pairs: 2, hang: 0.8, loose: 0.5, twiggy: 0.3, fill: 0.9 },
+    color: {
+      open: 0xc23c2a,
+      stages: [{ day: [16, 48], color: 0x44702c }, { fall: [0, 0.2], color: 0x84383a }, { fall: [0.2, 0.4], color: 0xe86a08 }, { fall: [0.45, 0.8], color: 0xc82010 }],
+      edge: 0xa83022, edgeAmount: 0.45, under: 0x8fa070, stem: 0x9a4a36, uneven: 0.8,
+    },
+  },
+  // Bright yellow-green lace, orange in fall, on level tiers over a visible trunk; the most open and tree-like of the four (Iseli).
+  cascadia: {
+    name: 'Cascadia Maple',
+    frame: { kind: 'cascade', fork: 0.2, limbs: 6, spread: 0.6, layers: 5, arches: 9, rise: 0.1, hang: 0.14, slope: 0.4, fan: 0.28, weep: 0.15, flat: 0.55, wander: 0.9, irregular: 0.7 },
+    leaf: { lobes: 9, sinus: 0.98, w: 0.115, peak: 0.45, cut: 7, cutDepth: 0.7, reach: 2.1, length: 3.2, petiole: 1 },
+    foliage: { pairs: 2, hang: 0.3, loose: 0.6, twiggy: 0.4, fill: 0.8 },
+    color: {
+      open: 0x9aa83c,
+      stages: [{ day: [20, 60], color: 0x64902e }, { fall: [0, 0.2], color: 0xe49410 }, { fall: [0.08, 0.42], color: 0xdc4c0c }],
+      under: 0x9ab47a, stem: 0x7a5a30, uneven: 0.8,
+    },
+  },
+  // Small and gently cascading, a full low tent; deep green, then gold inside with red and orange over the crest (Iseli).
+  wabisabi: {
+    name: 'Wabi Sabi Maple',
+    frame: { kind: 'cascade', fork: 0.16, limbs: 5, spread: 0.45, layers: 5, arches: 8, rise: 0.1, hang: 0.34, slope: 0.6, fan: 0.24, weep: 0.5, flat: 0.4, wander: 0.9, irregular: 0.45 },
+    leaf: { lobes: 7, sinus: 0.97, w: 0.095, peak: 0.45, cut: 4, cutDepth: 0.4, reach: 1.9, length: 3, petiole: 1 },
+    foliage: { pairs: 2, hang: 0.65, loose: 0.55, twiggy: 0.3, fill: 0.85 },
+    color: {
+      open: 0x6a8c34,
+      stages: [{ day: [20, 55], color: 0x36602a }, { fall: [0, 0.2], color: 0xe89c08 }, { fall: [0.1, 0.4], color: 0xe45c0c }, { fall: [0.4, 0.75], color: 0xbc2010 }],
+      under: 0x8aa070, stem: 0xa03028, uneven: 1,
     },
   },
 };

@@ -244,7 +244,7 @@ function mapleMaterial({ map, luma, color }) {
     uUnder: { value: new THREE.Color(color.under) },
     uStem: { value: new THREE.Color(color.stem) },
     uEdge: { value: new THREE.Color(color.edge ?? 0) },
-    uEdgeOn: { value: color.edge == null ? 0 : 1 },
+    uEdgeOn: { value: color.edge == null ? 0 : color.edgeAmount ?? 1 },
     uLumaNorm: { value: 1 / luma },
     ...SUN,
   };
