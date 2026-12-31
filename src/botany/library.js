@@ -6,6 +6,7 @@ import { leafCard, shootCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
 import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
+import { samaraCard } from './samara.js';
 import { leafLitter } from '../scene/ground.js';
 
 /*
@@ -36,6 +37,7 @@ class Buf {
     this.nor = [];
     this.uv = [];
     this.idx = [];
+    this.young = null; // share of young wood per vertex, for trees with coloured twigs
   }
   get count() {
     return this.pos.length / 3;
@@ -45,6 +47,7 @@ class Buf {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    if (this.young) g.setAttribute('aYoung', new THREE.Float32BufferAttribute(this.young, 1));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     g.computeBoundingSphere();
     return g;
@@ -52,7 +55,7 @@ class Buf {
 }
 
 /** Tapered tube through pts with per-point radii; UVs in world units so bark texel density is even. */
-function tube(B, pts, rs, texSize, flare = 0) {
+function tube(B, pts, rs, texSize, flare = 0, young = null) {
   if (pts.length < 2) return;
   const rMax = Math.max(...rs);
   const segs = rMax > 0.6 ? 14 : rMax > 0.25 ? 10 : rMax > 0.08 ? 6 : rMax > 0.035 ? 4 : 3;
@@ -82,6 +85,7 @@ function tube(B, pts, rs, texSize, flare = 0) {
       B.pos.push(p.x + ox * r, p.y + oy * r, p.z + oz * r);
       B.nor.push(ox, oy, oz);
       B.uv.push((s / segs) * wraps, v);
+      if (young) B.young.push(young(rs[i]));
     }
   }
   const row = segs + 1;
@@ -434,7 +438,7 @@ export class TreeLibrary {
   #grow(t, key, profile, crownBase, draft) {
     const cv = mapleKey(t);
     const maple = cv && MAPLES[cv];
-    const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy } : SPECIES[key];
+    const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy, ornaments: maple.seeds ? [seedOrnament(maple.seeds)] : [] } : SPECIES[key];
     const H = Math.max(2, t.height);
     const R = Math.max(0.5, t.spread / 2);
     const dens = Math.round(THREE.MathUtils.clamp(t.density ?? 0.85, 0.1, 1) * 20) / 20;
@@ -475,7 +479,11 @@ export class TreeLibrary {
     // Bark mesh, built once per growth.
     const B = new Buf();
     const texSize = this.#barkMaterial(barkKey(t, key)).userData.texSize;
-    g.chains.forEach((c, i) => tube(B, c.pts, c.rs, texSize, i === 0 ? Math.min(2.5, H * 0.08) : 0));
+    // Coloured young wood fades into bark as a branch thickens past the twig's own size.
+    const tw = maple?.twig;
+    if (tw) B.young = [];
+    const young = tw ? (r) => 1 - THREE.MathUtils.smoothstep(r / g.twigR, tw.reach * 0.6, tw.reach) : null;
+    g.chains.forEach((c, i) => tube(B, c.pts, c.rs, texSize, i === 0 ? Math.min(2.5, H * 0.08) : 0, young));
     g.barkGeo = B.geometry();
     g.barkGeo.userData.shared = true;
     if (g.core) {
@@ -501,7 +509,10 @@ export class TreeLibrary {
     inner.rotation.y = ((t.id ?? 0) * 2.399963) % (Math.PI * 2);
     grp.add(inner);
 
-    const bark = new THREE.Mesh(g.barkGeo, this.#barkMaterial(barkKey(t, key)));
+    const variety = MAPLES[mapleKey(t)];
+    const plain = this.#barkMaterial(barkKey(t, key));
+    const bark = new THREE.Mesh(g.barkGeo, variety?.twig ? twigMaterial(plain, variety.twig) : plain);
+    if (variety?.twig) bark.userData.twigs = true;
     bark.castShadow = bark.receiveShadow = true;
     bark.raycast = () => {};
     inner.add(bark);
@@ -615,6 +626,14 @@ export class TreeLibrary {
       const colors = t.bloom || DEFAULT_BLOOM[orn.type];
       mesh = new THREE.InstancedMesh(crossGeometry(orn.type === 'panicle' ? 0.75 : 1), flowerMaterial(tex.map, tex.luma, colors), n);
       fillAttrs(mesh.geometry, orn.list.map((o) => o.rand), null, null);
+    } else if (orn.type === 'samara') {
+      const geo = crossGeometry(1);
+      if (!orn.up) geo.rotateX(Math.PI);
+      else geo.rotateX(Math.PI).translate(0, 1, 0);
+      const mat = new THREE.MeshStandardMaterial({ map: samaraCard(...orn.color), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.7 });
+      // Tinted per tree as the seeds ripen (writeOrnament), so it is this tree's own.
+      mat.userData.uniforms = {};
+      mesh = new THREE.InstancedMesh(geo, mat, n);
     } else if (orn.type === 'bract') {
       const tex = bractCard();
       const mat = new THREE.MeshStandardMaterial({ map: tex.map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
@@ -652,6 +671,7 @@ export class TreeLibrary {
         }
         writeLeaves(o, season);
       }
+      if (o.userData.twigs) writeTwigs(o.material.userData, season);
       if (o.userData.orn) writeOrnament(o, season);
       if (o.userData.litter) writeLitter(o, season);
     });
@@ -660,6 +680,44 @@ export class TreeLibrary {
   setFall(root, fall) {
     this.setSeason(root, { fall, grow: 1 });
   }
+}
+
+/* A variety's seeds, as an ornament with its own window and colours (wing, seed). */
+function seedOrnament({ color, seed = color, day, amount = 0.3, size = 1, up = false, ripens = true }) {
+  return { type: 'samara', from: day[0], to: day[1], color: [color, seed], amount, size, up, ripens };
+}
+
+/*
+ * Bark whose youngest wood has its own colour. The tint multiplies the bark
+ * scan, whose mean reflectance (linear, already warmed by the maple tint) is
+ * divided out, so a twig lands on the colour the variety asks for.
+ */
+const BARK_MEAN = [0.073, 0.056, 0.03];
+function twigMaterial(plain, twig) {
+  const mul = (hex) => {
+    const c = new THREE.Color(hex);
+    return new THREE.Vector3(c.r / BARK_MEAN[0], c.g / BARK_MEAN[1], c.b / BARK_MEAN[2]);
+  };
+  const mat = plain.clone();
+  const uniforms = { uTwig: { value: mul(twig.color) } };
+  mat.userData = { uniforms, twig: { summer: mul(twig.color), winter: mul(twig.winter ?? twig.color) } };
+  mat.customProgramCacheKey = () => 'yard-twig1';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTwig = uniforms.uTwig;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aYoung;\nvarying float vYoung;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvYoung = aYoung;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTwig;\nvarying float vYoung;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), uTwig, vYoung);');
+  };
+  return mat;
+}
+/* Twigs hold their growing colour while in leaf and turn to the winter one as the leaves do. */
+function writeTwigs({ uniforms, twig }, season) {
+  const out = (season.day ?? 60) < 0 || (season.sinceDrop ?? -99) >= 0;
+  const k = out ? 1 : Math.max(1 - (season.grow ?? 1), season.fall ?? 0);
+  uniforms.uTwig.value.lerpVectors(twig.summer, twig.winter, k);
 }
 
 /* Litter builds as leaves drop, lies for about three weeks, then is raked or blown away. */
@@ -707,6 +765,8 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
+const _c = new THREE.Color();
+const DRY_SEED = 0xc8a878; // a ripe samara dries papery tan
 
 /* Leaves expand over the fortnight after leaf-out and fall a few at a time before leaf drop. */
 function writeLeaves(mesh, season) {
@@ -734,7 +794,7 @@ function writeLeaves(mesh, season) {
 }
 
 /* Ornaments appear and go inside their window; flowers open and drop a few at a time. */
-const ORN_SIZE = { blossom: 0.42, panicle: 0.95, smoke: 1.8, bract: 0.45, catkin: 0.28, strobile: 0.12, acorn: 0.14, drupe: 0.06, pome: 0.1, berry: 0.06, pod: 1.2, cone: 0.35 };
+const ORN_SIZE = { blossom: 0.42, panicle: 0.95, smoke: 1.8, bract: 0.45, samara: 0.42, catkin: 0.28, strobile: 0.12, acorn: 0.14, drupe: 0.06, pome: 0.1, berry: 0.06, pod: 1.2, cone: 0.35 };
 function writeOrnament(mesh, season) {
   const orn = mesh.userData.orn;
   const day = season.day ?? 60;
@@ -757,6 +817,7 @@ function writeOrnament(mesh, season) {
       if (orn.winter) amount = Math.min(1, ph / 0.1);
     }
   }
+  if (orn.type === 'samara') mesh.material.color.set(0xffffff).lerp(_c.set(DRY_SEED), orn.ripens ? THREE.MathUtils.smoothstep(phase, 0.7, 1) : 0);
   if (orn.bloom && mesh.material.userData.uniforms) mesh.material.userData.uniforms.uPhase.value = phase;
   const key = amount.toFixed(3);
   if (mesh.userData.seasonKey === key) return;
@@ -767,7 +828,7 @@ function writeOrnament(mesh, season) {
   for (let i = 0; i < orn.list.length; i++) {
     const o = orn.list[i];
     const k = o.rand < amount ? 1 : 0;
-    const up = orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke' || orn.type === 'bract' ? 1 : -1;
+    const up = orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke' || orn.type === 'bract' || orn.type === 'samara' ? 1 : -1;
     const dir = o.dir.clone();
     if (up < 0) dir.set(dir.x * 0.3, -1, dir.z * 0.3).normalize();
     const x = Math.abs(dir.y) < 0.95 ? V().crossVectors(dir, V(0, 1, 0)).normalize() : V(1, 0, 0);

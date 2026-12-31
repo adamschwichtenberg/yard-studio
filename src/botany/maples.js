@@ -27,6 +27,12 @@
  *     unevenly the crown turns: in fall, how far the shaded leaves lag the sunlit top
  *     tip     young shoots in another colour: { color, amount 0–1, day: when they fade }
  *
+ *   seeds   – winged seeds: color (wings), seed (the colour they fade to at the seed),
+ *     day (first and last, after leaf-out), amount 0–1, size, up (held above the leaves,
+ *     not hanging), ripens (false: gone before they dry)
+ *   twig    – young wood: color in leaf, winter colour, reach (how far toward
+ *     older wood it runs, in twig thicknesses)
+ *
  * Placed trees store the variety's key (`cv`) and read the rest from here, so
  * improvements reach saved yards. Sizes, names and notes stay with the presets
  * in app.js.
@@ -43,6 +49,8 @@ export const MAPLES = {
       stages: [{ day: [14, 45], color: 0x5a121c }, { day: [75, 110], color: 0x4c161a }, { fall: [0, 0.35], color: 0xb01c18 }],
       under: 0x7a3a3c, stem: 0x7a2028, uneven: 0.4,
     },
+    seeds: { color: 0xa82a2c, day: [40, 172], amount: 0.3 },
+    twig: { color: 0x6a2830, reach: 2.6 },
   },
   // Red new leaves, bronze then green by midsummer, scarlet over orange in fall; branched almost to the ground (Iseli).
   northwind: {
@@ -55,6 +63,8 @@ export const MAPLES = {
       stages: [{ day: [16, 42], color: 0x8a6a2a }, { day: [40, 80], color: 0x55762a }, { fall: [0, 0.18], color: 0xd0681c }, { fall: [0.1, 0.38], color: 0xc0201c }],
       under: 0x8fa070, stem: 0x9a3a30, uneven: 0.8,
     },
+    seeds: { color: 0xf0707e, seed: 0xe0d880, day: [30, 165], amount: 0.6, size: 0.9, up: true },
+    twig: { color: 0x6a4450, reach: 2.6 },
   },
   // Merlot leaves under bright red tips burnish to bronze, then turn golden orange and red; a neat oval in level tiers (Iseli).
   alpenglow: {
@@ -67,6 +77,7 @@ export const MAPLES = {
       stages: [{ day: [6, 26], color: 0x5a1a2c }, { day: [65, 115], color: 0x5e3226 }, { fall: [0, 0.22], color: 0xe07a0c }, { fall: [0.32, 0.9], color: 0xc4281c }],
       tip: { color: 0xd8202a, amount: 0.3, day: [40, 90] }, under: 0x86504a, stem: 0x8a2430, uneven: 0.8,
     },
+    twig: { color: 0xb85a3c, winter: 0x6a5a30, reach: 2.6 },
   },
   // Chartreuse new leaves turn full gold for summer, blushed orange at the tips, then coral red; broad, with drooping sprays (Iseli).
   arcticgold: {
@@ -79,6 +90,7 @@ export const MAPLES = {
       stages: [{ day: [14, 40], color: 0xe4ac08 }, { fall: [0, 0.18], color: 0xe4681c }, { fall: [0.12, 0.4], color: 0xd03424 }, { fall: [0.5, 1.1], color: 0xb81c40 }],
       tip: { color: 0xe88420, amount: 0.25, day: [80, 150] }, under: 0xc8a820, stem: 0x9a5a30, uneven: 0.8,
     },
+    twig: { color: 0xa85050, winter: 0x844642, reach: 2.6 },
   },
   // The broadest, with big leaves cut like a fern: green, then dusky plum over green, gold and red together in fall (Iseli).
   arcticjade: {
@@ -91,6 +103,7 @@ export const MAPLES = {
       stages: [{ day: [16, 50], color: 0x4a7a2e }, { fall: [0, 0.08], color: 0x7a2c3a }, { fall: [0.18, 0.28], color: 0xe89a08 }, { fall: [0.3, 0.55], color: 0xc42414 }],
       tip: { color: 0x84983a, amount: 0.35, day: [110, 170] }, under: 0x8fa878, stem: 0x7a6a3a, uneven: 1,
     },
+    twig: { color: 0x7a8038, reach: 2.6 },
   },
   // Amber and pink new leaves turn yellow-green, then green; fall runs orange, wine, then fire-engine red, the brightest last (Iseli).
   finalfire: {
@@ -103,6 +116,7 @@ export const MAPLES = {
       stages: [{ day: [6, 22], color: 0x9cb038 }, { day: [28, 60], color: 0x558430 }, { fall: [0, 0.14], color: 0xdc5a1c }, { fall: [0.12, 0.3], color: 0x8c1830 }, { fall: [0.34, 0.55], color: 0xe02014 }],
       tip: { color: 0xd46850, amount: 0.28, day: [35, 65] }, under: 0x8fa070, stem: 0x9a3a30, uneven: 0.6,
     },
+    twig: { color: 0x8a4a44, reach: 1.9 },
   },
   // Hot coral new leaves cool through orange-gold to green with red shoots, rust and dark red in fall; the airiest, with small slim stars (Iseli).
   firstflame: {
@@ -115,6 +129,7 @@ export const MAPLES = {
       stages: [{ day: [10, 24], color: 0xe4a01c }, { day: [28, 58], color: 0x6c9a34 }, { fall: [0.05, 0.4], color: 0xb8541e }, { fall: [0.3, 0.8], color: 0x8e2428 }],
       tip: { color: 0xc83a44, amount: 0.26, day: [70, 120] }, under: 0x8fa070, stem: 0xa03a30, uneven: 1,
     },
+    twig: { color: 0x9a5a50, reach: 2.6 },
   },
   // A dense dwarf globe of small leaves folded like paper cranes; lime tips on dark green, then orange and yellow (Iseli).
   origami: {
@@ -127,6 +142,7 @@ export const MAPLES = {
       stages: [{ day: [12, 45], color: 0x2f5a2c }, { fall: [0, 0.2], color: 0xe8a80c }, { fall: [0.06, 0.45], color: 0xe0601a }, { fall: [0.55, 1.2], color: 0xc83418 }],
       tip: { color: 0xb4cc38, amount: 0.28, day: [90, 150] }, under: 0x7a9a5a, stem: 0x8a5a34, uneven: 0.9,
     },
+    twig: { color: 0x8a5a48, reach: 2.4 },
   },
   // Burgundy lace from spring to fall on a low weeping mound that flares at the skirt; scarlet from the top down (Iseli).
   winterqueen: {
@@ -139,6 +155,7 @@ export const MAPLES = {
       stages: [{ day: [15, 45], color: 0x5c1628 }, { fall: [0.05, 0.4], color: 0xcc1420 }],
       under: 0x7a3a42, stem: 0x7a2028, uneven: 1,
     },
+    twig: { color: 0xa8707a, winter: 0x76505a, reach: 1.6 },
   },
   // Coral-red new growth, green with a red edge, a dusky red blush in early fall, then orange and red, on a full dome (Iseli).
   icedragon: {
@@ -151,6 +168,7 @@ export const MAPLES = {
       stages: [{ day: [16, 48], color: 0x44702c }, { fall: [0, 0.2], color: 0x84383a }, { fall: [0.2, 0.4], color: 0xe86a08 }, { fall: [0.45, 0.8], color: 0xc82010 }],
       edge: 0xa83022, edgeAmount: 0.45, under: 0x8fa070, stem: 0x9a4a36, uneven: 0.8,
     },
+    twig: { color: 0xc06a60, winter: 0x8a4c46, reach: 1.6 },
   },
   // Bright yellow-green lace, orange in fall, on level tiers over a visible trunk; the most open and tree-like of the four (Iseli).
   cascadia: {
@@ -163,6 +181,7 @@ export const MAPLES = {
       stages: [{ day: [20, 60], color: 0x64902e }, { fall: [0, 0.2], color: 0xe49410 }, { fall: [0.08, 0.42], color: 0xdc4c0c }],
       under: 0x9ab47a, stem: 0x7a5a30, uneven: 0.8,
     },
+    twig: { color: 0x5e4650, reach: 1.6 },
   },
   // Small and gently cascading, a full low tent; deep green, then gold inside with red and orange over the crest (Iseli).
   wabisabi: {
@@ -175,6 +194,8 @@ export const MAPLES = {
       stages: [{ day: [20, 55], color: 0x36602a }, { fall: [0, 0.2], color: 0xe89c08 }, { fall: [0.1, 0.4], color: 0xe45c0c }, { fall: [0.4, 0.75], color: 0xbc2010 }],
       under: 0x8aa070, stem: 0xa03028, uneven: 1,
     },
+    seeds: { color: 0xd02c40, seed: 0xf0b888, day: [8, 48], amount: 0.3, size: 0.65, up: true, ripens: false },
+    twig: { color: 0xc0a8a0, winter: 0x9c8882, reach: 1.6 },
   },
 };
 

@@ -103,11 +103,29 @@ function photoMaterial(mat, mesh) {
     map.needsUpdate = true;
     return new THREE.MeshStandardMaterial({ map, color: mat.color, alphaMap: discAlpha(), transparent: true, opacity: mat.opacity, roughness: 0.95, depthWrite: false });
   }
+  if (u?.uTwig) {
+    // Young wood: the live shader's tint, carried on vertex colours (see twigColors).
+    const m = new THREE.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, color: mat.color, roughness: mat.roughness, vertexColors: true });
+    m.normalScale.copy(mat.normalScale);
+    return m;
+  }
   if (mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial) return mat;
   return null;
 }
 
 /* ------------------------------------------------------------ baking */
+
+/** Four components: the path tracer misreads three when it merges meshes. */
+function twigColors(geo, tint) {
+  const y = geo.attributes.aYoung;
+  const C = new Float32Array(y.count * 4);
+  for (let i = 0; i < y.count; i++) {
+    const k = y.getX(i);
+    C.set([1 + (tint.x - 1) * k, 1 + (tint.y - 1) * k, 1 + (tint.z - 1) * k, 1], i * 4);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(C, 4));
+  geo.deleteAttribute('aYoung');
+}
 
 function bakeInstanced(mesh) {
   const src = mesh.geometry;
@@ -205,6 +223,7 @@ function buildPhotoScene(scene, exclude) {
     } else {
       geo = o.geometry.clone();
       geo.applyMatrix4(o.matrixWorld);
+      if (mat.userData?.uniforms?.uTwig) twigColors(geo, mat.userData.uniforms.uTwig.value);
     }
     owned.push(geo);
     out.add(new THREE.Mesh(geo, pm));

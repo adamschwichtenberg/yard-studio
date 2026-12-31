@@ -388,7 +388,7 @@ export function growBroadleaf(p) {
   const chains = buildChains(nodes, rad);
   const leaves = placeLeaves(nodes, rad, depth, { ...p, envelope, crownH, D, r, streamers, chains });
   const ornaments = placeOrnaments(nodes, depth, { ...p, envelope, crownH, D, r, leafLen: leaves.length || D });
-  return { chains, leaves, ornaments, trunkR, D };
+  return { chains, leaves, ornaments, trunkR, D, twigR: r0 };
 }
 
 /*
@@ -917,12 +917,38 @@ function emptyLeaves() {
   return { count: 0, pos: new Float32Array(0), quat: new Float32Array(0), scale: new Float32Array(0), rand: new Float32Array(0), ao: new Float32Array(0), order: new Float32Array(0), length: 0 };
 }
 
+/* Maple seeds: clusters at the shoot tips, hanging among the leaves or held up above them. */
+function placeSamaras(nodes, depth, orn, p) {
+  const { cb, envelope, r, H } = p;
+  const list = [];
+  // A sapling carries none; a tree comes into full seed as it gains height.
+  const bearing = orn.amount * THREE.MathUtils.clamp((H - 3) / 4, 0, 1);
+  for (let i = 0; i < nodes.length; i++) {
+    if (depth[i] > 0 || nodes.parent[i] < 0 || nodes.pos[i].y < cb) continue;
+    const b = nodes.pos[i];
+    const outer = THREE.MathUtils.clamp(Math.hypot(b.x, b.z) / Math.max(0.3, envelope(b.y)), 0, 1);
+    if (r() > bearing * (0.3 + 0.7 * outer)) continue;
+    const dir = V().subVectors(b, nodes.pos[nodes.parent[i]]).normalize();
+    const n = 1 + Math.round(r() * 1.4);
+    for (let k = 0; k < n; k++) {
+      const pos = b.clone().addScaledVector(dir, 0.1 + 0.3 * r()).addScaledVector(randUnit(r), k * 0.2);
+      pos.y += orn.up ? 0.12 + 0.2 * orn.size : -0.05; // clear of the leaves, or down among them
+      list.push({ pos, dir: V(dir.x * 0.4, 1, dir.z * 0.4).addScaledVector(randUnit(r), 0.3).normalize(), rand: r(), outer });
+    }
+  }
+  return list;
+}
+
 /* Flowers, fruit, catkins, acorns, pods: hung from shoot tips. */
 function placeOrnaments(nodes, depth, p) {
   const { sp, cb, crownH, envelope, r, H } = p;
   const out = [];
   for (const orn of sp.ornaments || []) {
     const list = [];
+    if (orn.type === 'samara') {
+      out.push({ ...orn, list: placeSamaras(nodes, depth, orn, p) });
+      continue;
+    }
     // Trees that flower on bare wood (redbud, magnolia, plums) carry flowers
     // all along last year's twigs, not only at the tips: a cloud of colour.
     const bareWood = orn.type === 'blossom' && orn.to != null && orn.to <= 8;
