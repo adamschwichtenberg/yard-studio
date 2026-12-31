@@ -21,6 +21,7 @@ import { plantThumb } from "./garden/thumbs.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
 import { MULCHES, bedOutline, starterOutline, plantRadius, plantAt, bedSeasonKey, buildPlantingBed, fillOf } from "./garden/beds.js";
+import { FILL_MAX, crownHeight, crownShape } from "./garden/fill.js";
 import { EDGINGS, EDGING_SIZES, edgingSpec, buildEdging, forgetEdging, scaleEdging } from "./garden/edging.js";
 
 const DEG = Math.PI/180;
@@ -1601,7 +1602,7 @@ function edgingCtx(o){
 }
 /* ---------- bed fill ---------- */
 /* A planting bed starts flat; a raised bed starts full. */
-const fillAmount = o=>clamp(Number.isFinite(o.fill) ? o.fill : o.type === "bed" ? 1 : 0, 0, 1);
+const fillAmount = o=>clamp(Number.isFinite(o.fill) ? o.fill : o.type === "bed" ? 1 : 0, 0, FILL_MAX);
 /* where a walk, drive or deck crosses the bed, its fill runs down to meet it */
 function bedFillOf(o){
   if(!(o.fill > 0)) return null;
@@ -1880,16 +1881,16 @@ function buildBed(b){
     soilMat.map.repeat.set(Math.max(1,b.w/6), Math.max(1,b.h/6));
   }
   /* soil from nearly empty to brim full, sloping up to the middle */
-  const iw = b.w - 2*t + .02, ih = b.h - 2*t + .02, slope = Math.min(3, iw/2, ih/2), crown = Math.min(.35, slope*.17)*full;
+  const iw = b.w - 2*t + .02, ih = b.h - 2*t + .02, slope = Math.min(4, iw/2, ih/2), crown = crownHeight(full, slope);
   const sg = new THREE.PlaneGeometry(iw, ih, Math.min(80, Math.max(8, Math.round(iw*3))), Math.min(80, Math.max(8, Math.round(ih*3))));
   sg.rotateX(-Math.PI/2);
   for(let q = sg.attributes.position, i = 0; i < q.count; i++){
     const d = Math.min(iw/2 - Math.abs(q.getX(i)), ih/2 - Math.abs(q.getZ(i)));
-    q.setY(i, crown*THREE.MathUtils.smoothstep(d, 0, slope));
+    q.setY(i, crown*crownShape(full, d/slope));
   }
   sg.computeVertexNormals();
   const soil = new THREE.Mesh(sg, soilMat);
-  soil.position.y = .06 + (wall - .09)*full;
+  soil.position.y = .06 + (wall - .09)*Math.min(1, full);
   soil.receiveShadow = true;
   grp.add(soil);
   return grp;
@@ -4295,7 +4296,7 @@ function plantingPanelHTML(o, nameRow){
     + `<div class="swrow"><span>Curved edge</span><input type="checkbox" class="sw" data-key="smooth" ${o.smooth ? "checked" : ""} aria-label="Curved edge"></div>`
     + `<div class="field"><span class="lab">Surface</span><span style="flex:1.4"><select data-key="mulch">${
         Object.entries(MULCHES).map(([k,v])=>`<option value="${k}" ${k === (o.mulch || "bark") ? "selected" : ""}>${v.label}</option>`).join("")}</select></span></div>`
-    + (o.mulch === "none" ? "" : sl("Fullness","fill",0,1,.05,fillAmount(o),"%",true))
+    + (o.mulch === "none" ? "" : sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true))
     + edgingHTML(o)
     + readRow("Overall", b.w.toFixed(1)+" × "+b.h.toFixed(1)+" ft")
     + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot||0}"`,"°")
@@ -4844,7 +4845,7 @@ function drawPanel(){
       + sl("Width","w",1,120,1,o.w)
       + sl("Depth","h",1,120,1,o.h)
       + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot}"`,"°")
-      + sl("Fullness","fill",0,1,.05,fillAmount(o),"%",true)
+      + sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true)
       + field("Left–right","x",`step="1" value="${o.x}"`)
       + field("Up–down","y",`step="1" value="${o.y}"`)
       + nameRow
@@ -6508,7 +6509,7 @@ function loadState(data, frame){
         o.plants = Array.isArray(o.plants) ? o.plants.filter(p=>p && typeof p.k === "string" && Number.isFinite(p.x) && Number.isFinite(p.y)) : [];
         if(!MULCHES[o.mulch]) o.mulch = "bark";
       }
-      if(o.fill !== undefined && !Number.isFinite(o.fill)) delete o.fill;
+      if(o.fill !== undefined){ if(Number.isFinite(o.fill)) o.fill = clamp(o.fill, 0, FILL_MAX); else delete o.fill; }
       if(o.edging !== undefined){ o.edging = edgingSpec(o.edging); if(o.edging.style === "none") delete o.edging; }
     }
     if(S.plantView !== "symbols") S.plantView = "plants";

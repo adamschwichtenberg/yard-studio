@@ -1,8 +1,9 @@
 /* ============================================================ bed fill
    How full a planting bed is of soil and mulch. `fill` on the bed runs from
-   0 (flat, level with the lawn) to 1: brim full, meeting the top of the
-   edging and sloping up from there to a crown in the middle. Without an
-   edging the slope starts at the lawn.
+   0 (flat, level with the lawn) through 1 (brim full: level with the top of
+   the edging, with just enough slope to shed water) to 2. Past 1 the bed is
+   mounded: the middle climbs and the sides slope down to the bed's edge.
+   Without an edging the slope starts at the lawn.
 
    bedFill() answers one question, how far above the lawn the surface stands
    at a point in the bed's own feet. The surface, the plants and trees on it
@@ -11,7 +12,18 @@ import * as THREE from "three";
 import { edgingTop } from "./edging.js";
 
 const smooth = (a, b, x)=>{ x = Math.max(0, Math.min(1, (x - a)/((b - a) || 1))); return x*x*(3 - 2*x); };
-const CROWN = 1.1, SLOPE = .17, RUN = 7;      // highest crown, steepness, and how far in the slope reaches, in feet
+export const FILL_MAX = 2;
+/* height of the middle over the edge, in feet, for a slope `run` feet long */
+export function crownHeight(fill, run){
+  const full = Math.min(.35, run*.06), heaped = Math.min(2.4, run*.36);
+  return fill <= 1 ? full*fill : full + (heaped - full)*(fill - 1);
+}
+/* 0 at the edge to 1 at the crown: a gentle rise, rounding to a dome as it heaps */
+export function crownShape(fill, t){
+  t = Math.max(0, Math.min(1, t));
+  const s = t*t*(3 - 2*t), dome = Math.sin(t*Math.PI/2);
+  return s + (dome - s)*.6*Math.max(0, Math.min(1, (fill - 1)*2));
+}
 
 function edgeDistance(pts, x, y){
   let best = Infinity;
@@ -40,10 +52,10 @@ export function bedFill(outline, fill, edging, clear){
     const x = x0 + (x1 - x0)*i/20, y = y0 + (y1 - y0)*j/20;
     if(inside(outline, x, y)) deep = Math.max(deep, edgeDistance(outline, x, y));
   }
-  const E = edgingTop(edging), run = Math.max(.5, Math.min(RUN, deep)), rise = Math.min(CROWN, run*SLOPE)*fill, level = E.top*.92*fill;
+  const E = edgingTop(edging), run = Math.max(.5, Math.min(7 + 3*Math.max(0, fill - 1), deep)), rise = crownHeight(fill, run), level = E.top*.86*Math.min(1, fill);
   const at = (x, y)=>{
     const d = edgeDistance(outline, x, y);
-    return (level*(E.bank ? smooth(0, E.bank, d) : 1) + rise*smooth(0, run, d))*(clear ? smooth(.1, 2, clear(x, y)) : 1);
+    return (level*(E.bank ? smooth(0, E.bank, d) : 1) + rise*crownShape(fill, d/run))*(clear ? smooth(.1, 2, clear(x, y)) : 1);
   };
   return {at:(x, y)=>x < x0 || x > x1 || y < y0 || y > y1 || !inside(outline, x, y) ? 0 : at(x, y), surface:at, max:level + rise, box:{x0, x1, y0, y1}};
 }

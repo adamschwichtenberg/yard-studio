@@ -113,7 +113,7 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
   - Stone: limestone butter sticks with any block length, depth and height, tumbled limestone, Chilton, granite cobbles, fieldstone, stacked flagstone and boulders. Every stone has its own shape and color. Boulders and fieldstone come in eleven varieties, with a slider for how much the stones differ in size.
   - Concrete curb (rounded or slanted), brick (flat, upright or sawtooth), pavers and wall block, and metal.
   - Edging stops where a building, deck or paving already forms the edge.
-- **Fullness:** how much soil and mulch is in the bed, from level with the lawn to brim full. It slopes up from the edging to a crown in the middle, and plants and trees in the bed ride on it. Raised garden beds have the same slider.
+- **Fullness:** how much soil and mulch is in the bed, from level with the lawn (0%) to brim full (100%). Past that, up to 200%, the bed is mounded and slopes down to its edges. Plants and trees in the bed ride on it. Raised garden beds have the same slider.
 
 ![Bed edging in stone](docs/bed-edging.png)
 ![Boulder varieties, size variation and bed fullness](docs/bed-stone-and-fill.png)
@@ -159,7 +159,7 @@ Sizes, zones and bloom dates are typical mature figures; check the tag of the pl
 | Bed fill | `src/garden/fill.js` | How high the surface stands at a point in the bed. The surface, plants, trees and sun-hours overlay all ask it. |
 | Library pictures | `src/garden/thumbs.js` | Studio renders of single plants. |
 
-In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging, fill, plants:[{id, k, x, y}]}`: `edging` is `{style, color, form, vary, sizeVary, length, depth, height, courses}` in feet, left out for a natural edge, `fill` runs from 0 to 1, `k` is the catalog key and `x, y` are feet in the bed's own axes.
+In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging, fill, plants:[{id, k, x, y}]}`: `edging` is `{style, color, form, vary, sizeVary, length, depth, height, courses}` in feet, left out for a natural edge, `fill` runs from 0 to 2, `k` is the catalog key and `x, y` are feet in the bed's own axes.
 
 ### Trees
 
