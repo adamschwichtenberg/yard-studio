@@ -77,33 +77,33 @@ group(ECH, [
   ["Coneflower 'Artisan Red Ombre'", 1.9, 1.5, 0xB8202A],
   ["Coneflower 'Sombrero Fiesta Orange'", 1.6, 1.5, 0xE86A1C, {flower2:0x9a5a2a}],
   ["Coneflower 'Artisan Soft Orange'", 2, 1.5, 0xF0A060],
-  ["Coneflower 'SunSeekers Mineola'", 1.3, 1.2, 0xEE8A2A, {opt:{droop:.2, tex:"flower:daisy-double"}, note:"Semi-double orange flowers on a compact plant."}],
+  ["Coneflower 'SunSeekers Mineola'", 1.3, 1.2, 0xEE8A2A, {opt:{droop:.2, rings:2}, note:"Semi-double orange flowers on a compact plant."}],
   ["Coneflower 'Cheyenne Spirit'", 1.75, 1.5, 0xE2562A, {mix:[0xD7301F, 0xF2C230, 0xE86AA0], note:"A seed mix: each plant flowers in its own shade from scarlet through orange to yellow."}],
   ["Coneflower 'SunMagic Yellow'", 1.5, 1.3, 0xF2C230],
   ["Coneflower 'Prairie Splendor'", 2, 1.5, 0xC8508C, {sci:"Echinacea purpurea 'Prairie Splendor'", zone:[3,8], bloom:["06-20","09-15"], opt:{droop:.2}, note:"Rose-magenta flowers that start two weeks ahead of most coneflowers and carry on to fall."}],
   ["Coneflower 'Sombrero Salsa Red'", 2, 1.8, 0xC8321E, {k:"coneflower-salsa-red", flower2:0x7a3a1c, note:"Glowing red-orange flowers on sturdy, well-branched stems."}],
-  ["Coneflower 'SunSeekers Rainbow'", 1.6, 1.5, [0xE0507A, 0xF08A4A, 0xF2C860], {opt:{droop:.15}, note:"Each flower opens rose-pink and ages through orange to soft yellow, so one plant carries every shade at once."}],
+  ["Coneflower 'SunSeekers Rainbow'", 1.6, 1.5, [0xE0507A, 0xF08A4A, 0xF2C860], {mix:[0xE0507A, 0xF08A4A, 0xF2C860], opt:{droop:.15}, note:"Each flower opens rose-pink and ages through orange to soft yellow, so one plant carries every shade at once."}],
   ["Coneflower 'Kismet Red'", 1.5, 1.5, 0xC8201E, {note:"True red flowers in great numbers on a compact, long-blooming plant."}]
 ]);
-group({...ECH, sci:"Rudbeckia", zone:[3,9], bloom:["07-15","09-25"], foliage:0x47652f, flower2:0x1c120c, opt:{droop:.06},
+group({...ECH, sci:"Rudbeckia", zone:[3,9], bloom:["07-15","09-25"], foliage:0x47652f, flower2:0x2a1a10, opt:{droop:.12, tall:.8, eye:.28, rays:13},
        note:"Flat gold daisies with a dark eye, late summer into fall."}, [
   ["Black-eyed Susan 'Goldsturm'", 2, 2, 0xF2B705, {sci:"Rudbeckia fulgida 'Goldsturm'", k:"rudbeckia-goldsturm"}],
   ["Black-eyed Susan 'Little Goldstar'", 1.25, 1.25, 0xF2B705, {sci:"Rudbeckia fulgida 'Little Goldstar'"}],
-  ["Rudbeckia 'Prairie Glow'", 3.5, 2.5, 0xA8421C, {sci:"Rudbeckia triloba 'Prairie Glow'", flower2:0xF2C230, opt:{droop:.06, tex:"flower:daisy-tip"}, note:"Burnt-red daisies tipped in yellow on a tall, airy plant."}]
+  ["Rudbeckia 'Prairie Glow'", 3.5, 2.5, 0xA8421C, {sci:"Rudbeckia triloba 'Prairie Glow'", flower2:0xF2C230, opt:{petal:"petal:ray-tip"}, note:"Burnt-red daisies tipped in yellow on a tall, airy plant."}]
 ]);
 group({...ECH, sci:"Leucanthemum × superbum", zone:[4,9], bloom:["06-20","08-15"], foliage:0x2f5a2e, flower2:0xE8C23A, winter:"dormant",
-       opt:{droop:0, tex:"flower:daisy-fine"}, note:"Clean white daisies with a yellow eye in early summer."}, [
+       opt:{droop:0, leaf:"daisy", rays:22, eye:.34, tall:.45}, note:"Clean white daisies with a yellow eye in early summer."}, [
   ["Shasta Daisy 'Snowcap'", 1, 1.25, 0xF7F7F2],
-  ["Shasta Daisy 'Mt. Hood'", 1.7, 1.5, 0xF7F7F2, {opt:{droop:0, tex:"flower:daisy-double"}, note:"Fully double white flowers."}],
-  ["Shasta Daisy 'Real Neat'", 1.3, 1.5, 0xF7F7F2, {sci:"Leucanthemum × superbum 'Real Neat'", zone:[5,9], note:"White petals rolled into flutes that flare at the tip, round a gold eye."}],
-  ["Shasta Daisy 'Real Sunbeam'", 1.7, 1.7, [0xF2DC6A, 0xF4E8A0, 0xF6F2DC], {sci:"Leucanthemum × superbum 'Real Sunbeam'", zone:[5,9], flower2:0xE0B020, opt:{droop:0, tex:"flower:daisy-double"}, note:"Semi-double flowers open sunny yellow and soften to cream as they age."}]
+  ["Shasta Daisy 'Mt. Hood'", 1.7, 1.5, 0xF7F7F2, {opt:{rings:3, eye:.16}, note:"Fully double white flowers."}],
+  ["Shasta Daisy 'Real Neat'", 1.3, 1.5, 0xF7F7F2, {sci:"Leucanthemum × superbum 'Real Neat'", zone:[5,9], opt:{petal:"petal:quill", rays:18, pw:.8}, note:"White petals rolled into flutes that flare at the tip, round a gold eye."}],
+  ["Shasta Daisy 'Real Sunbeam'", 1.7, 1.7, [0xF2DC6A, 0xF4E8A0, 0xF6F2DC], {sci:"Leucanthemum × superbum 'Real Sunbeam'", zone:[5,9], flower2:0xE0B020, opt:{rings:2, eye:.24}, note:"Semi-double flowers open sunny yellow and soften to cream as they age."}]
 ]);
-group({...ECH, opt:{droop:.05}}, [
+group({...ECH, opt:{droop:.08, leaf:"lance", tall:.5}}, [
   ["False Sunflower 'Tuscan Sun'", 2.5, 2, 0xF0B414, {sci:"Heliopsis helianthoides 'Tuscan Sun'", zone:[3,9], flower2:0xC98A10, bloom:["06-25","09-10"], note:"Golden daisies for most of the summer on a compact plant."}],
-  ["Sneezeweed 'Mardi Gras'", 1.75, 1.5, 0xD8481E, {sci:"Helenium 'Mardi Gras'", flower2:0xF2C230, bloom:["07-10","09-01"], opt:{droop:.3, tex:"flower:daisy-tip"}, note:"Yellow petals splashed orange-red round a brown button."}],
-  ["Blanket Flower 'Arizona Sun'", 1.4, 1.2, 0xC8281E, {sci:"Gaillardia × grandiflora 'Arizona Sun'", zone:[3,9], flower2:0xF2C230, bloom:["06-10","09-25"], winter:"dormant", opt:{droop:.05, tex:"flower:daisy-tip"}, note:"Red daisies tipped in yellow from June to frost on a low mound."}],
-  ["Blanket Flower 'Barbican Yellow Red Ring'", 1.2, 1.2, 0xB8281E, {sci:"Gaillardia × grandiflora 'Barbican Yellow Red Ring'", zone:[3,9], flower2:0xF2C830, bloom:["06-10","09-25"], winter:"dormant", opt:{droop:.05, tex:"flower:daisy-tip"}, note:"Broad yellow petals with a red ring round the eye, June to frost, on a tidy mound."}],
-  ["Blanket Flower 'SpinTop Mariachi Copper Sun'", 1, 1.2, 0xD0602A, {sci:"Gaillardia aristata 'SpinTop Mariachi Copper Sun'", zone:[3,9], flower2:0xF0B840, bloom:["06-10","09-25"], winter:"dormant", opt:{droop:.05, tex:"flower:daisy-tip"}, note:"Fluted copper-orange petals tipped in gold on a low, uniform plant."}]
+  ["Sneezeweed 'Mardi Gras'", 1.75, 1.5, 0xD8481E, {sci:"Helenium 'Mardi Gras'", flower2:0xF2C230, bloom:["07-10","09-01"], opt:{droop:.3, petal:"petal:ray-tip", tall:.9, dark:true}, note:"Yellow petals splashed orange-red round a brown button."}],
+  ["Blanket Flower 'Arizona Sun'", 1.4, 1.2, 0xC8281E, {sci:"Gaillardia × grandiflora 'Arizona Sun'", zone:[3,9], flower2:0xF2C230, bloom:["06-10","09-25"], winter:"dormant", opt:{petal:"petal:ray-tip", dark:true, pw:1.4}, note:"Red daisies tipped in yellow from June to frost on a low mound."}],
+  ["Blanket Flower 'Barbican Yellow Red Ring'", 1.2, 1.2, 0xB8281E, {sci:"Gaillardia × grandiflora 'Barbican Yellow Red Ring'", zone:[3,9], flower2:0xF2C830, bloom:["06-10","09-25"], winter:"dormant", opt:{petal:"petal:ray-ring", dark:true, pw:1.5}, note:"Broad yellow petals with a red ring round the eye, June to frost, on a tidy mound."}],
+  ["Blanket Flower 'SpinTop Mariachi Copper Sun'", 1, 1.2, 0xD0602A, {sci:"Gaillardia aristata 'SpinTop Mariachi Copper Sun'", zone:[3,9], flower2:0xF0B840, bloom:["06-10","09-25"], winter:"dormant", opt:{petal:"petal:ray-tip", dark:true, pw:1.1}, note:"Fluted copper-orange petals tipped in gold on a low, uniform plant."}]
 ]);
 
 /* P2 — hostas and bold foliage */
@@ -156,16 +156,16 @@ group({...TALL, sci:"Monarda didyma", bloom:["07-01","08-20"], opt:{head:"shag"}
 group({...TALL, sci:"Phlox paniculata", bloom:["07-15","09-10"], opt:{head:"dome"}, note:"Big domed flower heads, fragrant in the evening, at the back of the border."}, [
   ["Garden Phlox 'David'", 3.5, 2.5, 0xF7F7F2],
   ["Garden Phlox 'Pink Lightning'", 2.3, 1.6, 0xE8609A, {flower2:0xF8ECF0, note:"Bright pink flowers, each with a white star at its centre."}],
-  ["Garden Phlox 'Flame Purple'", 1.5, 1.25, 0x8A3AA8, {bloom:["07-05","09-05"], note:"A dwarf that needs no staking: fragrant purple flowers with a pale eye."}],
+  ["Garden Phlox 'Flame Purple'", 1.5, 1.25, 0x8A3AA8, {flower2:0xE6D0F0, bloom:["07-05","09-05"], note:"A dwarf that needs no staking: fragrant purple flowers with a pale eye."}],
   ["Garden Phlox 'Early Start Pink'", 1.4, 1.3, 0xE0508C, {bloom:["06-15","08-20"], note:"Flowers weeks ahead of other garden phlox: deep pink on a short, bushy plant."}],
   ["Garden Phlox 'Coral Creme Drop'", 1.8, 1.5, 0xF07868, {sci:"Phlox paniculata 'Ditomdre'", note:"Candy Store series. Coral-pink flowers on a compact, mildew-resistant plant."}],
   ["Garden Phlox 'Cotton Candy'", 1.8, 1.5, 0xF2B4CC, {sci:"Phlox paniculata 'Ditomfra'", note:"Candy Store series. Soft, clear pink flowers."}],
   ["Garden Phlox 'Grape Lollipop'", 1.8, 1.5, 0x9A3A96, {sci:"Phlox paniculata 'Ditomsur'", note:"Candy Store series. Purple-magenta flowers."}],
-  ["Garden Phlox 'Olympus'", 2, 2, 0xC987B0, {foliage:0x4f7a3a, foliage2:0xF0ECD0, opt:{head:"dome", leafTex:"leaf:lance+edge"}, note:"Rosy-mauve flowers over cream-edged leaves."}]
+  ["Garden Phlox 'Olympus'", 2, 2, 0xC987B0, {foliage:0x4f7a3a, foliage2:0xF0ECD0, opt:{head:"dome", leaf:"lance"}, note:"Rosy-mauve flowers over cream-edged leaves."}]
 ]);
 group(TALL, [
   ["Joe Pye Weed 'Baby Joe'", 2.5, 2.5, 0xB98AA8, {sci:"Eutrochium dubium 'Baby Joe'", zone:[4,9], bloom:["07-25","09-15"], winter:"standing", stem:0x6a3a4a, opt:{head:"flat", headSize:.7}, note:"Mauve-pink domes on purple stems; a compact Joe Pye."}],
-  ["Sedum 'Autumn Joy'", 2, 2, [0xE8B4A8, 0xC0596B, 0x8F3F2E], {sci:"Hylotelephium 'Herbstfreude'", k:"sedum-autumn-joy", sun:FULL, zone:[3,9], bloom:["08-20","10-15"], foliage:0x7c9a6c, winter:"standing", opt:{head:"flat", headSize:.55, leafTex:"leaf:ovate"}, note:"Succulent clump; flat heads go from pale pink to rust and stand through winter."}],
+  ["Sedum 'Autumn Joy'", 2, 2, [0xE8B4A8, 0xC0596B, 0x8F3F2E], {sci:"Hylotelephium 'Herbstfreude'", k:"sedum-autumn-joy", sun:FULL, zone:[3,9], bloom:["08-20","10-15"], foliage:0x7c9a6c, winter:"standing", opt:{head:"flat", headSize:.55, leaf:"fleshy"}, note:"Succulent clump; flat heads go from pale pink to rust and stand through winter."}],
   ["Showy Goldenrod", 3, 2, 0xE6B81E, {sci:"Solidago speciosa", sun:FULL, zone:[3,8], bloom:["08-10","09-30"], winter:"standing", opt:{head:"plume"}, note:"Dense golden plumes in late summer. A native that stays in a clump."}],
   ["Lily 'Tiny Heroes'", 1.3, 1, 0xEE7A1C, {sci:"Lilium (Asiatic)", sun:FULL, zone:[3,8], bloom:["06-20","07-15"], flower2:0xC8501C, opt:{head:"trumpet", headSize:.4}, note:"A dwarf Asiatic lily with up-facing orange flowers."}],
   ["Lily 'Pink Stargazer'", 3, 1.25, 0xE0508A, {sci:"Lilium (Oriental)", sun:FULL, bloom:["07-20","08-15"], flower2:0xF6E0E8, opt:{head:"trumpet", headSize:.55}, note:"Big, fragrant, pink Oriental lily."}],
@@ -190,8 +190,8 @@ const PEO = {model:"peony", cat:"perennial", sci:"Paeonia lactiflora", sun:FULL,
 group(PEO, [
   ["Peony 'Sarah Bernhardt'", 3, 3, 0xF0A9C2, {k:"peony-sarah-bernhardt"}],
   ["Peony 'Karl Rosenfield'", 3, 3, 0xB01E3A],
-  ["Peony 'Coral Charm'", 3, 3, 0xF47C6A, {bloom:["05-25","06-15"]}],
-  ["Itoh Peony 'Scrumdiddlyumptious'", 2.5, 3, 0xF2E0A0, {sci:"Paeonia (Itoh hybrid)", zone:[4,9], note:"Cream-yellow flowers blushed pink on a sturdy, self-supporting plant."}]
+  ["Peony 'Coral Charm'", 3, 3, 0xF47C6A, {flower2:0xE8B83A, opt:{semi:true}, bloom:["05-25","06-15"]}],
+  ["Itoh Peony 'Scrumdiddlyumptious'", 2.5, 3, 0xF2E0A0, {sci:"Paeonia (Itoh hybrid)", zone:[4,9], flower2:0xD8A030, opt:{semi:true}, note:"Cream-yellow flowers blushed pink on a sturdy, self-supporting plant."}]
 ]);
 group({...PEO, sci:"Baptisia", zone:[4,9], bloom:["05-28","06-25"], foliage:0x6f8f7a, fall:null, winter:"standing",
        opt:{head:"spike", leafTex:"leaf:small"}, note:"Lupine-like spikes over a blue-green, shrub-like clump that never needs staking."}, [
@@ -212,7 +212,7 @@ group({model:"astilbe", cat:"perennial", sci:"Astilbe", sun:PS, zone:[4,8], bloo
 ]);
 
 /* P9 — ruffled mounds with wiry flower stems */
-group({model:"heuchera", cat:"perennial", sci:"Heuchera", sun:PS, zone:[4,9], bloom:["06-05","07-20"], foliage:0x4a2530, winter:"evergreen",
+group({model:"heuchera", cat:"perennial", sci:"Heuchera", sun:PS, zone:[4,9], bloom:["06-05","07-20"], foliage:0x4a2530, stem:0x6a4038, winter:"evergreen",
        symbol:"foliage", note:"Grown for its foliage: a low mound of ruffled leaves with airy flower wands above."}, [
   ["Coral Bells 'Palace Purple'", 1.7, 1.5, 0xF0E6DC, {foliage:0x4a2530}],
   ["Coral Bells 'Obsidian'", 1.6, 1.3, 0xF0E6DC, {foliage:0x1e1418, note:"The darkest: glossy, near-black leaves."}],
@@ -235,9 +235,9 @@ group({model:"heuchera", cat:"perennial", sci:"Aquilegia", sun:FP, zone:[3,9], b
 const CUSH = {model:"cushion", cat:"perennial", sun:FP, zone:[4,8], foliage:0x4f7a3a};
 group(CUSH, [
   ["Geranium 'Rozanne'", 1.5, 2.5, 0x6F6AD8, {sci:"Geranium 'Gerwat'", zone:[5,8], bloom:["06-01","09-30"], flower2:0xF4F2F6, opt:{leafTex:"leaf:lobed", flowerSize:.16, sparse:true}, note:"Violet-blue flowers with a white eye from June to frost."}],
-  ["Aster 'Purple Dome'", 1.5, 2.5, 0x6A3FB0, {sci:"Symphyotrichum novae-angliae 'Purple Dome'", sun:FULL, bloom:["08-25","10-10"], flower2:0xE8C23A, opt:{flower:"daisy", flowerTex:"flower:daisy-fine", flowerSize:.14, leafTex:"leaf:fine"}, note:"A tight dome that disappears under purple daisies in September."}],
+  ["Aster 'Purple Dome'", 1.5, 2.5, 0x6A3FB0, {sci:"Symphyotrichum novae-angliae 'Purple Dome'", sun:FULL, bloom:["08-25","10-10"], flower2:0xE8C23A, opt:{flower:"daisy", flowerTex:"flower:daisy-fine", flowerSize:.15, cover:270, leafTex:"leaf:fine"}, note:"A tight dome that disappears under purple daisies in September."}],
   ["Mum 'Clara Curtis'", 2, 2.5, 0xEE8FB4, {sci:"Chrysanthemum × rubellum 'Clara Curtis'", sun:FULL, bloom:["08-20","10-05"], flower2:0xE8C23A, opt:{flower:"daisy", flowerSize:.22, leafTex:"leaf:lobed"}, note:"A hardy garden mum with single pink daisies."}],
-  ["Dianthus 'Electric Red'", .8, 1, 0xD21F2B, {sci:"Dianthus 'Electric Red'", sun:FULL, bloom:["05-25","07-15"], foliage:0x7f9a94, flower2:0xB01828, winter:"evergreen", opt:{leafTex:"leaf:needle", flowerSize:.11}, note:"Clove-scented red flowers over a blue-grey cushion."}],
+  ["Dianthus 'Electric Red'", .8, 1, 0xD21F2B, {sci:"Dianthus 'Electric Red'", sun:FULL, bloom:["05-25","07-15"], foliage:0x7f9a94, flower2:0xB01828, winter:"evergreen", opt:{leafTex:"leaf:needle", flowerSize:.12, cover:190, flowerTex:"flower:pink"}, note:"Clove-scented red flowers over a blue-grey cushion."}],
   ["Coreopsis 'Moonbeam'", 1.5, 1.75, 0xF2E68A, {sci:"Coreopsis verticillata 'Moonbeam'", sun:FULL, zone:[3,9], bloom:["06-15","09-10"], flower2:0xE8C84A, opt:{leafTex:"leaf:needle", flowerSize:.13, flowerTex:"flower:daisy"}, note:"Pale yellow stars all summer over thread-fine foliage."}],
   ["Baby's Breath 'Summer Sparkles'", 2.5, 3, 0xF7F7F2, {sci:"Gypsophila paniculata 'Summer Sparkles'", sun:FULL, zone:[3,9], bloom:["06-20","08-15"], foliage:0x7f9a8a, flower2:0xF7F7F2, opt:{leafTex:"leaf:needle", flowerSize:.09}, note:"A cloud of tiny white flowers."}],
   ["Bellflower 'Rapido Blue'", .5, 1, 0x5A5AC8, {sci:"Campanula carpatica 'Rapido Blue'", zone:[3,8], bloom:["06-01","08-10"], flower2:0x7a7ad8, opt:{flowerSize:.13}, note:"Up-facing violet-blue bells on a low mound."}],

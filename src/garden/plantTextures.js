@@ -506,32 +506,38 @@ function florets4(o){
     });
   };
 }
-/* One hydrangea leaf: a broad pointed oval with a saw-toothed edge, a pale
-   midrib and curving side veins with the blade quilted between them. */
-function hydLeaf(){
+/* One leaf, seen flat: a pale midrib and curving side veins with the blade
+   quilted between them. The defaults are a hydrangea's broad, saw-toothed oval.
+     wide   half-width as a share of the card      peak   where it is widest (lower = nearer the stalk)
+     full   how bluntly the sides swell            teeth  depth of the saw edge
+     veins  side veins a side                      quilt  how puffed the blade is between them
+     edge   the margin takes the second colour */
+function oneLeaf(o = {}){
   return (g, N)=>{
-    const cx = N/2, y0 = N*.9, y1 = N*.03, L = y0 - y1, W = N*.44;
+    const {wide = .44, peak = .78, full = .82, teeth = .035, veins = 8, quilt = .1, vein = .26, edge = false} = o;
+    const cx = N/2, y0 = N*.9, y1 = N*.03, L = y0 - y1, W = N*wide;
     stemLine(g, cx, N, cx, y0 - 2, N*.03, .62);
-    const half = t=>Math.pow(Math.sin(Math.PI*Math.pow(t, .78)), .82)*(1 - .1*t);       // widest below the middle, drawn out to a point
-    const edge = s=>{
+    const half = t=>Math.pow(Math.sin(Math.PI*Math.pow(t, peak)), full)*(1 - .1*t);
+    const side = (s, k)=>{
       const pts = [];
       for(let i = 0; i <= 60; i++){
-        const t = i/60, tooth = t > .12 && t < .97 ? (i%2 ? .035 : 0) : 0;
-        pts.push([cx + s*W*(half(t) + tooth*half(t)), y0 - L*t - (i%2 ? L*.006 : 0)]);
+        const t = i/60, tooth = t > .12 && t < .97 ? (i%2 ? teeth : 0) : 0;
+        pts.push([cx + s*W*k*(half(t) + tooth*half(t)), y0 - L*t - (i%2 && teeth ? L*.006 : 0)]);
       }
       return pts;
     };
-    const shape = ()=>{ g.beginPath(); g.moveTo(cx, y0); for(const [x, y] of edge(1)) g.lineTo(x, y); for(const [x, y] of edge(-1).reverse()) g.lineTo(x, y); g.closePath(); };
-    shape(); g.fillStyle = ink(.78); g.fill();
+    const shape = (k = 1)=>{ g.beginPath(); g.moveTo(cx, y0); for(const [x, y] of side(1, k)) g.lineTo(x, y); for(const [x, y] of side(-1, k).reverse()) g.lineTo(x, y); g.closePath(); };
+    shape(); g.fillStyle = ink(.78, edge ? 1 : 0); g.fill();
+    if(edge){ shape(.68); g.fillStyle = ink(.74); g.fill(); }
     g.save(); shape(); g.clip();
     g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(cx, 0, N, N);
     /* quilting: each bay between two veins is a little lighter along its crest */
-    for(let i = 1; i <= 8; i++){
-      const t = .08 + .1*i, y = y0 - L*t;
+    for(let i = 1; i <= veins; i++){
+      const t = .08 + .8*i/veins, y = y0 - L*t;
       for(const s of [1, -1]){
-        g.strokeStyle = "rgba(255,255,255,.1)"; g.lineWidth = L*.045;
+        g.strokeStyle = `rgba(255,255,255,${quilt})`; g.lineWidth = L*.36/veins;
         g.beginPath(); g.moveTo(cx, y + L*.03); g.quadraticCurveTo(cx + s*W*half(t)*.55, y - L*.05, cx + s*W*half(t + .1)*.98, y - L*.19); g.stroke();
-        g.strokeStyle = "rgba(0,0,0,.26)"; g.lineWidth = N*.008;
+        g.strokeStyle = `rgba(0,0,0,${vein})`; g.lineWidth = N*.008;
         g.beginPath(); g.moveTo(cx, y); g.quadraticCurveTo(cx + s*W*half(t)*.55, y - L*.085, cx + s*W*half(t + .1)*1.02, y - L*.215); g.stroke();
       }
     }
@@ -539,14 +545,117 @@ function hydLeaf(){
     g.restore();
   };
 }
+/* One petal, base at the bottom edge, filling the card's height.
+     tip     "notch" (coneflower, daisy), "round", "lip" (a bee balm tube), "frill" (peony)
+     from    width at the base as a share of the widest
+     second  the length [from, to] painted in the second colour, blending in */
+function petal(o = {}){
+  return (g, N, r)=>{
+    const {tip = "notch", from = .45, ridges = 4, second = null} = o;
+    const pts = [], n = 48;
+    for(let i = 0; i <= n; i++){
+      const x = i/n*2 - 1;                                        // across the tip, left to right
+      let y = Math.pow(Math.abs(x), tip === "round" ? 2.2 : 3)*.24;
+      if(tip === "notch") y += .045*Math.max(0, Math.cos(x*Math.PI*3))*(1 - x*x) + .01;
+      if(tip === "frill") y += .05*Math.abs(Math.sin(x*7 + 1)) + .035*r();
+      if(tip === "lip") y += .2*(1 - Math.min(1, Math.abs(x)*2.4));
+      pts.push([x, y]);
+    }
+    const W = N*.48, cx = N/2;
+    const shape = ()=>{
+      g.beginPath(); g.moveTo(cx - W*from, N);
+      g.bezierCurveTo(cx - W*(from*.4 + .6), N*.72, cx - W, N*.5, cx - W, N*pts[0][1]);
+      for(const [x, y] of pts) g.lineTo(cx + W*x, N*y);
+      g.bezierCurveTo(cx + W, N*.5, cx + W*(from*.4 + .6), N*.72, cx + W*from, N); g.closePath();
+    };
+    shape(); g.fillStyle = ink(.84); g.fill();
+    g.save(); shape(); g.clip();
+    if(second){
+      const gr = g.createLinearGradient(0, N, 0, 0), [s0, s1] = second;
+      gr.addColorStop(0, ink(.8, s0 > 0 ? 0 : 1)); gr.addColorStop(c01(s0), ink(.82, s0 > 0 ? 0 : 1));
+      gr.addColorStop(c01(s0 + .1), ink(.88, 1)); gr.addColorStop(c01(s1), ink(.92, 1)); gr.addColorStop(1, ink(.92, 1));
+      g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    }
+    /* shade in the throat, and fine ribs running the length */
+    const sh = g.createLinearGradient(0, N, 0, 0);
+    sh.addColorStop(0, "rgba(0,0,0,.38)"); sh.addColorStop(.35, "rgba(0,0,0,.06)"); sh.addColorStop(1, "rgba(255,255,255,.1)");
+    g.fillStyle = sh; g.fillRect(0, 0, N, N);
+    for(let i = 1; i < ridges*2; i++){
+      const k = i/ridges - 1;
+      g.strokeStyle = i%2 ? "rgba(0,0,0,.15)" : "rgba(255,255,255,.16)"; g.lineWidth = N*.035;
+      g.beginPath(); g.moveTo(cx + W*from*k*.9, N); g.quadraticCurveTo(cx + W*k, N*.55, cx + W*k*.94, 0); g.stroke();
+    }
+    g.restore();
+  };
+}
+/* the bristling cone of a daisy or coneflower, wrapped round a ball */
+function coneFill(){
+  return (g, N, r)=>{
+    g.fillStyle = ink(.34, 1); g.fillRect(0, 0, N, N);
+    const rows = 14;
+    for(let j = 0; j <= rows; j++) for(let i = 0; i < rows; i++){
+      const x = (i + (j%2)*.5)/rows*N, y = j/rows*N, l = .5 + .5*r();
+      for(const ox of [0, -N, N]){ g.fillStyle = ink(l, 1); g.beginPath(); g.ellipse(x + ox, y, N*.02, N*.032, 0, 0, TAU); g.fill(); }
+    }
+  };
+}
+/* a loose handful of small flowers seen face-on: phlox, salvia, coral bells.
+     petals  0 draws bells      spread  how far they scatter from the middle */
+function handful(o){
+  return (g, N, r)=>{
+    const {n = 7, size = .17, petals = 5, spread = .3, eye = .16, gap = .17, dark = 0, stalks = false, pw = .8, low = .68, crease = .16} = o, pts = [];
+    let guard = 0;
+    while(pts.length < n && guard++ < 900){
+      const a = r()*TAU, d = Math.sqrt(r())*spread, x = .5 + Math.cos(a)*d, y = .5 + Math.sin(a)*d;
+      if(pts.every(q=>Math.hypot(q[0] - x, q[1] - y) > gap)) pts.push([x, y]);
+    }
+    if(stalks) for(const [x, y] of pts) stemLine(g, N/2, N*.97, x*N, y*N, N*.014, .55);
+    for(let i = 0; i < dark; i++){              // calyces and buds behind the flowers
+      const a = r()*TAU, d = Math.sqrt(r())*spread*1.1;
+      g.fillStyle = ink(.36 + r()*.2); g.beginPath(); g.ellipse(N*(.5 + Math.cos(a)*d), N*(.5 + Math.sin(a)*d), N*.03, N*.05, a, 0, TAU); g.fill();
+    }
+    pts.forEach(([x, y], i)=>{
+      const l = low + (1 - low)*(i/(n - 1 || 1)), R = N*size*(.85 + .3*r());
+      if(!petals){
+        g.fillStyle = ink(l); g.beginPath(); g.ellipse(x*N, y*N, R*.72, R, 0, 0, TAU); g.fill();
+        g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.ellipse(x*N - R*.2, y*N - R*.2, R*.2, R*.5, 0, 0, TAU); g.fill();
+        return;
+      }
+      g.save(); g.translate(x*N, y*N); g.rotate(r()*TAU); g.scale(1, r() < .3 ? .6 + .2*r() : 1); g.translate(-x*N, -y*N);
+      floret(g, x*N, y*N, R, petals, l, {eye:0, pw});
+      /* petals shaded apart, then the eye */
+      g.strokeStyle = `rgba(0,0,0,${crease})`; g.lineWidth = N*.01;
+      for(let k = 0; k < petals; k++){ const a = (k + .5)/petals*TAU - Math.PI/2; g.beginPath(); g.moveTo(x*N, y*N); g.lineTo(x*N + Math.cos(a)*R*.7, y*N + Math.sin(a)*R*.7); g.stroke(); }
+      if(eye){ g.fillStyle = ink(.92, 1); g.beginPath(); g.arc(x*N, y*N, R*eye*1.5, 0, TAU); g.fill(); g.fillStyle = ink(.5, 1); g.beginPath(); g.arc(x*N, y*N, R*eye*.5, 0, TAU); g.fill(); }
+      g.restore();
+    });
+  };
+}
+/* a garden pink: five fan-shaped petals with pinked edges round a darker ring */
+function pink(){
+  return (g, N, r)=>{
+    for(let i = 0; i < 5; i++){
+      g.save(); g.translate(N/2, N/2); g.rotate(i*TAU/5);
+      const fan = (k, l, m)=>{
+        g.fillStyle = ink(l, m); g.beginPath(); g.moveTo(0, 0);
+        for(let j = 0; j <= 14; j++){ const a = (j/14 - .5)*1.32, R = N*.47*k*(j%2 ? .88 : 1)*(1 - .1*Math.abs(j/7 - 1)); g.lineTo(Math.sin(a)*R, -Math.cos(a)*R); }
+        g.closePath(); g.fill();
+      };
+      fan(1, .8 + .1*(i%2), 0); fan(.42, .62, 1);
+      g.strokeStyle = "rgba(0,0,0,.14)"; g.lineWidth = N*.012;
+      for(const a of [-.3, 0, .3]){ g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a)*N*.4, -Math.cos(a)*N*.4); g.stroke(); }
+      g.restore();
+    }
+  };
+}
 /* opaque florets for wrapping a ball or cone; colour runs from first (top) to second (bottom) */
 function fill(o){
   return (g, N, r)=>{
-    const {size = .1, petals = 4, ruffle = false} = o;
-    g.fillStyle = ink(.45, .5); g.fillRect(0, 0, N, N);
+    const {size = .1, petals = 4, ruffle = false, plain = false} = o;
+    g.fillStyle = ink(.45, plain ? 0 : .5); g.fillRect(0, 0, N, N);
     const n = Math.round(1.5/(size*size));
     for(let i = 0; i < n; i++){
-      const x = r(), y = r(), m = c01(y*1.15 - .05 + (r() - .5)*.2), s = N*size*(.8 + r()*.4);
+      const x = r(), y = r(), m = plain ? 0 : c01(y*1.15 - .05 + (r() - .5)*.2), s = N*size*(.8 + r()*.4);
       /* drawn at the wrapped positions too, so the tile has no seam */
       for(const ox of [0, -1, 1]) for(const oy of [0, -1, 1]){
         if(Math.abs(x + ox - .5) > .5 + size || Math.abs(y + oy - .5) > .5 + size) continue;
@@ -711,12 +820,18 @@ const KINDS = {
   "leaf:ferny":      [512, compound({pairs:5, asp:.42, len:.16, three:true, taper:.4})],
   "leaf:peony":      [512, compound({pairs:3, asp:.34, len:.36, three:true, taper:.2})],
   /* single leaves */
-  "leaf:hydrangea":    [256, hydLeaf()],
+  "leaf:hydrangea":    [256, oneLeaf()],
+  "leaf:one-cone":     [256, oneLeaf({wide:.4, peak:.66, full:1.05, teeth:.05, veins:6, quilt:.07})],
+  "leaf:one-daisy":    [256, oneLeaf({wide:.4, peak:1.5, full:.9, teeth:.16, veins:7, quilt:.04, vein:.14})],
+  "leaf:one-lance":    [256, oneLeaf({wide:.4, peak:.74, full:1.15, teeth:0, veins:9, quilt:.05, vein:.16})],
+  "leaf:one-lance+edge":[256, oneLeaf({wide:.42, peak:.74, full:1.1, teeth:0, veins:9, quilt:.05, vein:.16, edge:true})],
+  "leaf:one-mint":     [256, oneLeaf({wide:.42, peak:.62, full:.95, teeth:.09, veins:9, quilt:.13, vein:.3})],
+  "leaf:one-fleshy":   [256, oneLeaf({wide:.44, peak:1.05, full:.75, teeth:.05, veins:4, quilt:.03, vein:.07})],
   "leaf:hosta":        [512, broadLeaf({})],
   "leaf:hosta+edge":   [512, broadLeaf({variegation:"edge"})],
   "leaf:hosta+centre": [512, broadLeaf({variegation:"centre"})],
-  "leaf:round":        [256, ruffled({})],
-  "leaf:round+silver": [256, ruffled({overlay:true})],
+  "leaf:round":        [512, ruffled({})],
+  "leaf:round+silver": [512, ruffled({overlay:true})],
   "leaf:strap":        [256, strap({})],
   "leaf:strap+stripe": [256, strap({variegation:"stripe"})],
   "leaf:sword":        [256, strap({wide:.17})],
@@ -724,6 +839,20 @@ const KINDS = {
   "leaf:blades+stripe": [512, blades({stripe:true})],
   "leaf:blades-arch":   [512, blades({fan:.95, arch:.6, n:54})],
   "leaf:blades-arch+stripe": [512, blades({fan:.95, arch:.6, n:54, stripe:true})],
+  /* single petals, and the parts of a flower head */
+  "petal:ray":        [128, petal()],
+  "petal:quill":      [128, petal({tip:"round", from:.3, ridges:2})],
+  "petal:ray-tip":    [128, petal({second:[.5, .75]})],
+  "petal:ray-ring":   [128, petal({second:[.22, .4]})],
+  "petal:tube":       [128, petal({tip:"lip", from:.5, ridges:2})],
+  "petal:frill":      [128, petal({tip:"frill", from:.5, ridges:6})],
+  "flower:cone":      [128, coneFill()],
+  "flower:cone-dark": [128, coneFill()],
+  "flower:phlox":     [256, handful({n:6, size:.17, gap:.23, eye:.13, pw:.62, low:.5, crease:.3})],
+  "flower:lips":      [128, handful({n:8, size:.13, petals:3, gap:.13, eye:0, dark:12})],
+  "flower:lips-loose":[128, handful({n:5, size:.13, petals:3, gap:.15, eye:0, dark:7})],
+  "flower:bellspray": [128, handful({n:6, size:.075, petals:0, gap:.17, spread:.38, stalks:true})],
+  "flower:pink":      [128, pink()],
   /* flowers */
   "flower:daisy":        [256, daisy({n:15})],
   "flower:daisy-fine":   [256, daisy({n:24, pw:.26, eye:.24})],
@@ -745,6 +874,7 @@ const KINDS = {
   "flower:cluster-a":    [256, florets4({age:.08})],
   "flower:cluster-m":    [256, florets4({age:.45})],
   "flower:cluster-b":    [256, florets4({age:.82})],
+  "flower:core":         [128, fill({size:.09, plain:true})],     // under a head of florets: first colour only
   "flower:ruffles":      [256, fill({size:.12, ruffle:true})],
   "flower:plume":        [256, plume({})],
   "flower:plume-wide":   [256, plume({width:.34, dense:1.3})],
