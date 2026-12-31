@@ -1,7 +1,7 @@
 /* ============================================================ planting beds
    Turns one planting bed from the plan into three.js objects. A bed is
 
-     {type:"planting", x, y, rot, poly:[{x,y}…], smooth, mulch,
+     {type:"planting", x, y, rot, poly:[{x,y}…], smooth, mulch, edging, fill,
       plants:[{id, k, x, y, s?}]}
 
    `poly` is the outline in bed-local feet; with `smooth` the drawn edge is a
@@ -18,6 +18,8 @@ import * as THREE from "three";
 import { plantByKey, plantPhase, phaseKey, symbolColor, flowerColors } from "./plants.js";
 import { plantProto, symbolGeometry, seeded } from "./models.js";
 import { plantTexture } from "./plantTextures.js";
+import { buildEdging } from "./edging.js";
+import { bedFill, fillGeometry } from "./fill.js";
 
 export const MULCHES = {
   bark:      {label:"Mulch, dark brown",  color:0x6b4a34, simple:0x3b2d22},
@@ -129,6 +131,24 @@ export function bedOutline(bed){
   return curve.getPoints(poly.length*10).slice(0, -1).map(v=>({x:v.x, y:v.z}));
 }
 /* a kidney-shaped starter outline, w × h feet */
+/* How high a bed's surface stands: {at(x, y), max}, or null when it is flat.
+   Asked for every plant and tree, so the last answer is kept. */
+const fills = new Map();
+export function fillOf(bed, clear, clearKey = ""){
+  if(!(bed.fill > 0) || (MULCHES[bed.mulch] || MULCHES.bark).simple == null) return null;     // nothing to heap in a bed of lawn
+  const key = JSON.stringify([bed.fill, bed.edging, bed.smooth, bed.poly, clearKey]), have = fills.get(bed.id);
+  if(have?.key === key) return have.F;
+  const F = bedFill(bedOutline(bed), bed.fill, bed.edging, clear);
+  fills.set(bed.id, {key, F, geo:null});
+  return F;
+}
+function fillMesh(bed, outline, F, ground, groundKey){
+  const k = fills.get(bed.id);
+  if(!k.geo || k.groundKey !== groundKey){
+    k.geo = fillGeometry(outline, F, ground, BED_Y); k.groundKey = groundKey;
+  }
+  return k.geo.clone();
+}
 export function starterOutline(w, h){
   const pts = [[-.5,-.12],[-.3,-.46],[.12,-.5],[.46,-.3],[.5,.12],[.28,.46],[-.1,.36],[-.42,.3]];
   return pts.map(([x, y])=>({x:+(x*w).toFixed(2), y:+(y*h).toFixed(2)}));
@@ -282,6 +302,13 @@ const winterKeepsColour = p=>p.winter === "heads";
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0,1,0);
 
+/* the bed's surface for the heap behind a spade cut: the same, shaded by the
+   heap's own colours. A bed of lawn has nothing to heap. */
+function spadeSurface(mat, mulch){
+  if(mulch.color == null && !mulch.rock) return null;
+  return cached("heap"+mat.uuid, ()=>{ const m = mat.clone(); m.vertexColors = true; m.side = THREE.DoubleSide; return m; });
+}
+
 /* ctx: {
      simple   schematic view: flat colours, symbols only
      mode     "symbols" | "plants"
@@ -289,11 +316,15 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
      tone     hex → linear [r,g,b] that survives the tone curve as that colour
      toneKey  changes when `tone` would answer differently (exposure)
      soilMap  THREE.Texture for the mulch, or null
+     fill     from fillOf(): how high the surface stands, or null
+     edging   what buildEdging needs to know about the yard: {ground, blocked, …}
    } */
 export function buildPlantingBed(bed, ctx){
   const grp = new THREE.Group();
   const outline = bedOutline(bed);
   const mulch = MULCHES[bed.mulch] || MULCHES.bark;
+  const F = ctx.fill || null, land = ctx.edging?.ground || (()=>0);
+  const rise = F ? pl=>land(pl.x, pl.y) + F.at(pl.x, pl.y) : pl=>land(pl.x, pl.y);
 
   if(outline.length > 2){
     const shape = new THREE.Shape();
@@ -317,10 +348,13 @@ export function buildPlantingBed(bed, ctx){
       }
       return m;
     });
-    const ground = new THREE.Mesh(geo, mat);
-    ground.position.y = BED_Y;
+    const ground = new THREE.Mesh(F ? fillMesh(bed, outline, F, land, ctx.edging?.groundKey) : geo, mat);
+    if(!F) ground.position.y = BED_Y; else geo.dispose();
     ground.receiveShadow = true;
     grp.add(ground);
+
+    const edging = buildEdging(outline, bed.edging, {...ctx.edging, id:bed.id, simple:ctx.simple, y:BED_Y, surface:spadeSurface(mat, mulch)});
+    if(edging) grp.add(edging);
 
     const pts = [];
     for(const q of outline) pts.push(q.x, BED_Y + .012, q.y);
@@ -330,7 +364,7 @@ export function buildPlantingBed(bed, ctx){
       ctx.simple ? {color:0xd9b48a, transparent:true, opacity:.85, depthWrite:false} : {color:0x2a2018, transparent:true, opacity:.7})));
     edge.renderOrder = 3;
     edge.raycast = ()=>{};
-    grp.add(edge);
+    if(!edging || ctx.simple) grp.add(edge);
   }
 
   /* group the bed's plants by kind */
@@ -358,13 +392,13 @@ export function buildPlantingBed(bed, ctx){
       const fill = ctx.tone(symbolColor(p)), ink = ctx.tone(0x1c1a17);
       const mesh = new THREE.InstancedMesh(symbolGeometry(p, fill, ink, symbolColor(p)+"|"+ctx.toneKey), symbolMaterial, n);
       mesh.renderOrder = 2.2 + rank*.002;
-      place(mesh, pl=>{ const r = plantRadius(pl); _p.set(pl.x, SYMBOL_Y, pl.y); _s.set(r, 1, r); });
+      place(mesh, pl=>{ const r = plantRadius(pl); _p.set(pl.x, SYMBOL_Y + (F ? F.max : 0) + land(pl.x, pl.y), pl.y); _s.set(r, 1, r); });
       return;
     }
     for(const L of plantLayers(p, ctx.season)){
       const mesh = new THREE.InstancedMesh(L.geometry, L.material, n);
       mesh.castShadow = L.shadow; mesh.receiveShadow = true;
-      place(mesh, (pl, vary)=>{ const s = (pl.s || 1)*vary; _p.set(pl.x, BED_Y, pl.y); _s.set(s*L.scale[0], s*L.scale[1], s*L.scale[0]); });
+      place(mesh, (pl, vary)=>{ const s = (pl.s || 1)*vary; _p.set(pl.x, BED_Y + rise(pl), pl.y); _s.set(s*L.scale[0], s*L.scale[1], s*L.scale[0]); });
     }
   });
   grp.userData.seasonKey = bedSeasonKey(bed, ctx.season);
