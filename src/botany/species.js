@@ -10,6 +10,8 @@
  * and when.
  */
 
+import { mapleKey } from './maples.js';
+
 const IN = 1 / 12;
 
 /* Leaf outline families, drawn by leafArt.js. */
@@ -365,8 +367,9 @@ const BROADLEAF_BY_NAME = [
   [/black ?gum|tupelo|nyssa/, 'blackgum'],
 ];
 
-/** Which profile a plan tree grows from: by name where we can tell, else by shape. */
+/** Which profile a plan tree grows from: its variety or name where we can tell, else by shape. */
 export function speciesFor(t) {
+  if (mapleKey(t)) return 'jmaple';
   const n = (t.name || '').toLowerCase();
   const narrow = t.shape === 'fastigiate' || t.shape === 'columnar';
   for (const [re, key] of BY_NAME) if (re.test(n)) return key;
@@ -383,7 +386,7 @@ export function speciesFor(t) {
     if (key === 'hackberry' && narrow) return 'hackberrycol';
     return key;
   }
-  return { round: 'maple', oval: 'maple', spreading: 'swampoak', vase: 'elm', linden: 'linden', weeping: 'willow', fastigiate: 'whiteoak' }[t.shape] || 'broadleaf';
+  return { round: 'maple', oval: 'maple', spreading: 'swampoak', vase: 'elm', linden: 'linden', weeping: 'willow', mound: 'jmaple', fastigiate: 'whiteoak' }[t.shape] || 'broadleaf';
 }
 
 /* Bark: EZ-Tree scanned type, tint, and whether to paint it procedurally. */
