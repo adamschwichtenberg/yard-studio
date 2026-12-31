@@ -245,7 +245,8 @@ export function plantLayers(p, season){
   if(st === "evergreen" && !season.growing && p.winterFoliage != null){ fol.set(p.winterFoliage); fol2.copy(fol); }
   if(st === "standing"){ fol.lerp(p.cat === "grass" ? STRAW : TAN, .85); fol2.copy(fol); }
   if(st === "dormant"){ fol.copy(TAN).multiplyScalar(.75); fol2.copy(fol); }
-  const showLeaf = leafy || st === "standing" || st === "dormant";
+  /* forsythia flowers before its leaves open */
+  const showLeaf = !(p.opt?.bareBloom && ph.bloom) && leafy || st === "standing" || st === "dormant";
   /* cut back for winter: a low stubble where the plant will return */
   const squat = st === "dormant" ? [.5, .1] : [1, 1];
   const fc = ph.bloom ? flowerColors(p, ph.phase) : null;

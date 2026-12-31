@@ -344,8 +344,8 @@ group(WEI, [
   ["Weigela 'Rainbow Sensation'", 3.5, 3.5, 0xF0A0BC, {sci:"Weigela florida 'Kolmagira'", foliage:0x5f8a4a, foliage2:0xE8E0A0, opt:{leafTex:"leaf:ovate+edge"}, note:"Green leaves edged in creamy yellow, with soft pink flowers in late spring."}],
   ["Weigela 'My Monet'", 1.5, 2, 0xE88AB0, {foliage:0x6f9a5a, foliage2:0xF2E6DC, opt:{leafTex:"leaf:ovate+edge"}, note:"A dwarf with green, cream and pink variegated leaves."}],
   ["Weigela 'Midnight Sun'", 1.25, 1.5, 0xE06A8A, {foliage:0xC8642A, fall:0xB8281E, opt:{sparse:true}, note:"A tiny mound of orange and red foliage."}],
-  ["Forsythia 'Northern Gold'", 6, 6, 0xF2D21E, {sci:"Forsythia 'Northern Gold'", zone:[3,8], bloom:["04-25","05-12"], fall:0x8a7a3a, opt:{droop:.4, flowerSize:.15}, note:"Golden-yellow flowers on bare branches, the first big show of spring. Bud-hardy in the north."}],
-  ["Bridalwreath Spirea 'Renaissance'", 6, 6, 0xF7F7F2, {sci:"Spiraea × vanhouttei 'Renaissance'", zone:[3,8], bloom:["05-15","06-05"], foliage:0x5a8a5a, fall:0xC8642A, opt:{droop:.85, leafTex:"leaf:small", flowerSize:.2, flowerTex:"flower:umbel"}, note:"A fountain of branches smothered in white in late May."}],
+  ["Forsythia 'Northern Gold'", 6, 6, 0xF2D21E, {sci:"Forsythia 'Northern Gold'", zone:[3,8], bloom:["04-25","05-12"], fall:0x8a7a3a, opt:{droop:.4, flowerSize:.2, flowerTex:"flower:four", cover:3, bareBloom:true}, note:"Golden-yellow flowers on bare branches, the first big show of spring. Bud-hardy in the north."}],
+  ["Bridalwreath Spirea 'Renaissance'", 6, 6, 0xF7F7F2, {sci:"Spiraea × vanhouttei 'Renaissance'", zone:[3,8], bloom:["05-15","06-05"], foliage:0x5a8a5a, fall:0xC8642A, opt:{droop:.85, leafTex:"leaf:small", flowerSize:.2, flowerTex:"flower:umbel", cover:3}, note:"A fountain of branches smothered in white in late May."}],
   ["Diervilla 'Dark Mode'", 3.5, 3.5, 0xE6C83A, {sci:"Diervilla", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x2a1c20, fall:0x8a1c2a, opt:{sparse:true, flowerSize:.1}, note:"Near-black foliage with small yellow flowers. Tough, and takes shade."}]
 ]);
 
