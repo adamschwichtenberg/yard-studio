@@ -108,6 +108,13 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 
 - **Plant library:** 197 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Filter by type, sun, flower colour and height, or search.
 - **Shape:** any outline. Reshape it corner by corner like a driveway; **Curved edge** runs a smooth curve through the corners. Surface is bark, soil, gravel or lawn.
+- **Edging:** optional, for beds and for tree mulch rings. Pick a style in the panel, then its color, sizes and how much the stones vary.
+  - Natural edge or a spade-cut edge.
+  - Stone: limestone butter sticks with any block length, depth and height, tumbled limestone, Chilton, granite cobbles, fieldstone, stacked flagstone and boulders. Every stone has its own shape and color.
+  - Concrete curb (rounded or slanted), brick (flat, upright or sawtooth), pavers and wall block, and metal.
+  - Edging stops where a building, deck or paving already forms the edge.
+
+![Bed edging in stone](docs/bed-edging.png)
 - **Edit this bed** (or double-click the bed) opens the designer:
   - The view drops to Plan and frames the bed. Trees whose canopy would cover it step aside while you work.
   - Pick a plant in the palette, then click in the bed once for each one. Esc stops placing.
@@ -146,9 +153,10 @@ Sizes, zones and bloom dates are typical mature figures; check the tag of the pl
 | Growth forms and plan symbols | `src/garden/models.js` | `MODELS`: each form is a short function that calls shared generators (rosette, tuft, dome, stalks, bush, canes) and flower heads. |
 | Leaf and flower textures | `src/garden/plantTextures.js` | Painted on a canvas: brightness in red, which of the plant's two colours in green, shape in alpha. One texture serves every colour. |
 | How a bed is drawn | `src/garden/beds.js` | Outline, mulch, materials for the date, instancing. |
+| Bed edging | `src/garden/edging.js` | `EDGINGS` lists the styles, colors and size ranges, and the panel is drawn from it. Heights come from a `ground(x, y)` function (level today), so edging will follow slopes. Grain is painted in `edgingTextures.js`. |
 | Library pictures | `src/garden/thumbs.js` | Studio renders of single plants. |
 
-In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, plants:[{id, k, x, y}]}`: `k` is the catalog key and `x, y` are feet in the bed's own axes.
+In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging, plants:[{id, k, x, y}]}`: `edging` is `{style, color, form, vary, length, depth, height, courses}` in feet, left out for a natural edge, `k` is the catalog key and `x, y` are feet in the bed's own axes.
 
 ### Trees
 

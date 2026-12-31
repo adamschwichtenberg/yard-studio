@@ -93,6 +93,15 @@ function photoMaterial(mat, mesh) {
 
 /* ------------------------------------------------------------ baking */
 
+/** The path tracer loses three-part vertex colours when it merges meshes, so hand it four. */
+function widenColor(geo) {
+  const c = geo.attributes.color;
+  if (!c || c.itemSize !== 3) return;
+  const a = new Float32Array(c.count * 4);
+  for (let i = 0; i < c.count; i++) { a[i * 4] = c.getX(i); a[i * 4 + 1] = c.getY(i); a[i * 4 + 2] = c.getZ(i); a[i * 4 + 3] = 1; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 4));
+}
+
 function bakeInstanced(mesh) {
   const src = mesh.geometry;
   const pos = src.attributes.position;
@@ -178,6 +187,7 @@ function buildPhotoScene(scene, exclude) {
     let geo;
     if (o.isInstancedMesh) {
       geo = bakeInstanced(o);
+      widenColor(geo);
       if (o.instanceColor && pm === mat) {
         const vc = mat.clone();
         vc.vertexColors = true;
@@ -189,6 +199,7 @@ function buildPhotoScene(scene, exclude) {
     } else {
       geo = o.geometry.clone();
       geo.applyMatrix4(o.matrixWorld);
+      widenColor(geo);
     }
     owned.push(geo);
     out.add(new THREE.Mesh(geo, pm));

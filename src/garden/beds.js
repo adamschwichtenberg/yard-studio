@@ -1,7 +1,7 @@
 /* ============================================================ planting beds
    Turns one planting bed from the plan into three.js objects. A bed is
 
-     {type:"planting", x, y, rot, poly:[{x,y}…], smooth, mulch,
+     {type:"planting", x, y, rot, poly:[{x,y}…], smooth, mulch, edging,
       plants:[{id, k, x, y, s?}]}
 
    `poly` is the outline in bed-local feet; with `smooth` the drawn edge is a
@@ -18,6 +18,7 @@ import * as THREE from "three";
 import { plantByKey, plantPhase, phaseKey, symbolColor, flowerColors } from "./plants.js";
 import { plantProto, symbolGeometry, seeded } from "./models.js";
 import { plantTexture } from "./plantTextures.js";
+import { buildEdging } from "./edging.js";
 
 export const MULCHES = {
   bark:      {label:"Mulch, dark brown",  color:0x6b4a34, simple:0x3b2d22},
@@ -279,6 +280,13 @@ const winterKeepsColour = p=>p.winter === "heads";
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0,1,0);
 
+/* the bed's surface for the heap behind a spade cut: the same, shaded by the
+   heap's own colours. A bed of lawn has nothing to heap. */
+function spadeSurface(mat, mulch){
+  if(mulch.color == null && !mulch.rock) return null;
+  return cached("heap"+mat.uuid, ()=>{ const m = mat.clone(); m.vertexColors = true; m.side = THREE.DoubleSide; return m; });
+}
+
 /* ctx: {
      simple   schematic view: flat colours, symbols only
      mode     "symbols" | "plants"
@@ -286,6 +294,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
      tone     hex → linear [r,g,b] that survives the tone curve as that colour
      toneKey  changes when `tone` would answer differently (exposure)
      soilMap  THREE.Texture for the mulch, or null
+     edging   what buildEdging needs to know about the yard: {ground, blocked, …}
    } */
 export function buildPlantingBed(bed, ctx){
   const grp = new THREE.Group();
@@ -319,6 +328,9 @@ export function buildPlantingBed(bed, ctx){
     ground.receiveShadow = true;
     grp.add(ground);
 
+    const edging = buildEdging(outline, bed.edging, {...ctx.edging, id:bed.id, simple:ctx.simple, y:BED_Y, surface:spadeSurface(mat, mulch)});
+    if(edging) grp.add(edging);
+
     const pts = [];
     for(const q of outline) pts.push(q.x, BED_Y + .012, q.y);
     const lg = new THREE.BufferGeometry();
@@ -327,7 +339,7 @@ export function buildPlantingBed(bed, ctx){
       ctx.simple ? {color:0xd9b48a, transparent:true, opacity:.85, depthWrite:false} : {color:0x2a2018, transparent:true, opacity:.7})));
     edge.renderOrder = 3;
     edge.raycast = ()=>{};
-    grp.add(edge);
+    if(!edging || ctx.simple) grp.add(edge);
   }
 
   /* group the bed's plants by kind */

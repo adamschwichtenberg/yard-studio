@@ -21,6 +21,7 @@ import { plantThumb } from "./garden/thumbs.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
 import { MULCHES, bedOutline, starterOutline, plantRadius, plantAt, bedSeasonKey, buildPlantingBed } from "./garden/beds.js";
+import { EDGINGS, EDGING_SIZES, edgingSpec, buildEdging, forgetEdging } from "./garden/edging.js";
 
 const DEG = Math.PI/180;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1185,9 +1186,12 @@ function sunFraction(c, px, py, ownBed){
 let heat = null, bedStats = new Map(), computeJob = null;
 let onComputeDone = ()=>{};
 
+let edgingTimer = 0;
 function scheduleCompute(){
   sceneVer++;
   scheduleHist();
+  clearTimeout(edgingTimer);
+  edgingTimer = setTimeout(syncEdging, 120);
   edgeCache.key = null;
   if(computeJob) cancelAnimationFrame(computeJob.raf);
   const {rise, set} = dayEdges();
@@ -1556,6 +1560,56 @@ function mulchRingMaterial(){
   }
   return mulchRingMat;
 }
+function mulchHeapMaterial(){
+  const m = mulchRingMaterial();
+  if(!m.userData.heap){
+    const h = m.userData.heap = m.clone();
+    h.userData = {}; h.vertexColors = true; h.side = THREE.DoubleSide;
+    if(h.map){ h.map = h.map.clone(); h.map.repeat.set(1/5, 1/5); h.map.needsUpdate = true; }    // its UVs are in feet
+  }
+  return m.userData.heap;
+}
+function ringOutline(o){
+  const r = mulchRingDia(o)/2, n = 64;
+  return Array.from({length:n}, (_, i)=>({x:Math.cos(i/n*Math.PI*2)*r, y:Math.sin(i/n*Math.PI*2)*r}));
+}
+/* ---------- bed edging ---------- */
+/* Height of the lawn, in feet, at a point in the yard. The yard is level
+   for now; when it can slope, answer here and give each change of terrain a
+   new `terrainKey`, and the edging follows (see garden/edging.js). */
+const groundHeight = (x, y)=>0;
+const terrainKey = 0;
+/* A bed that runs under a building, deck or paving has no edging there. */
+function edgingBlocks(o){
+  const reach = isPlanting(o) ? objReach(o) + 2 : mulchRingDia(o)/2 + 1;
+  return S.objects.filter(b=>b.type === "structure" || b.type === "deck" || isPaved(b))
+    .map(b=>({poly:worldPoly(b), pad:b.type === "structure" ? .35 : 0}))
+    .filter(b=>{ const q = bbox(b.poly); return Math.abs((q.x0 + q.x1)/2 - o.x) < q.w/2 + reach && Math.abs((q.y0 + q.y1)/2 - o.y) < q.h/2 + reach; });
+}
+function edgingCtx(o){
+  const blocks = edgingBlocks(o), a = (o.rot||0)*DEG;
+  const world = (x, y)=>{ const q = rot2(x, y, a); return [o.x + q.x, o.y + q.y]; };
+  return {
+    id:o.id, simple:!!S.simple, groundKey:terrainKey,
+    ground:(x, y)=>{ const w = world(x, y); return groundHeight(w[0], w[1]) - groundHeight(o.x, o.y); },
+    blockKey:edgingBlockKey(o, blocks),
+    blocked:blocks.length ? (x, y)=>{
+      const w = world(x, y);
+      return blocks.some(b=>pointInPoly(b.poly, w[0], w[1]) || (b.pad && b.poly.some((p, i)=>{ const q = b.poly[(i + 1)%b.poly.length]; return distToSeg(w[0], w[1], p.x, p.y, q.x, q.y).d < b.pad; })));
+    } : null
+  };
+}
+const edgingBlockKey = (o, blocks = edgingBlocks(o))=>blocks.length
+  ? JSON.stringify([o.x, o.y, o.rot||0, blocks.map(b=>b.poly.map(p=>[rnd(p.x, 2), rnd(p.y, 2)]))]) : "";
+const hasEdging = o=>!!o.edging && edgingSpec(o.edging).style !== "none" && (isPlanting(o) || (o.type === "tree" && o.mulchRing));
+/* after things have moved: re-lay any edging whose buildings or paving changed */
+function syncEdging(){
+  for(const o of S.objects){
+    if(!hasEdging(o) || !meshes.has(o.id)) continue;
+    if(meshes.get(o.id).userData.edgingBlocks !== edgingBlockKey(o)) rebuildObject(o);
+  }
+  forgetEdging(new Set(S.objects.filter(hasEdging).map(o=>o.id)));
+}
 function buildTree(o, draft = false){
   const grp = new THREE.Group();
   /* the tree at its size on the plan's date */
@@ -1573,6 +1627,8 @@ function buildTree(o, draft = false){
     ring.receiveShadow = true;
     ring.raycast = ()=>{};
     grp.add(ring);
+    const edging = buildEdging(ringOutline(o), o.edging, {...edgingCtx(o), y:.05, surface:mulchHeapMaterial()});
+    if(edging) grp.add(edging);
   }
 
   const sh = SHAPES[t.shape] || SHAPES.round;
@@ -2194,7 +2250,7 @@ function rebuildPlantings(onlyIfSeasonChanged){
 function buildFor(o, draft){
   return o.type === "tree" ? buildTree(o, draft)
        : o.type === "bed" ? buildBed(o)
-       : o.type === "planting" ? buildPlantingBed(o, gardenCtx())
+       : o.type === "planting" ? buildPlantingBed(o, {...gardenCtx(), edging:hasEdging(o) ? edgingCtx(o) : null})
        : o.type === "deck" ? buildDeck(o)
        : isPaved(o) ? buildPaved(o)
        : o.type === "fence" ? buildFenceObj(o)
@@ -2207,6 +2263,7 @@ function rebuildObject(o, draft = false){
   m.position.set(o.x, 0, o.y);
   m.rotation.y = -(o.rot||0)*DEG;
   m.traverse(n=>{ n.userData.id = o.id; });
+  if(hasEdging(o)) m.userData.edgingBlocks = edgingBlockKey(o);
   objGroup.add(m);
   meshes.set(o.id, m);
   shadowStamp++;
@@ -4123,6 +4180,45 @@ function plantKeyHTML(o){
   return `<div class="fh"><h4>Planting key</h4><span>${o.plants.length} plant${o.plants.length === 1 ? "" : "s"}</span></div>${legendHTML(o, false)}`
     + (miss.length ? `<div class="warn">${miss.length} plant${miss.length === 1 ? " stands" : "s stand"} where the sun does not suit ${miss.length === 1 ? "it" : "them"} on this date. Open the designer and select one to see why.</div>` : "");
 }
+/* ---------- edging ---------- */
+/* piece sizes read in inches, or centimetres */
+const smallU = ()=>metric() ? {k:30.48, u:"cm"} : {k:12, u:"in"};
+function edgingHTML(o){
+  const sp = edgingSpec(o.edging), E = EDGINGS[sp.style], groups = new Map(), U = smallU();
+  for(const [k, v] of Object.entries(EDGINGS)){ if(!groups.has(v.group)) groups.set(v.group, []); groups.get(v.group).push([k, v.label]); }
+  const pick = (label, key, opts)=>`<div class="field"><span class="lab">${label}</span><span style="flex:1.4"><select data-edging="${key}" aria-label="${label}">${opts}</select></span></div>`;
+  const list = (rows, cur)=>rows.map(([k, l])=>`<option value="${k}" ${k === cur ? "selected" : ""}>${l}</option>`).join("");
+  const slide = (label, key, k, unit, lo, hi, val)=>`<div class="sl"><div class="slh"><label>${label}</label><span class="slv">`
+    + `<input type="number" data-edging="${key}" data-k="${k}" min="${lo}" max="${hi}" step="1" value="${val}" aria-label="${label}"><i>${unit}</i></span></div>`
+    + `<input type="range" data-edging="${key}" data-k="${k}" min="${lo}" max="${hi}" step="1" value="${val}" aria-label="${label}"></div>`;
+  let h = pick("Edging", "style", [...groups].map(([g, rows])=>`<optgroup label="${g}">${list(rows, sp.style)}</optgroup>`).join(""));
+  if(E.forms) h += pick(sp.style === "boulder" ? "Spacing" : "Shape", "form", list(Object.entries(E.forms), sp.form));
+  if(E.colors && Object.keys(E.colors).length > 1) h += pick("Edging color", "color", list(Object.entries(E.colors).map(([k, v])=>[k, v.label]), sp.color));
+  for(const k of EDGING_SIZES){
+    const R = E[k];
+    if(!R || (R.form && R.form !== sp.form)) continue;
+    h += R.count ? slide(R.label, k, 1, "", R.min, R.max, sp[k]) : slide(R.label, k, U.k, U.u, Math.round(R.min*U.k), Math.round(R.max*U.k), rnd(sp[k]*U.k, 1));
+  }
+  if(E.vary != null) h += slide("Stone variety", "vary", 100, "%", 0, 100, Math.round(sp.vary*100));
+  return `<div class="edging">${h}</div>`;
+}
+function edgingInput(o, el){
+  const k = el.dataset.edging;
+  if(k === "style"){
+    if(el.value === "none") delete o.edging; else o.edging = edgingSpec({style:el.value});
+    panelFor = null;
+  } else if(el.tagName === "SELECT"){
+    o.edging = {...edgingSpec(o.edging), [k]:el.value};
+    if(k === "form") panelFor = null;
+  } else {
+    const v = parseFloat(el.value);
+    if(!isFinite(v)) return;
+    o.edging = edgingSpec({...o.edging, [k]:v/+el.dataset.k});
+    props.querySelectorAll(`input[data-edging="${k}"]`).forEach(i=>{ if(i !== el) i.value = el.value; });
+    syncRanges(props);
+  }
+  queueRebuild(o); drawPanel(); scheduleCompute();
+}
 function plantingPanelHTML(o, nameRow){
   const b = bbox(bedOutline(o));
   return `<div class="btnrow" style="margin:14px 0 4px"><button class="btn solid" data-act="design">Edit this bed</button>${outlineButtonHTML(o)}</div>`
@@ -4135,6 +4231,7 @@ function plantingPanelHTML(o, nameRow){
     + `<div class="swrow"><span>Curved edge</span><input type="checkbox" class="sw" data-key="smooth" ${o.smooth ? "checked" : ""} aria-label="Curved edge"></div>`
     + `<div class="field"><span class="lab">Surface</span><span style="flex:1.4"><select data-key="mulch">${
         Object.entries(MULCHES).map(([k,v])=>`<option value="${k}" ${k === (o.mulch || "bark") ? "selected" : ""}>${v.label}</option>`).join("")}</select></span></div>`
+    + edgingHTML(o)
     + readRow("Overall", b.w.toFixed(1)+" × "+b.h.toFixed(1)+" ft")
     + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot||0}"`,"°")
     + `<h4>Position</h4>` + field("Left–right","x",`step="1" value="${o.x}"`)
@@ -4670,7 +4767,7 @@ function drawPanel(){
       + `</div>`
       + `<div class="swrow"><span>Evergreen</span><input type="checkbox" class="sw" data-key="evergreen" ${o.evergreen?"checked":""} aria-label="Evergreen"></div>`
       + `<div class="swrow"><span>Mulch ring</span><input type="checkbox" class="sw" data-key="mulchRing" ${o.mulchRing ? "checked" : ""} aria-label="Mulch ring"></div>`
-      + (o.mulchRing ? field("Ring diameter", "mulchDia", `min="1" max="30" step="1" value="${mulchRingDia(o)}"`) : "")
+      + (o.mulchRing ? field("Ring diameter", "mulchDia", `min="1" max="30" step="1" value="${mulchRingDia(o)}"`) + edgingHTML(o) : "")
       + `<div class="clearbox">${clearanceHTML(o)}</div>`
       + `<h4>Details</h4>` + nameRow
       + `<div class="field"><span class="lab">Species list</span><span style="flex:1.6">${presetSelect(o)}</span></div>`
@@ -4818,6 +4915,7 @@ props.addEventListener("input", e=>{
     return;
   }
   if(e.target.hasAttribute("data-cust")){ customInput(e.target); return; }
+  if(e.target.hasAttribute("data-edging")){ edgingInput(o, e.target); return; }
   if(e.target.hasAttribute("data-designtrees")){ designTrees = e.target.checked; applyDesignVisibility(); return; }
   if(e.target.hasAttribute("data-plantlabels")){
     S.plantLabels = e.target.checked; scheduleHist(); markDirty();
@@ -6344,6 +6442,7 @@ function loadState(data, frame){
         o.plants = Array.isArray(o.plants) ? o.plants.filter(p=>p && typeof p.k === "string" && Number.isFinite(p.x) && Number.isFinite(p.y)) : [];
         if(!MULCHES[o.mulch]) o.mulch = "bark";
       }
+      if(o.edging !== undefined){ o.edging = edgingSpec(o.edging); if(o.edging.style === "none") delete o.edging; }
     }
     if(S.plantView !== "symbols") S.plantView = "plants";
     if(!Array.isArray(S.customPlants)) S.customPlants = [];
