@@ -87,7 +87,7 @@ const PRESETS = [
   sci:"Acer negundo", note:"Native maple with three-leaflet leaves. Fast, weak-wooded, often several trunks. Common along fencelines and in older lots."},
  {gn:"Maples", n:"Bloodgood Japanese Maple", cv:"bloodgood", z:[5,8], s:"round", h:18, w:18, cb:3.5, ev:false, d:.82, leaf:0x6a1a24, fall:0xb0201a,
   sci:"Acer palmatum 'Bloodgood'", note:"Deep red-purple, finely cut leaves on a low, layered crown. Zone 5–8: not hardy on the northern plains."},
- {gn:"Maples", n:"North Wind Maple", cv:"northwind", gr:1.1, z:[4,8], s:"oval", h:20, w:15, cb:4, ev:false, d:.8, leaf:0x44702c, fall:0xc8401c,
+ {gn:"Maples", n:"North Wind Maple", cv:"northwind", gr:1.1, z:[4,8], s:"oval", h:20, w:15, cb:1.2, ev:false, d:.8, leaf:0x55762a, fall:0xc0201c,
   sci:"Acer × pseudosieboldianum 'IslNW'", note:"Jack Frost hybrid of Korean and Japanese maple, bred for zone 4. Red new leaves turn green by midsummer, then orange and scarlet in fall."},
  {gn:"Maples", n:"Celebration Maple", s:"oval", h:50, w:25, ev:false, d:.85, leaf:0x4a7a30, fall:0xc8401e,
   sci:"Acer × freemanii 'Celzam'", note:"Seedless Freeman maple with a strong central leader and a narrower crown. Red and orange in fall."},

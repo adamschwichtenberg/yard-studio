@@ -17,8 +17,8 @@
  *     (middle-lobe length), length, petiole
  *   foliage – how leaves sit: pairs per spray, hang (droop), loose (scatter),
  *     twiggy (fineness of branching), fill (leafiness)
- *   color   – the calendar (seasonStages below) plus edge, under, stem, and
- *     how unevenly the crown turns
+ *   color   – the calendar (seasonStages below) plus edge, under, stem, and uneven: how
+ *     unevenly the crown turns: in fall, how far the shaded leaves lag the sunlit top
  *
  * Placed trees store the variety's key (`cv`) and read the rest from here, so
  * improvements reach saved yards. Sizes, names and notes stay with the presets
@@ -37,16 +37,16 @@ export const MAPLES = {
       under: 0x7a3a3c, stem: 0x7a2028, uneven: 0.4,
     },
   },
-  // Red new leaves, green by midsummer, orange and scarlet in fall (Iseli).
+  // Red new leaves, bronze then green by midsummer, scarlet over orange in fall; branched almost to the ground (Iseli).
   northwind: {
     name: 'North Wind Maple',
-    frame: { kind: 'upright', fork: 0.08, limbs: 7, spread: 0.55, layers: 5, gap: 0.2, pad: 0.46, flat: 0.15, wander: 0.25 },
-    leaf: { lobes: 9, sinus: 0.7, w: 0.12, peak: 0.45, teeth: 11, reach: 2.2, length: 3.6, petiole: 1.4 },
-    foliage: { pairs: 2, hang: 0.18, loose: 0.42, twiggy: 0.85, fill: 1 },
+    frame: { kind: 'upright', fork: 0.05, limbs: 8, spread: 0.62, layers: 6, gap: 0.2, pad: 0.44, flat: 0.35, wander: 0.3 },
+    leaf: { lobes: 9, sinus: 0.8, w: 0.105, peak: 0.4, teeth: 12, reach: 2.1, length: 3.6, petiole: 1.4 },
+    foliage: { pairs: 2, hang: 0.28, loose: 0.42, twiggy: 0.85, fill: 1 },
     color: {
-      open: 0xa03024,
-      stages: [{ day: [18, 48], color: 0x7a5a2c }, { day: [48, 80], color: 0x44702c }, { fall: [0, 0.3], color: 0xd8701c }, { fall: [0.45, 0.8], color: 0xc42c18 }],
-      under: 0x8fa070, stem: 0x9a3a30, uneven: 0.6,
+      open: 0xb02a34,
+      stages: [{ day: [16, 42], color: 0x8a6a2a }, { day: [40, 80], color: 0x55762a }, { fall: [0, 0.18], color: 0xd0681c }, { fall: [0.1, 0.38], color: 0xc0201c }],
+      under: 0x8fa070, stem: 0x9a3a30, uneven: 0.8,
     },
   },
 };
