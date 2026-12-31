@@ -251,7 +251,7 @@ function mapleMaterial({ map, luma, color }) {
   const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.78, metalness: 0 });
   mat.userData.uniforms = uniforms;
   mat.userData.maple = true;
-  mat.customProgramCacheKey = () => 'yard-maple1';
+  mat.customProgramCacheKey = () => 'yard-maple2';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -283,7 +283,7 @@ function mapleMaterial({ map, luma, color }) {
           if (i >= uStages) break;
           bool autumn = uSpan[i].x >= 10.0;
           float span = uSpan[i].y - uSpan[i].x;
-          float lag = autumn ? vOrder * 0.35 : (vRand - 0.5) * span * uUneven;
+          float lag = autumn ? vOrder * (0.15 + 0.5 * uUneven) : (vRand - 0.5) * span * uUneven;
           hue = mix(hue, uStage[i], smoothstep(uSpan[i].x + lag, uSpan[i].y + lag, uTime));
         }
         hue *= mix(vec3(0.92, 0.97, 1.04), vec3(1.06, 1.03, 0.92), vRand) * (0.86 + 0.28 * fract(vRand * 7.31));
@@ -306,7 +306,7 @@ export function mapleColorAt(uniforms) {
   const c = uniforms.uStage.value[0].clone();
   for (let i = 1; i < uniforms.uStages.value; i++) {
     const { x, y } = uniforms.uSpan.value[i];
-    const lag = x >= 10 ? 0.15 : 0;
+    const lag = x >= 10 ? 0.43 * (0.15 + 0.5 * uniforms.uUneven.value) : 0;
     c.lerp(uniforms.uStage.value[i], THREE.MathUtils.smoothstep(T, x + lag, y + lag));
   }
   return c;
