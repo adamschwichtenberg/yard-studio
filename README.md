@@ -10,8 +10,9 @@ Inspired by three pieces of web work: Lusion's *Of the Oak* (a procedurally grow
   - **Broadleaves** grow by space colonization (branches reach toward light points filling the species' crown), then fan into fine twigs, and taper by the pipe model.
   - **Conifers** grow a whorl of branches a year with branchlets. Norway spruce's hang in curtains.
   - **Leaves** are individual instances in the species' true shape and arrangement: opposite pairs on maples, alternate on lindens, a fiddle outline on bur oak, pinnae on honeylocust. They're lit from both sides, with pale undersides and sun glowing through.
-  - **153 trees.** 79 are tagged with their USDA hardiness range (zones 2–9): sugar, red, silver and Japanese maples, boxelder, northern pin and red oaks, Kentucky coffeetree, buckeyes, Japanese tree lilac, serviceberry, Canada Red chokecherry, plums, hawthorns, mountain ash, pagoda and flowering dogwoods, ironwood, blue beech, ginkgo, tamarack, magnolia, redbud, sweetgum, tulip tree, black gum, firs, white and Scotch pines, weeping white spruce, and the trees already in many older yards (green ash, cottonwood, Siberian elm).
+  - **164 trees.** 90 are tagged with their USDA hardiness range (zones 2–9): sugar, red, silver and Japanese maples, boxelder, northern pin and red oaks, Kentucky coffeetree, buckeyes, Japanese tree lilac, serviceberry, Canada Red chokecherry, plums, hawthorns, mountain ash, pagoda and flowering dogwoods, ironwood, blue beech, ginkgo, tamarack, magnolia, redbud, sweetgum, tulip tree, black gum, firs, white and Scotch pines, weeping white spruce, and the trees already in many older yards (green ash, cottonwood, Siberian elm).
   - 64 more come from northern garden-centre lists (Freeman, sugar and Amur maples, lindens, Dakota Pinnacle and Prairie Dream birches, disease-resistant elms, NDSU oaks and honeylocust, a dozen crabapples, Amur chokecherries, smoke trees, tree lilacs, catalpa, katsura, and more arborvitae, junipers and spruces). These grow from the closest species profile and have no zone tag yet.
+  - Japanese maples also carry winged seeds where the variety is known for them (pink on North Wind, red on Bloodgood, a brief red flush on Wabi Sabi) and their own young-twig color, which shows most in winter. Each variety is a block of settings in `src/botany/maples.js`.
   - Special growth where the species needs it: pagoda dogwood in flat tiers, weeping white spruce with limbs hanging against the trunk, tamarack needles that turn gold and drop, compound leaves (ash, coffeetree, buckeye, mountain ash), a fan for ginkgo, square-tipped tulip tree leaves, braided scale-leaf sprays for junipers (distinct from arborvitae's flat fans).
   - **Research.** Species data comes from arboretum and extension fact sheets; see [docs/botany.md](docs/botany.md).
 - **Seasons in the trees.** Everything is timed from the leaf-out and leaf-drop dates, shifted per species (buckeyes leaf out a week early and are bare by mid-September; Kentucky coffeetree is two weeks late and drops early; willows hold on late). The shade maps follow the same calendar.
@@ -106,7 +107,7 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 ![Designing a bed from above](docs/planting-design.png)
 ![The same bed in 3D](docs/planting-3d.png)
 
-- **Plant library:** 197 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Filter by type, sun, flower colour and height, or search.
+- **Plant library:** 197 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. Coneflowers, daisies, phlox, bee balm, salvia, coral bells and peonies are built from single leaves, petals and florets, so they hold up at eye level. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Filter by type, sun, flower colour and height, or search.
 - **Shape:** any outline. Reshape it corner by corner like a driveway; **Curved edge** runs a smooth curve through the corners. Surface is bark, soil, gravel or lawn.
 - **Edging:** optional, for beds and for tree mulch rings. Pick a style in the panel, then its color, sizes and how much the stones vary.
   - Natural edge or a spade-cut edge.
@@ -125,7 +126,7 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 - **Symbols or plants:** symbols are the planting-plan view (a circle the width of the mature plant, coloured by its flowers, with an edge that says what kind of plant it is). Plants are the 3D models. The switch is in the designer, and under **Plant symbols** in the map layers for the whole yard. Plan / 3D / Eye level work in both.
 - **Numbers:** every plant of a kind carries the same number, listed in the planting key with a count.
 - **Sun check:** select a plant to see the hours of sun at that spot and whether it suits the plant. The palette flags plants that want different light from the bed's average.
-- **Seasons:** flowers appear inside each plant's bloom dates, and panicle and smooth hydrangeas change colour through theirs (lime, then white, then pink). Leaves take their fall colour before leaf drop. Out of season, perennials are cut back, grasses and seedheads stand tan, hydrangeas keep their dried heads on bare stems, dogwoods show their coloured canes and evergreens stay.
+- **Seasons:** flowers appear inside each plant's bloom dates, and panicle and smooth hydrangeas change colour through theirs (lime, then white, then pink). Leaves take their fall colour before leaf drop. Coneflowers drop their petals and keep their cones. Out of season, perennials are cut back, grasses and seedheads stand tan, hydrangeas keep their dried heads on bare stems, dogwoods show their coloured canes and evergreens stay.
 - **Shade:** shrubs and perennials 2.5 ft and taller cast shade in the sun-hours maths, on the lawn, on other beds and on the heat map. A bed's own reading ignores its own plants, so a spot is not called shady because of the plant meant to grow there.
 
 ![The plant library](docs/plant-library.png)
@@ -165,7 +166,7 @@ In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging
 
 | Group | Species |
 | --- | --- |
-| Maples | Autumn Blaze, Sienna Glen, Matador, Celebration, Silver, Sugar, Fall Fiesta, Inferno, Apollo (columnar), Emerald Lustre, Crimson King, Crimson Sunset, Royal Red, Flame and Ruby Slippers Amur, Hot Wings Tatarian (red winged seeds in summer) |
+| Maples | Autumn Blaze, Sienna Glen, Matador, Celebration, Silver, Sugar, Fall Fiesta, Inferno, Apollo (columnar), Emerald Lustre, Crimson King, Crimson Sunset, Royal Red, Flame and Ruby Slippers Amur, North Wind, Alpenglow, Arctic Gold and Arctic Jade (zone 4 Japanese hybrids), Final Fire, First Flame, dwarf Origami, cascading Winter Queen, Ice Dragon, Cascadia and Wabi Sabi, Hot Wings Tatarian (red winged seeds in summer) |
 | Lindens | Redmond, Greenspire, Boulevard, Front Yard, Harvest Gold |
 | Birches | Parkland Pillar and Dakota Pinnacle (columnar, white bark), River Birch and Northern Tribute (peeling cinnamon bark), Prairie Dream paper birch, single stem or clump |
 | Oaks | Bur Oak, Swamp white oak, Prairie Stature, Crimson Spire and Regal Prince (columnar) |

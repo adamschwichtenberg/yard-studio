@@ -55,7 +55,10 @@ const SHAPES = {
   /* Fastigiate: an upright column with a rounded top, for columnar
      broadleaves (birch, oak, aspen, poplar). Widest a little below the middle. */
   fastigiate:{label:"Columnar broadleaf (birch, oak)", base:.08,
-              r:u=>Math.pow(Math.max(0,1-Math.pow((u-.42)/.58,2)),.32)}
+              r:u=>Math.pow(Math.max(0,1-Math.pow((u-.42)/.58,2)),.32)},
+  /* Cascading mound: laceleaf maples. A low dome, widest near the ground. */
+  mound:     {label:"Cascading mound (laceleaf maple)", base:.03,
+              r:u=>u<.2 ? .9+.1*Math.sin(Math.PI/2*u/.2) : Math.pow(Math.max(0,1-Math.pow((u-.2)/.8,2.2)),.55)}
 };
 /* Trees you can place, grouped Deciduous / Evergreen and then by genus (`gn`).
    `bloom` colours (opening, full, fading) are for species that flower. */
@@ -87,8 +90,30 @@ const PRESETS = [
   sci:"Acer saccharinum", note:"Common in older yards: huge and fast, with deeply cut leaves silver underneath. Brittle limbs and shallow roots. Shade to plan around more than to plant."},
  {gn:"Maples", n:"Boxelder", z:[2,9], s:"spreading", h:45, w:40, ev:false, d:.70, leaf:0x5a8038, fall:0xc0a840,
   sci:"Acer negundo", note:"Native maple with three-leaflet leaves. Fast, weak-wooded, often several trunks. Common along fencelines and in older lots."},
- {gn:"Maples", n:"Bloodgood Japanese Maple", z:[5,8], s:"round", h:18, w:18, ev:false, d:.82, leaf:0x6a1a24, fall:0xb0201a,
+ {gn:"Maples", n:"Bloodgood Japanese Maple", cv:"bloodgood", z:[5,8], s:"round", h:18, w:18, cb:3.5, ev:false, d:.82, leaf:0x6a1a24, fall:0xb0201a,
   sci:"Acer palmatum 'Bloodgood'", note:"Deep red-purple, finely cut leaves on a low, layered crown. Zone 5–8: not hardy on the northern plains."},
+ {gn:"Maples", n:"North Wind Maple", cv:"northwind", gr:1.1, z:[4,8], s:"oval", h:20, w:15, cb:1.2, ev:false, d:.8, leaf:0x55762a, fall:0xc0201c,
+  sci:"Acer × pseudosieboldianum 'IslNW'", note:"Jack Frost hybrid of Korean and Japanese maple, bred for zone 4. Red new leaves turn green by midsummer, then orange and scarlet in fall."},
+ {gn:"Maples", n:"Alpenglow Maple", cv:"alpenglow", gr:1.1, z:[4,8], s:"oval", h:20, w:15, cb:2.5, ev:false, d:0.8, leaf:0x5a1a2c, fall:0xe07a0c,
+  sci:"Acer × pseudosieboldianum 'INAG-E61'", note:"Jack Frost hybrid, hardy to zone 4. Merlot leaves deepen to burnished bronze by late summer, then blaze orange and red."},
+ {gn:"Maples", n:"Arctic Gold Maple", cv:"arcticgold", gr:1.1, z:[4,8], s:"round", h:20, w:15, cb:1.8, ev:false, d:0.78, leaf:0xe4ac08, fall:0xd03424,
+  sci:"Acer × pseudosieboldianum 'INAG-E77'", note:"Jack Frost hybrid, hardy to zone 4. Chartreuse and yellow new leaves turn gold for summer, then orange-red in fall."},
+ {gn:"Maples", n:"Arctic Jade Maple", cv:"arcticjade", gr:1.1, z:[4,8], s:"round", h:20, w:15, cb:1.2, ev:false, d:0.78, leaf:0x4a7a2e, fall:0xc42414,
+  sci:"Acer × pseudosieboldianum 'IsIAJ'", note:"Jack Frost hybrid, hardy to zone 4. Large, deeply cut, fern-like green leaves; orange and red in fall."},
+ {gn:"Maples", n:"Winter Queen Maple", cv:"winterqueen", gr:.75, z:[4,8], s:"mound", h:7, w:10, ev:false, d:.82, leaf:0x5c1628, fall:0xcc1420,
+  sci:"Acer × pseudosieboldianum 'INWQ-E92'", note:"Jack Frost weeping hybrid, hardy to zone 4. Burgundy laceleaf foliage from spring to fall, bright scarlet before it drops."},
+ {gn:"Maples", n:"Ice Dragon Maple", cv:"icedragon", gr:1.1, z:[4,8], s:"mound", h:10, w:15, ev:false, d:.8, leaf:0x44702c, fall:0xe86a08,
+  sci:"Acer × pseudosieboldianum 'IslID'", note:"The first weeping Jack Frost hybrid, hardy to zone 4. Orange-red new growth turns glossy green with a red edge; red, orange and yellow in fall."},
+ {gn:"Maples", n:"Final Fire Maple", cv:"finalfire", gr:1.1, z:[5,8], s:"round", h:20, w:15, cb:1.2, ev:false, d:0.8, leaf:0x558430, fall:0xe02014,
+  sci:"Acer × pseudosieboldianum 'IsFinFi'", note:"Pacific Rim hybrid. Pastel yellow, pink and green in spring; fall runs from orange to wine to fire-engine red. Zone 5–8: not hardy on the northern plains."},
+ {gn:"Maples", n:"First Flame Maple", cv:"firstflame", gr:1.1, z:[5,8], s:"oval", h:20, w:15, cb:2.8, ev:false, d:0.62, leaf:0x6c9a34, fall:0x8e2428,
+  sci:"Acer × pseudosieboldianum 'IsFirFl'", note:"Pacific Rim hybrid with small, star-shaped leaves. Hot red-orange new growth cools through yellow to green. Zone 5–8: not hardy on the northern plains."},
+ {gn:"Maples", n:"Origami Maple", cv:"origami", gr:0.42, z:[5,8], s:"round", h:8, w:8, cb:0.5, ev:false, d:0.84, leaf:0x2f5a2c, fall:0xe0661a,
+  sci:"Acer × pseudosieboldianum 'Origami'", note:"Pacific Rim dwarf: a slow, dense globe of small leaves folded like paper cranes. Lime, then deep green; orange and yellow in fall. Zone 5–8: not hardy on the northern plains."},
+ {gn:"Maples", n:"Cascadia Maple", cv:"cascadia", gr:1, z:[5,8], s:"mound", h:7, w:10, ev:false, d:.76, leaf:0x64902e, fall:0xdc4c0c,
+  sci:"Acer × pseudosieboldianum 'Cascadia'", note:"Pacific Rim hybrid with finely divided, bright green leaves on a sculptural cascading mound. Yellow-orange in fall."},
+ {gn:"Maples", n:"Wabi Sabi Maple", cv:"wabisabi", gr:.45, z:[5,8], s:"mound", h:7, w:10, ev:false, d:.72, leaf:0x36602a, fall:0xe45c0c,
+  sci:"Acer × pseudosieboldianum 'Wabi Sabi'", note:"Pacific Rim hybrid: small, irregular and gently cascading, with finely divided deep green leaves. Mixed red, orange and yellow in fall."},
  {gn:"Maples", n:"Celebration Maple", s:"oval", h:50, w:25, ev:false, d:.85, leaf:0x4a7a30, fall:0xc8401e,
   sci:"Acer × freemanii 'Celzam'", note:"Seedless Freeman maple with a strong central leader and a narrower crown. Red and orange in fall."},
  {gn:"Maples", n:"Emerald Lustre Norway Maple", s:"round", h:55, w:50, ev:false, d:.95, leaf:0x2f5a26, fall:0xd8b030,
@@ -498,6 +523,7 @@ function fromPreset(name, x, y){
   if(d.fruit) o.fruit = d.fruit;
   if(d.cb != null) o.crownBase = d.cb;
   if(d.clump) o.clump = true;
+  if(d.cv) o.cv = d.cv;
   return o;
 }
 /* The planting bed in the starting yard: tall at the back, low along the front. */
@@ -822,7 +848,7 @@ function mdShift(md, days){
 const leafDateCache = new Map();
 function leafDates(t){
   if(!t) return {out:S.leafOut, drop:S.leafDrop};
-  const k = t.name+"|"+t.shape+"|"+S.leafOut+"|"+S.leafDrop;
+  const k = t.name+"|"+(t.cv || "")+"|"+t.shape+"|"+S.leafOut+"|"+S.leafDrop;
   let d = leafDateCache.get(k);
   if(!d){
     const ph = phenology(speciesFor(t));
@@ -4446,7 +4472,7 @@ function crownPath(fn, cx, top, base, half, n = 28){
 }
 const SHAPE_TILES = [["round","Round"],["oval","Upright oval"],["linden","Linden"],
   ["pyramidal","Pyramid"],["columnar","Narrow pyramid"],["teardrop","Teardrop"],["spire","Spire"],["fastigiate","Column"],
-  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"]];
+  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"],["mound","Mound"]];
 function shapeTiles(o){
   return `<div class="tiles">`+SHAPE_TILES.map(([k,label])=>{
     const sh = SHAPES[k], tb = 32 - 28*clamp(sh.base, .03, .5);
@@ -4952,6 +4978,7 @@ function applyPreset(o, p, fromSelect = false){
   if(p.fruit) o.fruit = p.fruit; else delete o.fruit;
   if(p.cb != null) o.crownBase = p.cb;
   if(p.clump) o.clump = true; else delete o.clump;
+  if(p.cv) o.cv = p.cv; else delete o.cv;
   if(o.plantH) o.plantH = Math.min(o.plantH, p.h);
   /* Keep the inspector where it was, so you can step through species one
      after another without scrolling back down each time. */
@@ -6938,7 +6965,7 @@ const TOUR_STEPS = [
      <p>Nothing to add? Choose <b>Skip</b>.</p>`, next:"Skip",
    done:()=>builtCount() > (tourMark.built ?? 0)},
   {part:"3 · Plant your trees", title:"Open the tree library", target:"#railPlants",
-   body:`<p>153 hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
+   body:`<p>158 hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
      <p>Open <b>Plants</b>.</p>`,
    enter:()=>{ tourMark.trees = treeCount(); },
    done:()=>!$("library").hidden},

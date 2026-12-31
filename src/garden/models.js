@@ -14,6 +14,8 @@
                     its bloom window (or as dried heads afterwards)
      role "stem"    plain tubes in the stem colour: green stalks, red dogwood
                     canes. What is left of a shrub in winter.
+     role "scape"   a flower stalk: like "stem", but only there while the
+                    flowers or their dried heads are
      role "wood"    plain tubes in bark brown: the trunk of a patio tree
 
    beds.js gives every layer a material for the date and instances it, so a
@@ -209,7 +211,7 @@ class Plant {
   /* Clusters of florets standing on a flower head: small cards facing outward,
      so a panicle or mophead has a broken, petalled outline instead of a
      smooth one. Round a ball (len 0) or up a cone of radius prof(t). */
-  florets(c, axis, n, prof, size, cap = 0, sy = 1, len = 0){
+  florets(c, axis, n, prof, size, cap = 0, sy = 1, len = 0, one = null){
     const a = perp(axis), b = V().crossVectors(axis, a), turn = this.rnd()*TAU;
     for(let i = 0; i < n; i++){
       const th = turn + i*GOLD + (this.rnd() - .5)*.5;
@@ -234,8 +236,116 @@ class Plant {
       if(up.lengthSq() < .02) up = perp(nr);
       up.normalize().applyAxisAngle(nr, this.rnd()*TAU);
       /* young florets take the first colour, old ones the second */
-      const tex = "flower:cluster-" + (age < .34 ? "a" : age < .67 ? "m" : "b");
+      const tex = one || "flower:cluster-" + (age < .34 ? "a" : age < .67 ? "m" : "b");
       this.card("flower", tex, q.clone().addScaledVector(up, -s/2), up, nr, s, s, {normal:nr.clone().lerp(UP, .35).normalize(), ao:clamp(this.ao(q) + .25, 0, 1)});
+    }
+  }
+
+  /* ---------- perennials, built part by part ----------
+     Single leaves on real stems and single petals round an eye, so a plant
+     keeps its shape close up and from any side. */
+  bez(a, m, b, n = 4){
+    const pts = [];
+    for(let k = 0; k <= n; k++){ const t = k/n, i = (1-t)*(1-t), j = 2*(1-t)*t, l = t*t; pts.push(V(a.x*i + m.x*j + b.x*l, a.y*i + m.y*j + b.y*l, a.z*i + m.z*j + b.z*l)); }
+    return pts;
+  }
+  /* position and direction at t along a line of points */
+  on(pts, t){
+    const f = clamp(t, 0, 1)*(pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f));
+    return [pts[i].clone().lerp(pts[i+1], f - i), V().subVectors(pts[i+1], pts[i]).normalize()];
+  }
+  /* A strip along `pts` that shades as a surface of its own. `cup` lifts the
+     edges toward `up`; `own` is the share of its own normal against the plant's. */
+  strip(role, tex, pts, side, up, width, {cup = .2, own = .5, rnd = this.rnd(), ao, soft} = {}){
+    const B = this.buf(role, tex), i0 = B.count, n = pts.length - 1;
+    for(let i = 0; i <= n; i++){
+      const T = V().subVectors(pts[Math.min(n, i+1)], pts[Math.max(0, i-1)]).normalize();
+      const fn = V().crossVectors(T, side).normalize();
+      if(fn.dot(up) < 0) fn.negate();
+      for(const sg of [-1, 1]){
+        const q = pts[i].clone().addScaledVector(side, sg*width/2).addScaledVector(fn, width*.5*cup);
+        const nn = (soft || this.nrm(q)).clone().multiplyScalar(1 - own).addScaledVector(fn, own).addScaledVector(side, -sg*cup*own*.6).normalize();
+        B.vert(q, nn, sg < 0 ? 0 : 1, i/n, rnd, ao ?? this.ao(q));
+      }
+    }
+    for(let i = 0; i < n; i++){ const k = i0 + i*2; B.idx.push(k, k+1, k+3, k, k+3, k+2); }
+  }
+  /* one leaf leaving `at` toward `out` (level): it rises at `lift`, then arches over by `arch` (rad) */
+  foliole(tex, at, out, L, W, {lift = .6, arch = 1, roll = .5, cup = .25, segs = 3, own = .5} = {}){
+    const r = this.rnd, pts = [at.clone()];
+    let q = at.clone();
+    for(let s = 0; s < segs; s++){
+      const e = lift - arch*(s + .3)/segs;
+      q = q.clone().addScaledVector(out, Math.cos(e)*L/segs).addScaledVector(UP, Math.sin(e)*L/segs);
+      if(q.y < .015) q.y = .015;
+      pts.push(q);
+    }
+    const side = V(-out.z, 0, out.x).normalize().applyAxisAngle(out, (r() - .5)*roll);
+    this.strip("leaf", tex, pts, side, UP, W, {cup, own});
+  }
+  /* a ring of petals round `axis`. lift: angle above the flower's face at the
+     base (rad); droop: how far the petal has bent back by its tip */
+  petals(tex, c, axis, {n, r0, len, w, lift = 0, droop = .2, cup = .25, rnd, turn = 0, ao, jitter = .12, segs = 2}){
+    const r = this.rnd, a = perp(axis), b = V().crossVectors(axis, a);
+    for(let i = 0; i < n; i++){
+      const th = turn + (i + (r() - .5)*.25)/n*TAU, d = a.clone().multiplyScalar(Math.cos(th)).addScaledVector(b, Math.sin(th));
+      const side = V().crossVectors(axis, d), L = len*(1 - jitter*r()), e0 = lift + (r() - .5)*jitter*1.6;
+      let q = c.clone().addScaledVector(d, r0);
+      const pts = [q];
+      for(let s = 0; s < segs; s++){
+        const e = e0 - droop*(s + .5)/segs;
+        q = q.clone().addScaledVector(d, Math.cos(e)*L/segs).addScaledVector(axis, Math.sin(e)*L/segs);
+        pts.push(q);
+      }
+      this.strip("flower", tex, pts, side, axis, w, {cup, own:.55, rnd, ao, soft:axis.clone().lerp(UP, .4).normalize()});
+    }
+  }
+  /* a daisy: one to three rings of rays round a bristling cone.
+     droop: how far the rays hang back; eye: the cone's radius as a share of the flower's */
+  daisy(c, axis, size, {tex = "petal:ray", n = 14, droop = .1, eye = .3, tall = .7, dark = false, rings = 1, pw = 1.25} = {}){
+    const R = size/2, rnd = this.rnd(), ao = clamp(this.ao(c) + .3, 0, 1), re = R*eye, turn = this.rnd()*TAU;
+    for(let k = 0; k < rings; k++){
+      const len = (R - re*.7)*(1 - .24*k), m = Math.round(n*(1 - .12*k));
+      this.petals(tex, c.clone().addScaledVector(axis, re*.18*k), axis, {n:m, r0:re*.7, len, w:TAU*R*.62/n*pw, lift:-droop*.35 + .32*k, droop:droop*1.5 + .1, rnd, turn:turn + k*.5*TAU/m, ao});
+    }
+    this.ball("flower", dark ? "flower:cone-dark" : "flower:cone", c.clone().addScaledVector(axis, re*tall*.3), re, tall, {ao, tile:1});
+  }
+  /* florets standing all round a spike, on a slim core. fat: its radius */
+  floretSpike(base, dir, len, fat, {n = 16, tex = "flower:lips", core = true, card = 2.2} = {}){
+    if(core) this.spindle("flower", "flower:core", base, dir, fat*.55, len*.97);
+    this.florets(base, dir, n, t=>fat*(1.05 - .75*t*t), fat*card, 0, 1, len, tex);
+  }
+  /* a round, ruffled leaf: a small cupped sheet whose edge ripples */
+  scallop(tex, base, dir, size){
+    const B = this.buf("leaf", tex), rnd = this.rnd(), i0 = B.count, C = 6, R = 4, ph = this.rnd()*TAU;
+    const side = perp(dir), fn = V().crossVectors(side, dir).normalize();
+    if(fn.y < 0) fn.negate();
+    const P0 = (u, v)=>{
+      const x = u*2 - 1, y = v*2 - 1, d = Math.min(1.2, Math.hypot(x, y)), a = Math.atan2(y, x);
+      return base.clone().addScaledVector(side, x*size/2).addScaledVector(dir, (v - .05)*size)
+        .addScaledVector(fn, size*(.09*d*d*Math.sin(a*5 + ph) + .1*Math.abs(x) - .16*v*v));
+    };
+    for(let j = 0; j <= R; j++) for(let i = 0; i <= C; i++){
+      const u = i/C, v = j/R, q = P0(u, v), n = V().crossVectors(P0(u, v + .05).sub(q), P0(u + .05, v).sub(q)).normalize();
+      if(n.dot(fn) < 0) n.negate();
+      B.vert(q, this.nrm(q).multiplyScalar(.35).addScaledVector(n, .65).normalize(), u, v, rnd, this.ao(q));
+    }
+    for(let j = 0; j < R; j++) for(let i = 0; i < C; i++){ const a = i0 + j*(C + 1) + i, b = a + C + 1; B.idx.push(a, a+1, b+1, a, b+1, b); }
+  }
+  /* A stem from the crown to a point `spread` out at height `h`, bowing up. */
+  shoot(az, r0, spread, h, thick, bow = .35, role = "stem"){
+    const a = polar(az, r0), b = polar(az, spread, h), m = polar(az, lerp(r0, spread, bow), h*.6);
+    const pts = this.bez(a, m, b, 4);
+    this.tube(role, pts, thick, thick*.6, 4);
+    return pts;
+  }
+  /* leaves up a stem: in opposite pairs, each pair turned a quarter round, or singly */
+  clothe(pts, tex, {n, from = .1, to = .9, L, W, opp = true, lift = .55, arch = 1, taper = .35, az = 0}){
+    const r = this.rnd;
+    for(let k = 0; k < n; k++){
+      const t = lerp(from, to, (k + .5)/n), [q] = this.on(pts, t), s = (1 - taper*t)*(.85 + .3*r());
+      const th = az + (opp ? k*Math.PI/2 : k*GOLD) + (r() - .5)*.4;
+      for(const sg of opp ? [0, Math.PI] : [0]) this.foliole(tex, q, polar(th + sg, 1), L*s, W*s, {lift:lift + .25*(r() - .5), arch});
     }
   }
 
@@ -253,15 +363,25 @@ class Plant {
       case "trumpet":
         this.fan(F, o.tex || "flower:trumpet", pos.clone().addScaledVector(dir, size*.3), dir, size/2, -.55);
         break;
-      case "shag":
-        this.fan(F, "flower:shag", pos, dir, size/2, .3);
-        this.fan(F, "flower:shag", pos.clone().addScaledVector(dir, size*.08), dir, size*.36, -.35);
+      case "shag": {
+        /* bee balm: tubes bursting out of a button in three tiers, the lowest hanging */
+        const rnd = this.rnd(), ao = clamp(this.ao(pos) + .3, 0, 1), L = size*.5;
+        for(const [n, lift, droop, k, up] of [[13, .3, 1.15, 1, 0], [11, .75, 1, .86, .06], [7, 1.2, .7, .62, .1]])
+          this.petals("petal:tube", pos.clone().addScaledVector(dir, size*up), dir, {n, r0:size*.07, len:L*k, w:size*.085, lift, droop, cup:.7, rnd, turn:this.rnd()*TAU, ao, jitter:.3, segs:3});
+        this.ball(F, "flower:cone-dark", pos.clone().addScaledVector(dir, size*.06), size*.13, .8, {ao, tile:1});
         break;
-      case "spike": this.cross(F, o.tex || "flower:spike", pos, dir, size*(o.wide ?? .36), size, 2, {normal:dir.clone().lerp(UP, .5).normalize()}); break;
+      }
+      case "spike": this.floretSpike(pos, dir, size, size*(o.wide ?? .3)*.22, {n:22}); break;
       case "plume": this.cross(F, o.tex || "flower:plume", pos, dir, size*(o.wide ?? .5), size, 2, {normal:dir.clone().lerp(UP, .5).normalize()}); break;
       case "wand":  this.cross(F, o.tex || "flower:bells", pos, dir, size*(o.wide ?? .5), size, 2, {normal:UP}); break;
       case "flag":  this.cross(F, "flower:flag", pos.clone().addScaledVector(dir, -size*.45), dir, size, size, 2, {normal:UP}); break;
-      case "dome":  this.cross(F, "flower:dome", pos.clone().addScaledVector(dir, -size*.1), dir, size, size*.8, 3, {normal:UP}); break;
+      case "dome": {
+        /* a phlox panicle: five-petalled flowers over a low dome, a few on their own below it */
+        const c = pos.clone().addScaledVector(dir, size*.08), rad = size*.45;
+        this.ball(F, "flower:core", c, rad*.7, .72);
+        this.florets(c, dir, 34, t=>rad*(1.02 - .22*Math.abs(t - .55) + .12*this.rnd()), size*.42, 2.2, .78, 0, "flower:phlox");
+        break;
+      }
       case "flat":
         this.fan(F, o.tex || "flower:umbel", pos, dir, size/2, .42);
         this.fan(F, o.tex || "flower:umbel", pos.clone().addScaledVector(dir, -size*.1), dir, size*.56, .1);
@@ -293,9 +413,14 @@ class Plant {
       }
       case "lilac": this.cross(F, "flower:lilac", pos.clone().addScaledVector(dir, -size*.1), dir, size*.55, size, 3, {normal:dir.clone().lerp(UP, .5).normalize()}); break;
       case "peony": {
-        const c = pos.clone().addScaledVector(dir, size*.22);
-        this.fan(F, "flower:single", pos.clone().addScaledVector(dir, size*.1), dir, size*.6, -.25);
-        this.ball(F, "flower:ruffles", c, size*.42, .72);
+        /* guard petals spread wide below, then rings of ruffled petals, each
+           shorter and more upright, closing over the heart of the flower */
+        const rnd = this.rnd(), ao = clamp(this.ao(pos) + .3, 0, 1), R = size/2, t0 = this.rnd()*TAU;
+        const rings = o.semi ? [[8, .1, -1, 1.05, 0], [8, .5, -1.1, .9, .04]]
+          : [[8, 0, -.9, 1.02, 0], [9, .35, -1.3, .92, .05], [9, .75, -1.4, .84, .1], [8, 1.1, -1.3, .74, .14], [7, 1.35, -.9, .6, .18]];
+        rings.forEach(([n, lift, droop, k, up], i)=>this.petals("petal:frill", pos.clone().addScaledVector(dir, size*up), dir,
+          {n, r0:R*(.16 - .025*i), len:R*k, w:R*k*(.95 - .05*i), lift, droop, cup:.45, rnd, turn:t0 + i*.4, ao:ao*(1 - .09*i), jitter:.25, segs:3}));
+        if(o.semi) this.ball(F, "flower:cone", pos.clone().addScaledVector(dir, size*.07), R*.28, .7, {ao, tile:1});
         break;
       }
       case "berries": this.fan(F, "flower:berries", pos, dir, size/2, .3); break;
@@ -812,11 +937,39 @@ const count = (v, lo, hi)=>clamp(Math.round(v), lo, hi);
 export const MODELS = {
   /* ----- perennials ----- */
   coneflower: {label:"Coneflowers & daisies", symbol:"star",
+    /* opt: droop    how far the rays hang back           petal  the ray's texture
+            leaf     "cone" | "daisy" | "lance"           rays   rays in a ring
+            rings    2 or 3 for a double                  eye, tall  the cone's radius (share of the flower) and height
+            dark     the eye is a dark shade of the first colour: the second is spent on the ray tips */
     build(P, p, o){
-      const H = P.H, R = P.R, fs = o.flowerSize ?? clamp(.12*H + .12, .2, .42);
-      P.tuft({tex:"leaf:lance", n:count(8 + R*8, 8, 18), w:H*.42, h:H*.52, ring:R*.62, lean:.9});
-      P.stalks({n:count(5 + R*R*14, 6, 20), h:[H*.72, H], ring:R*.3, spread:R*.86, thick:.014,
-        leaves:{tex:"leaf:lance", n:2, size:H*.3}, head:{type:"daisy", size:fs, droop:o.droop ?? .1, cone:(o.droop ?? .1) > .25, tex:o.tex, face:"out"}});
+      const H = P.H, R = P.R, r = P.rnd, fs = o.flowerSize ?? clamp(.12*H + .12, .2, .42), droop = o.droop ?? .1;
+      const kind = o.leaf || "cone", tex = "leaf:one-"+kind, L = clamp(H*(kind === "cone" ? .32 : .36), .26, .8), W = L*(kind === "cone" ? .5 : .3);
+      /* basal leaves arch out of the crown, long ones outside */
+      const nb = count(22 + R*22, 22, 50);
+      for(let i = 0; i < nb; i++){
+        const az = i*GOLD + r()*.5, f = Math.sqrt((i + .5)/nb);
+        P.foliole(tex, polar(az, R*.3*f, .02 + H*.05*r()), polar(az, 1), lerp(L, Math.max(L, R*.9), f*.6)*(.85 + .3*r()), W*(.9 + .3*r()), {lift:1.45 - .6*f, arch:1.35, segs:4});
+      }
+      const flower = (tip, out, k)=>{
+        const axis = V(out.x*(.25 + .5*r()), 1, out.z*(.25 + .5*r())).normalize();
+        P.daisy(tip, axis, fs*k*(.88 + .24*r()), {tex:o.petal, n:o.rays ?? 14, droop, eye:o.eye ?? .32, tall:o.tall ?? .85, dark:o.dark, rings:o.rings ?? 1, pw:o.pw});
+      };
+      const n = count(6 + R*R*13, 6, 26);
+      for(let i = 0; i < n; i++){
+        const az = i*GOLD + r()*.5, f = Math.sqrt((i + .4)/n), h = H*(1 - .24*f*f - .14*r()), out = polar(az, 1);
+        const pts = P.shoot(az, R*.22*f, R*.84*f, h - fs*.12, clamp(H*.007, .008, .02));
+        P.clothe(pts, tex, {n:6, from:.12, to:.84, L:L*1.05, W:W*.95, opp:false, taper:.5, az:az + r()*6});
+        flower(pts[4], out, 1);
+        /* most stems fork once or twice, the side flowers lower and a little smaller */
+        for(let k = 0; k < (i%3 ? 1 : 2); k++){
+          const [q] = P.on(pts, .5 + .2*r()), la = az + (k ? -1 : 1)*(1 + .8*r()), e = q.clone().add(polar(la, R*(.2 + .15*r()), 0));
+          e.y = Math.min(h*(.8 + .14*r()), H*.95);
+          const sp = P.bez(q, q.clone().lerp(e, .55).addScaledVector(polar(la, 1), R*.06), e, 3);
+          P.tube("stem", sp, clamp(H*.005, .006, .014), .005, 3);
+          P.clothe(sp, tex, {n:1, from:.25, to:.6, L:L*.55, W:W*.5, opp:false, taper:0, az:la});
+          flower(e, polar(la, 1), .84);
+        }
+      }
     }},
   hosta: {label:"Hostas & bold foliage", symbol:"lobed",
     build(P, p, o){
@@ -832,13 +985,29 @@ export const MODELS = {
     }},
   spikes: {label:"Spikes", symbol:"star",
     build(P, p, o){
-      const H = P.H, R = P.R, loose = o.density === "loose";
-      const ltex = o.leafTex || (loose ? "leaf:small" : "leaf:lance");
-      if(loose) P.dome({tex:ltex, n:count(26 + R*R*16, 26, 70), size:H*.5, rx:R*.9, ry:H*.62});
-      else P.tuft({tex:ltex, n:count(9 + R*10, 9, 20), w:H*.4, h:H*.6, ring:R*.6, lean:.7, crossed:true});
-      const ss = o.spike ?? (loose ? H*.34 : H*.44);
-      P.stalks({n:count((loose ? 14 : 8) + R*R*(loose ? 26 : 16), 8, 60), h:[H*.5, H - ss*.6], ring:R*.4, spread:R*(loose ? 1 : .8), thick:.01,
-        leaves:loose ? null : {tex:ltex, n:2, size:H*.26}, head:{type:"spike", size:ss, tex:loose ? "flower:spike-loose" : "flower:spike", wide:loose ? .42 : .34}});
+      const H = P.H, R = P.R, r = P.rnd, loose = o.density === "loose", grassy = o.leafTex === "leaf:blades";
+      const L = clamp(H*.2, .2, .42), ss = o.spike ?? (loose ? H*.36 : H*.4);
+      if(loose) P.dome({tex:"leaf:small", n:count(34 + R*R*30, 34, 110), size:H*.42, rx:R*.88, ry:H*.55, cap:1.25});
+      else if(grassy) P.tuft({tex:"leaf:blades", n:count(9 + R*10, 9, 20), w:H*.4, h:H*.6, ring:R*.6, lean:.7, crossed:true});
+      else {
+        const nb = count(50 + R*R*110, 50, 130);
+        for(let i = 0; i < nb; i++){
+          const az = i*GOLD + r()*.4, f = Math.sqrt((i + .5)/nb), y = H*.42*(1 - f*f)*(.3 + .8*r()) + .02;
+          P.foliole("leaf:one-mint", polar(az, R*.6*f, y), polar(az + (r() - .5)*.8, 1), L*(.85 + .4*r()), L*.42, {lift:.9 - .5*f, arch:1.1});
+        }
+      }
+      /* spikes stand at every height, the middle ones tallest */
+      const n = count((loose ? 16 : 10) + R*R*(loose ? 22 : 60), 10, loose ? 60 : 56), slim = !loose && ss > .5;
+      for(let i = 0; i < n; i++){
+        const az = i*GOLD + r()*.5, f = Math.sqrt((i + .4)/n), len = ss*(.7 + .38*r());
+        const top = H*(1 - .3*f*f*(loose ? 1.2 : .8) - .1*r()), y = Math.max(H*.18, top - len);
+        const pts = P.shoot(az, R*.35*f, R*(loose ? .92 : .8)*f, y, clamp(H*.005, .006, .014));
+        if(!loose && !grassy) P.clothe(pts, "leaf:one-mint", {n:3, from:.3, to:.95, L:L*.85, W:L*.34, az:r()*6});
+        const dir = P.on(pts, 1)[1].lerp(UP, loose ? .2 : .45).normalize();
+        P.tube("scape", [pts[4], pts[4].clone().addScaledVector(dir, len*.9)], .006, .003, 3);
+        if(loose) P.floretSpike(pts[4], dir, len, clamp(len*.085, .045, .1), {n:15, tex:"flower:lips-loose", core:false, card:1.9});
+        else P.floretSpike(pts[4], dir, len, clamp(len*.062, .02, .06), {n:count(len/(slim ? .03 : .018), 18, 34), card:2.6});
+      }
     }},
   daylily: {label:"Daylilies", symbol:"spray",
     build(P, p, o){
@@ -849,15 +1018,34 @@ export const MODELS = {
         head:{type:"trumpet", size:o.flowerSize ?? .36, tex:"flower:trumpet", face:"out"}, heads:2});
     }},
   tallclump: {label:"Tall clumps", symbol:"scallop",
+    /* opt.leaf: "lance" (phlox) | "mint" (bee balm) | "fleshy" (sedum) */
     build(P, p, o){
-      const H = P.H, R = P.R, head = o.head || "dome";
-      const sizes = {shag:.28, dome:.5, flat:.5, trumpet:.42, plume:.85};
-      const hs = (o.headSize ?? sizes[head])*clamp(H/3, .7, 1.3);
-      const type = head === "trumpet" ? "trumpet" : head;
-      P.stalks({n:count(7 + R*R*10, 7, 20), h:[H*.74, H - (head === "plume" ? hs*.4 : hs*.2)], ring:R*.45, spread:R*.82, thick:.018,
-        leaves:{tex:o.leafTex || "leaf:lance", n:count(H*2.2, 4, 8), size:clamp(H*.2, .32, .7), from:.12, to:.92},
-        head:{type, size:hs, tex:head === "plume" ? "flower:plume-arch" : head === "trumpet" ? "flower:lily" : o.headTex, face:head === "trumpet" ? "out" : undefined},
-        heads:head === "trumpet" ? 3 : 1});
+      const H = P.H, R = P.R, r = P.rnd, head = o.head || "dome";
+      const sizes = {shag:.36, dome:.56, flat:.5, trumpet:.42, plume:.85};
+      const hs = (o.headSize ?? sizes[head])*clamp(H/3, head === "shag" ? .85 : .75, 1.3), kind = o.leaf || (head === "shag" ? "mint" : "lance");
+      const L = clamp(H*.18, .28, .6), W = L*({mint:.44, fleshy:.6}[kind] || .32);
+      const n = count(9 + R*R*(head === "trumpet" ? 6 : 12), 7, 28);
+      for(let i = 0; i < n; i++){
+        const az = i*GOLD + r()*.5, f = Math.sqrt((i + .4)/n), out = polar(az, 1);
+        const h = H*(1 - .24*f*f - .1*r()) - hs*(head === "plume" ? .5 : .3);
+        const pts = P.shoot(az, R*.5*f, R*.84*f, h, clamp(H*.006, .009, .02));
+        /* leafy from the ground up, longest in the middle of the stem */
+        P.clothe(pts, "leaf:one-"+kind+(p.foliage2 != null ? "+edge" : ""), {n:count(h/(L*.36), 5, 11), from:.04, to:.97, L, W, az:r()*6, taper:.3, lift:.65, arch:1.15});
+        const dir = P.on(pts, 1)[1].lerp(UP, .5).normalize();
+        const type = head, face = head === "trumpet" ? dir.clone().lerp(out, .5).normalize() : dir;
+        const opt = {tex:head === "plume" ? "flower:plume-arch" : head === "trumpet" ? "flower:lily" : o.headTex};
+        P.head(type, pts[4], face, hs*(.85 + .3*r()), opt);
+        if(head === "trumpet") for(let k = 0; k < 2; k++){
+          const d = polar(az + 2.1*(k + 1), 1).setY(.6).normalize();
+          P.head(type, pts[4].clone().addScaledVector(d, hs*.3).addScaledVector(UP, -hs*.25*(k + 1)), d, hs*(.8 + .2*r()), opt);
+        }
+        /* side shoots end in smaller heads, just under the main ones */
+        if((head === "dome" || head === "shag") && i%2 === 0){
+          const [q] = P.on(pts, .72), la = az + (r() - .5)*2.6, e = q.clone().add(polar(la, hs*(.6 + .3*r()), h*.2));
+          P.tube("stem", [q, q.clone().lerp(e, .5).addScaledVector(UP, h*.02), e], .009, .006, 3);
+          P.head(type, e, V(Math.cos(la)*.35, 1, Math.sin(la)*.35).normalize(), hs*.66, opt);
+        }
+      }
     }},
   allium: {label:"Globes on stalks", symbol:"spray",
     build(P, p, o){
@@ -874,9 +1062,37 @@ export const MODELS = {
     build(P, p, o){
       const H = P.H, R = P.R, head = o.head || "peony";
       const hs = o.headSize ?? (head === "peony" ? clamp(H*.17, .38, .6) : head === "spike" ? H*.36 : .3);
+      if(head === "peony"){
+        /* stems from the crown, each with big leaves of nine leaflets and a flower at its end */
+        const r = P.rnd, n = count(9 + R*R*6, 9, 26), LL = clamp(H*.155, .3, .5), nf = count(6 + R*R*3, 6, 15);
+        const compound = (at, out, k)=>{
+          const s = LL*k, stalk = P.bez(at, at.clone().addScaledVector(out, s*.7).addScaledVector(UP, s*.5), at.clone().addScaledVector(out, s*1.5).addScaledVector(UP, s*.35), 3);
+          P.tube("stem", stalk, .011, .006, 2);
+          for(const [t, turn] of [[1, 0], [.62, 1], [.62, -1]]){
+            const [q] = P.on(stalk, t), d = out.clone().applyAxisAngle(UP, turn*.95), e = q.clone().addScaledVector(d, s*(turn ? .5 : .15)).addScaledVector(UP, s*.06);
+            if(turn) P.tube("stem", [q, e], .007, .005, 2);
+            for(const a of [0, .75, -.75]) P.foliole("leaf:one-lance", e, d.clone().applyAxisAngle(UP, a + (r() - .5)*.2), s*(a ? .85 : 1.1), s*.4, {lift:.35 + .3*r(), arch:1.1, roll:.8});
+          }
+        };
+        for(let i = 0; i < n; i++){
+          /* flowering stems first: spread over the whole plant, not only its middle */
+          const az = i*GOLD + r()*.4, f = Math.sqrt((i*7%n + .5)/n), out = polar(az, 1), h = H*(.9 - .3*f*f - .06*r());
+          const pts = P.shoot(az, R*.2*f, R*.78*f, h, .018, .4), k = count(h/(LL*.42), 4, 7);
+          for(let j = 0; j < k; j++){
+            const t = lerp(.16, .92, (j + .3*r())/(k - 1)), [q] = P.on(pts, t);
+            compound(q, polar(az + j*GOLD + r()*.3, 1), 1.05 - .35*t);
+          }
+          if(i < nf){
+            const dir = V(out.x*(.2 + .8*f), 1, out.z*(.2 + .8*f)).normalize(), tip = pts[4].clone().addScaledVector(dir, H*.07);
+            P.tube("stem", [pts[4], tip], .013, .011, 3);
+            P.head("peony", tip, dir, hs*(.85 + .3*r()), {semi:o.semi});
+          }
+        }
+        return;
+      }
       P.bush({profile:P_ROUND,         foliage:{tex:o.leafTex || "leaf:peony", size:clamp(H*.36, .6, 1.2), fine:1, cover:1.5, max:170, shell:4, bend:.35},
         stems:{n:8, thick:.02},
-        heads:{type:head, n:count((head === "peony" ? 6 : 9) + R*R*(head === "peony" ? 3 : 5), 6, 22), size:hs, zone:head === "peony" ? [.5, 1] : [.6, 1], up:head === "spike" ? .9 : .5, out:head === "spike" ? .7 : 1.02}});
+        heads:{type:head, n:count((head === "peony" ? 6 : 9) + R*R*(head === "peony" ? 3 : 5), 6, 22), size:hs, zone:head === "spike" ? [.58, .86] : [.6, 1], up:head === "spike" ? 1.1 : .5, out:head === "spike" ? .8 : 1.02}});
     }},
   astilbe: {label:"Astilbes & ferns", symbol:"fern",
     build(P, p, o){
@@ -895,19 +1111,44 @@ export const MODELS = {
     }},
   heuchera: {label:"Ruffled mounds", symbol:"lobed",
     build(P, p, o){
-      const H = P.H, R = P.R, mh = o.mound ?? .5, wand = o.wand || "bells";
-      const tex = o.leafTex || ("leaf:round" + (o.silver ? "+silver" : ""));
-      P.dome({tex, n:count(26 + R*R*24, 26, 70), size:clamp(R*.7, .28, .8), rx:R*.82, ry:H*mh*.9, sink:.62, lift:.55});
-      const wl = H*(1 - mh)*(wand === "bells" ? .85 : .9);
-      if(p.flower != null) P.stalks({n:count((wand === "bells" ? 4 : 5) + R*R*7, 4, 12), h:[H - wl*1.3, H - wl*.9], ring:R*.25, spread:R*(wand === "hearts" ? .5 : .6), thick:.007,
-        head:{type:"wand", size:wl, tex:"flower:"+wand, wide:wand === "bells" ? .3 : wand === "hearts" ? 1.1 : .75}});
+      const H = P.H, R = P.R, r = P.rnd, mh = o.mound ?? .5, wand = o.wand || "bells";
+      const wl = H*(1 - mh)*(wand === "bells" ? 1 : .9);
+      if(o.leafTex) P.dome({tex:o.leafTex, n:count(26 + R*R*24, 26, 70), size:clamp(R*.7, .28, .8), rx:R*.82, ry:H*mh*.9, sink:.62, lift:.55});
+      else {
+        /* each leaf on its own stalk from the crown, blades overlapping like
+           roof tiles down the mound, the inner ones standing up */
+        const tex = "leaf:round" + (o.silver ? "+silver" : ""), n = count(56 + R*R*60, 56, 120), s0 = clamp(R*.5, .2, .5);
+        for(let i = 0; i < n; i++){
+          const f = Math.sqrt((i + .5)/n), az = i*GOLD + r()*.4, out = polar(az, 1), s = s0*(.75 + .4*r())*(.8 + .25*f);
+          const at = polar(az, R*.66*f, Math.max(.04, H*mh*Math.sqrt(1 - .84*f*f)*(.86 + .22*r())));
+          P.tube("stem", [V(out.x*.02, .01, out.z*.02), polar(az, R*.4*f, at.y*.75), at], .007, .005, 3);
+          const tilt = .45 - 1.55*f + (r() - .5)*.45;
+          P.scallop(tex, at, V(out.x*Math.cos(tilt), Math.sin(tilt), out.z*Math.cos(tilt)).applyAxisAngle(UP, (r() - .5)*.7).normalize(), s);
+        }
+      }
+      if(p.flower == null) return;
+      if(wand !== "bells"){
+        P.stalks({n:count(5 + R*R*7, 5, 12), h:[H - wl*1.3, H - wl*.9], ring:R*.25, spread:R*(wand === "hearts" ? .5 : .6), thick:.007,
+          head:{type:"wand", size:wl, tex:"flower:"+wand, wide:wand === "hearts" ? 1.1 : .75}});
+        return;
+      }
+      /* wiry stalks carrying sprays of tiny bells up their top half */
+      const ns = count(7 + R*R*12, 7, 18);
+      for(let i = 0; i < ns; i++){
+        const az = i*GOLD + r()*.6, f = Math.sqrt((i + .5)/ns), pts = P.shoot(az, R*.15*f, R*.7*f, H*(1 - .16*r() - .08*f), .008, .35, "scape");
+        for(let k = 0; k < 13; k++){
+          const t = .56 + .44*(k + .5)/13, [q] = P.on(pts, t), s = clamp(H*.11, .1, .17)*(1.2 - .75*(t - .56)/.44);
+          const d = polar(k*GOLD + az, 1).setY(.55).normalize();
+          P.card("flower", "flower:bellspray", q, d, V(-d.z, .4, d.x), s, s, {normal:UP, ao:1});
+        }
+      }
     }},
   cushion: {label:"Cushions", symbol:"scallop",
     build(P, p, o){
       const H = P.H, R = P.R, fs = o.flowerSize ?? clamp(R*.2, .1, .2);
       P.dome({tex:o.leafTex || "leaf:small", n:count(20 + R*R*16, 20, 50), size:clamp(H*.5, .3, .8), rx:R*.55, ry:H*.55, lift:.7});
-      P.dome({tex:o.leafTex || "leaf:small", n:count(50 + R*R*50, 50, 170), size:clamp(H*.42, .26, .7), rx:R*.9, ry:H*.86});
-      P.dots({n:count(20 + R*R*(o.sparse ? 14 : 34), 18, 110), size:fs, rx:R*.92, ry:H*.9, type:o.flower === "daisy" ? "daisy" : "single", tex:o.flowerTex, droop:o.flower === "daisy" ? .05 : -.15});
+      P.dome({tex:o.leafTex || "leaf:small", n:count(50 + R*R*50, 50, 170), size:clamp(H*.42, .26, .7), rx:R*.9, ry:H*.86, cap:1.28});
+      P.dots({n:count(24 + R*R*(o.cover ?? (o.sparse ? 24 : 70)), 24, 460), size:fs, rx:R*(o.cover ? .98 : .95), ry:H*(o.cover ? .95 : .92), type:o.flower === "daisy" ? "daisy" : "single", tex:o.flowerTex, droop:o.flower === "daisy" ? .05 : -.15});
     }},
   mat: {label:"Groundcover mats", symbol:"mat",
     build(P, p, o){

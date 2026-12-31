@@ -275,14 +275,16 @@ export function plantLayers(p, season){
       out.push({geometry:L.geometry, material:texturedMaterial(L.tex, fol, fol2, null, 1), scale:squat, shadow:true});
     } else if(L.role === "flower"){
       if(st === "dormant") continue;
+      /* the eye of a two-tone daisy is a dark shade of its first colour */
+      const dim = L.tex.endsWith("-dark") ? .4 : 1;
       if(fc){
-        out.push({geometry:L.geometry, material:texturedMaterial(L.tex, C(fc[0]), C(fc[1]), p.mix ? p.mix.map(C) : null, .45), scale:[1, 1], shadow:true});
-      } else if(ph.spent){
+        out.push({geometry:L.geometry, material:texturedMaterial(L.tex, C(fc[0]).multiplyScalar(dim), C(fc[1]), p.mix ? p.mix.map(C) : null, .45), scale:[1, 1], shadow:true});
+      } else if(ph.spent && !L.tex.startsWith("petal:")){      // petals fall; the cones stand
         const dry = p.cat === "grass" ? STRAW : winterKeepsColour(p) ? DRIED : SEED;
         out.push({geometry:L.geometry, material:texturedMaterial(L.tex, dry, dry.clone().multiplyScalar(.8), null, .6), scale:[1, 1], shadow:true});
       }
-    } else if(L.role === "stem"){
-      if(st === "dormant") continue;
+    } else if(L.role === "stem" || L.role === "scape"){
+      if(st === "dormant" || (L.role === "scape" && !fc && !ph.spent)) continue;
       const col = st === "standing" ? TAN.clone().multiplyScalar(.8)
         : p.stem != null ? C(p.stem) : p.cat === "shrub" || p.cat === "evergreen" ? TWIG.clone() : C(p.foliage).lerp(C(0x6f8a3a), .5);
       out.push({geometry:L.geometry, material:plainMaterial(col), scale:[1, 1], shadow:true});
