@@ -4,6 +4,8 @@ import { SPECIES, LEAF, SHOOT, BARK, speciesFor } from './species.js';
 import { growBroadleaf, growConifer } from './grow.js';
 import { leafCard, shootCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
+import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
+import { sprayCard, sprayGeometry } from './mapleLeaf.js';
 import { leafLitter } from '../scene/ground.js';
 
 /*
@@ -225,6 +227,91 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
   return mat;
 }
 
+/*
+ * Maple sprays: the texture is masks (shade, edge, stem), and the leaf colour
+ * walks the variety's calendar. Each leaf runs a little ahead of or behind its
+ * neighbours; in fall the outer, sunlit ones lead.
+ */
+function mapleMaterial({ map, luma, color }) {
+  const stages = seasonStages(color);
+  const pad = (fn) => Array.from({ length: MAX_STAGES }, (_, i) => fn(stages[Math.min(i, stages.length - 1)]));
+  const uniforms = {
+    uStage: { value: pad((s) => new THREE.Color(s.color)) },
+    uSpan: { value: pad((s) => new THREE.Vector2(s.from, s.to)) },
+    uStages: { value: stages.length },
+    uTime: { value: 0.6 },
+    uUneven: { value: color.uneven ?? 0.5 },
+    uUnder: { value: new THREE.Color(color.under) },
+    uStem: { value: new THREE.Color(color.stem) },
+    uEdge: { value: new THREE.Color(color.edge ?? 0) },
+    uEdgeOn: { value: color.edge == null ? 0 : 1 },
+    uLumaNorm: { value: 1 / luma },
+    ...SUN,
+  };
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.78, metalness: 0 });
+  mat.userData.uniforms = uniforms;
+  mat.userData.maple = true;
+  mat.customProgramCacheKey = () => 'yard-maple1';
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float aRand;
+        attribute float aAO;
+        attribute float aOrder;
+        varying float vRand;
+        varying float vAO;
+        varying float vOrder;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vRand = aRand; vAO = aAO; vOrder = aOrder;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform vec3 uStage[${MAX_STAGES}];
+        uniform vec2 uSpan[${MAX_STAGES}];
+        uniform int uStages;
+        uniform float uTime, uUneven, uEdgeOn, uLumaNorm;
+        uniform vec3 uUnder, uStem, uEdge, uSunDir, uSunColor;
+        varying float vRand;
+        varying float vAO;
+        varying float vOrder;`)
+      .replace('#include <map_fragment>', `
+        vec4 mask = texture2D(map, vMapUv);
+        diffuseColor.a *= mask.a;
+        float l = min(mask.r * uLumaNorm, 1.6);
+        vec3 hue = uStage[0];
+        for (int i = 1; i < ${MAX_STAGES}; i++) {
+          if (i >= uStages) break;
+          bool autumn = uSpan[i].x >= 10.0;
+          float span = uSpan[i].y - uSpan[i].x;
+          float lag = autumn ? vOrder * 0.35 : (vRand - 0.5) * span * uUneven;
+          hue = mix(hue, uStage[i], smoothstep(uSpan[i].x + lag, uSpan[i].y + lag, uTime));
+        }
+        hue *= mix(vec3(0.92, 0.97, 1.04), vec3(1.06, 1.03, 0.92), vRand) * (0.86 + 0.28 * fract(vRand * 7.31));
+        if (!gl_FrontFacing) hue = mix(hue, uUnder, 0.4 * (1.0 - smoothstep(10.0, 10.3, uTime)));
+        hue = mix(hue, uEdge, mask.g * uEdgeOn * 0.85);
+        hue = mix(hue, uStem, mask.b);
+        diffuseColor.rgb = hue * l;`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        reflectedLight.indirectDiffuse *= mix(0.28, 1.0, vAO);
+        reflectedLight.directDiffuse *= mix(0.55, 1.0, vAO);
+        vec3 sunV = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
+        float back = max(0.0, dot(-normal, sunV)) * max(0.0, dot(sunV, normalize(vViewPosition) * -1.0) * 0.5 + 0.5);
+        reflectedLight.directDiffuse += diffuseColor.rgb * uSunColor * back * 0.5 * mix(0.4, 1.0, vAO);`);
+  };
+  return mat;
+}
+/** The calendar's colour at a moment, for renderers that can't run the shader (photo mode). */
+export function mapleColorAt(uniforms) {
+  const T = uniforms.uTime.value;
+  const c = uniforms.uStage.value[0].clone();
+  for (let i = 1; i < uniforms.uStages.value; i++) {
+    const { x, y } = uniforms.uSpan.value[i];
+    const lag = x >= 10 ? 0.15 : 0;
+    c.lerp(uniforms.uStage.value[i], THREE.MathUtils.smoothstep(T, x + lag, y + lag));
+  }
+  return c;
+}
+
 function flowerMaterial(map, luma, colors) {
   const uniforms = {
     uC0: { value: new THREE.Color(colors[0]) },
@@ -338,12 +425,14 @@ export class TreeLibrary {
   }
 
   #grow(t, key, profile, crownBase, draft) {
-    const sp = SPECIES[key];
+    const cv = mapleKey(t);
+    const maple = cv && MAPLES[cv];
+    const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy } : SPECIES[key];
     const H = Math.max(2, t.height);
     const R = Math.max(0.5, t.spread / 2);
     const dens = Math.round(THREE.MathUtils.clamp(t.density ?? 0.85, 0.1, 1) * 20) / 20;
     const variant = (t.id ?? 0) % 4;
-    const ck = [key, t.shape, H.toFixed(1), R.toFixed(1), dens, crownBase.toFixed(3), this.high, variant, !!draft, !!t.clump].join('|');
+    const ck = [key, cv, t.shape, H.toFixed(1), R.toFixed(1), dens, crownBase.toFixed(3), this.high, variant, !!draft, !!t.clump].join('|');
     let g = this.cache.get(ck);
     if (g) return g;
     const cb = H * crownBase;
@@ -363,8 +452,17 @@ export class TreeLibrary {
       p.shootScale = THREE.MathUtils.clamp(Math.sqrt((shell * 3.6) / (p.target * area)), 1.3, sp.shootMax ?? 3.4);
       g = { conifer: true, ...growConifer(p) };
     } else {
-      p.leaf = LEAF[sp.leaf];
-      p.leafArea = leafCard(sp.leaf, this.high).area;
+      if (maple) {
+        const card = sprayCard(cv, maple.leaf, maple.foliage, this.high);
+        p.frame = maple.frame;
+        p.foliage = maple.foliage;
+        p.leaf = { length: card.length, petiole: 0 };
+        p.leafArea = card.area;
+        p.target = Math.round(target * maple.foliage.fill);
+      } else {
+        p.leaf = LEAF[sp.leaf];
+        p.leafArea = leafCard(sp.leaf, this.high).area;
+      }
       g = { conifer: false, ...growBroadleaf(p) };
     }
     // Bark mesh, built once per growth.
@@ -451,12 +549,13 @@ export class TreeLibrary {
         inner.add(core);
       }
     } else if (!bare && g.leaves.count) {
-      const L = LEAF[sp.leaf];
-      const tex = leafCard(sp.leaf, this.high);
-      const under = new THREE.Color(L.underside);
-      const mat = foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, under });
+      const cv = mapleKey(t);
+      const maple = cv && MAPLES[cv];
+      const tex = maple ? sprayCard(cv, maple.leaf, maple.foliage, this.high) : leafCard(sp.leaf, this.high);
+      const mat = maple ? mapleMaterial({ map: tex.map, luma: tex.luma, color: maple.color })
+        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, under: new THREE.Color(LEAF[sp.leaf].underside) });
       const lv = g.leaves;
-      const mesh = new THREE.InstancedMesh(leafGeometry(tex.aspect), mat, lv.count);
+      const mesh = new THREE.InstancedMesh(maple ? sprayGeometry(tex.aspect) : leafGeometry(tex.aspect), mat, lv.count);
       fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
       // Ginkgo turns together and drops within a day or two: squeeze the drop order.
       mesh.userData.leafData = sp.syncDrop ? { ...lv, order: lv.order.map((o) => 0.86 + 0.06 * o) } : lv;
@@ -538,7 +637,8 @@ export class TreeLibrary {
     root.traverse((o) => {
       const f = o.userData.foliage;
       if (f && f.kind === 'leaves') {
-        f.uniforms.uFall.value = f.evergreen ? 0 : season.fall || 0;
+        if (f.uniforms.uTime) f.uniforms.uTime.value = seasonTime(season);
+        else f.uniforms.uFall.value = f.evergreen ? 0 : season.fall || 0;
         if (f.shift) {
           const k = THREE.MathUtils.smoothstep(season.day ?? 60, f.shift.from, f.shift.to);
           f.uniforms.uLeafColor.value.copy(f.shift.c0).lerp(f.shift.c1, k);

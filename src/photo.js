@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
+import { mapleColorAt } from './botany/library.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /*
@@ -20,10 +21,10 @@ const V = new THREE.Vector3();
 
 const recolorCache = new Map();
 /** Canvas copy of a luminance-drawn texture, coloured to `color` (linear) with brightness normalised by `norm`. */
-function recolor(tex, color, norm) {
+function recolor(tex, color, norm, masks = null) {
   const key = `${tex.uuid}|${color.getHexString()}|${norm.toFixed(3)}`;
   if (recolorCache.has(key)) return recolorCache.get(key);
-  const img = tex.image;
+  const img = masks ? tex.userData.canvas : tex.image;
   const c = document.createElement('canvas');
   c.width = img.width;
   c.height = img.height;
@@ -38,6 +39,17 @@ function recolor(tex, color, norm) {
   const enc = (l) => 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(Math.min(1, l), 1 / 2.4) - 0.055);
   for (let i = 0; i < px.length; i += 4) {
     if (px[i + 3] === 0) continue;
+    if (masks) {
+      // Maple sprays: red is shade, green the leaf's edge, blue the stems.
+      const s = Math.min(1.6, (px[i] / 255) * norm);
+      const e = (px[i + 1] / 255) * masks.edgeOn * 0.85;
+      const b = px[i + 2] / 255;
+      ['r', 'g', 'b'].forEach((k, j) => {
+        const c = color[k] + (masks.edge[k] - color[k]) * e;
+        px[i + j] = enc((c + (masks.stem[k] - c) * b) * s);
+      });
+      continue;
+    }
     const l = Math.min(1.6, (0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2])) * norm);
     px[i] = enc(color.r * l);
     px[i + 1] = enc(color.g * l);
@@ -46,7 +58,7 @@ function recolor(tex, color, norm) {
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.flipY = tex.flipY;
+  if (!masks) t.flipY = tex.flipY;
   recolorCache.set(key, t);
   return t;
 }
@@ -70,6 +82,10 @@ function discAlpha() {
 /** A plain material the path tracer understands, matching what the live material shows. */
 function photoMaterial(mat, mesh) {
   const u = mat.userData?.uniforms;
+  if (mat.userData?.maple) {
+    const masks = { edge: u.uEdge.value, edgeOn: u.uEdgeOn.value, stem: u.uStem.value };
+    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, mapleColorAt(u), u.uLumaNorm.value, masks), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
+  }
   if (u?.uLeafColor) {
     const col = u.uLeafColor.value.clone().lerp(u.uFallColor.value, Math.min(1, (u.uFall?.value || 0) * 1.1));
     return new THREE.MeshStandardMaterial({ map: recolor(mat.map, col, u.uLumaNorm.value), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.65 });

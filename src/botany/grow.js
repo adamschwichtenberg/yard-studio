@@ -127,6 +127,7 @@ function envelopeLUT(fn, R, cb, crownH) {
  */
 export function growBroadleaf(p) {
   const { H, R, cb, fn, sp, shape, variant } = p;
+  const frame = p.frame; // a maple variety's branch settings (maples.js)
   const r = rng(hash(`${shape}|${p.key}|${H.toFixed(1)}|${R.toFixed(1)}|${cb.toFixed(2)}|${variant}`));
   const crownH = Math.max(0.5, H - cb);
   const envelope = envelopeLUT(fn, R, cb, crownH);
@@ -144,7 +145,8 @@ export function growBroadleaf(p) {
   const attr = [];
   const hollow = sp.vase ? 0.5 : sp.weeping ? 0.25 : 0.12;
   let guard = 0;
-  while (attr.length < na && guard++ < na * 40) {
+  if (frame) attr.push(...padPoints(frame, { na, R, cb, crownH, envelope, r }));
+  while (!frame && attr.length < na && guard++ < na * 40) {
     const u = r();
     const y = cb + u * crownH;
     const env = envelope(y);
@@ -160,7 +162,7 @@ export function growBroadleaf(p) {
   }
   // The crown's top is narrow, so area-weighted sampling leaves it thin; a
   // cap of extra points gives it the twig dome real crowns carry up there.
-  const cap = sp.tiers ? 0 : Math.round(na * (sp.vase ? 0.16 : 0.1));
+  const cap = sp.tiers || frame ? 0 : Math.round(na * (sp.vase ? 0.16 : 0.1));
   for (let i = 0; i < cap; i++) {
     const u = 0.72 + 0.27 * Math.sqrt(r());
     const y = cb + u * crownH;
@@ -175,7 +177,7 @@ export function growBroadleaf(p) {
   // A clump: three stems from one base, leaning apart and sharing a crown.
   const clump = p.clump ? 3 : 0;
   const stems = clump || (sp.stems && H > 12 ? sp.stems : 1);
-  const trunkTop = sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
+  const trunkTop = frame ? Math.min(cb, H * frame.fork) : sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
   const axisStep = D * 1.2;
   let lastAxis = [];
   for (let s = 0; s < stems; s++) {
@@ -197,8 +199,9 @@ export function growBroadleaf(p) {
     }
     lastAxis.push(prev);
   }
+  if (frame) growLimbs(nodes, lastAxis, frame, { H, R, cb, crownH, envelope, axisStep, variant, r });
   // Forking crowns: scaffold limbs leave the trunk top at the species' angle.
-  if (!sp.leader) {
+  else if (!sp.leader) {
     const K = (sp.scaffolds || 4) + (variant % 2) - (variant === 2 ? 1 : 0);
     const ang = THREE.MathUtils.degToRad(sp.angle);
     const limbLen = sp.vase ? crownH * 0.62 : Math.min(R * 0.55, crownH * 0.55);
@@ -316,6 +319,7 @@ export function growBroadleaf(p) {
     for (let i = 0; i < nodes.length; i++) if (!nodes.kids[i].length && nodes.pos[i].y > cb * 0.9 && !streamers.includes(i)) ends.push(i);
     const perEnd = Math.max(2, Math.round(2 + 4 * sp.twiggy));
     const twig = (from, dir, len, order) => {
+      if (frame) dir = V(dir.x, dir.y * (1 - frame.flat), dir.z).normalize();
       const q = nodes.pos[from].clone().addScaledVector(dir, len);
       const j = nodes.add(q, from, { grow: false });
       if (order > 0) {
@@ -376,6 +380,71 @@ export function growBroadleaf(p) {
   const leaves = placeLeaves(nodes, rad, depth, { ...p, envelope, crownH, D, r, streamers, chains });
   const ornaments = placeOrnaments(nodes, depth, { ...p, envelope, crownH, D, r, leafLen: leaves.length || D });
   return { chains, leaves, ornaments, trunkR, D };
+}
+
+/*
+ * Upright maple framework. Foliage gathers in pads, broad shallow domes set in
+ * loose tiers up the crown with air between them; the limbs grow to reach them.
+ */
+function padPoints(f, { na, R, cb, crownH, envelope, r }) {
+  const tier = crownH / f.layers;
+  const thick = tier * (1 - f.gap);
+  const pads = [];
+  for (let l = 0; l < f.layers; l++) {
+    const y = cb + (l + 0.62) * tier;
+    const env = envelope(y);
+    const w = Math.min(env, R * f.pad);
+    const ring = Math.max(0, env - w * 0.85);
+    const n = ring < w * 0.35 ? 1 : Math.max(3, Math.round((Math.PI * 2 * ring) / (w * 1.45)));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + l * GOLDEN + (r() - 0.5) * 0.5;
+      const rr = n === 1 ? 0 : ring * (0.9 + 0.16 * r());
+      pads.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, y: y + (r() - 0.5) * tier * 0.55, w: w * (0.85 + 0.3 * r()) });
+    }
+  }
+  const area = pads.reduce((s, p) => s + p.w * p.w, 0);
+  const out = [];
+  for (const p of pads) {
+    const n = Math.max(6, Math.round((na * p.w * p.w) / area));
+    for (let i = 0; i < n; i++) {
+      const k = Math.sqrt(r());
+      const a = r() * Math.PI * 2;
+      const q = V(p.x + Math.cos(a) * k * p.w, p.y + (r() - 0.5) * thick - k * k * thick * 0.55, p.z + Math.sin(a) * k * p.w);
+      q.y = THREE.MathUtils.clamp(q.y, cb, cb + crownH * 0.99);
+      const env = envelope(q.y);
+      const d = Math.hypot(q.x, q.z);
+      if (d > env) q.multiply(V(env / d, 1, env / d));
+      out.push({ p: q, alive: true });
+    }
+  }
+  return out;
+}
+
+/** Sinuous limbs rising from a low fork, bare below the crown. */
+function growLimbs(nodes, tops, f, { R, cb, crownH, axisStep, variant, r }) {
+  const n = f.limbs + (variant % 2);
+  for (let k = 0; k < n; k++) {
+    const from = tops[k % tops.length];
+    const p0 = nodes.pos[from].clone();
+    const a = (k / n) * Math.PI * 2 + variant * 0.7 + (r() - 0.5) * 0.5;
+    // Every third limb climbs toward the top; the rest reach outward.
+    const climb = k % 3 === 0;
+    const out = R * f.spread * (climb ? 0.35 : 0.8 + 0.4 * r());
+    const end = V(Math.cos(a) * out, cb + crownH * (climb ? 0.72 : 0.22 + 0.4 * r()), Math.sin(a) * out);
+    const mid = p0.clone().lerp(end, 0.45).add(V(Math.cos(a) * out * 0.12, crownH * 0.02, Math.sin(a) * out * 0.12));
+    const len = p0.distanceTo(end);
+    const steps = Math.max(3, Math.ceil(len / axisStep));
+    const side = V(-Math.sin(a), 0, Math.cos(a));
+    const ph = r() * Math.PI * 2;
+    let prev = from;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const q = p0.clone().multiplyScalar((1 - t) ** 2).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(end, t * t);
+      const sway = f.wander * len * 0.12 * Math.sin(Math.PI * t);
+      q.addScaledVector(side, Math.sin(t * 7 + ph) * sway).add(V(0, Math.cos(t * 6 + ph) * sway * 0.4, 0));
+      prev = nodes.add(q, prev, { grow: q.y >= cb * 0.92, axis: true });
+    }
+  }
 }
 
 /** Branch chains for tube meshes: follow the thickest child, start a new chain at each fork. */
@@ -456,7 +525,10 @@ function placeLeaves(nodes, rad, depth, p) {
   const want = 2.4 * (0.5 + 0.6 * p.dens);
   // Very small leaves (Siberian elm, 2 in) may grow until each blocks about
   // 0.12 sq ft: at yard scale that reads the same, and keeps the count affordable.
-  const scale = THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 1, Math.max(2.2, Math.sqrt(0.12 / (len * len * leafArea))));
+  // Maple sprays hold life-size leaves, so they stay near that; only a sapling's are smaller.
+  const spray = p.foliage;
+  const scale = spray ? THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 0.9, 1.25) * THREE.MathUtils.clamp(p.R / 2.5, 0.5, 1)
+    : THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 1, Math.max(2.2, Math.sqrt(0.12 / (len * len * leafArea))));
   const perShoot = Math.max(1, Math.round((count * 0.75) / shoots.length));
 
   const P = [];
@@ -487,7 +559,7 @@ function placeLeaves(nodes, rad, depth, p) {
   };
   const orientFace = (tip, outward, outer) => {
     // Sun leaves hold their blades flat to the light; shade leaves less so.
-    const face = UP.clone().multiplyScalar(0.9).addScaledVector(outward, 0.45 + 0.4 * outer).addScaledVector(randUnit(r), 0.55);
+    const face = UP.clone().multiplyScalar(0.9).addScaledVector(outward, 0.45 + 0.4 * outer).addScaledVector(randUnit(r), spray ? spray.loose : 0.55);
     face.addScaledVector(tip, -face.dot(tip)).normalize();
     if (face.lengthSq() < 1e-4) face.copy(perp(tip));
     return face;
@@ -511,7 +583,8 @@ function placeLeaves(nodes, rad, depth, p) {
       const pet = THREE.MathUtils.degToRad(hanging ? 25 : 45 + 25 * r());
       const tip = dir.clone().multiplyScalar(Math.cos(pet)).addScaledVector(around, Math.sin(pet));
       if (hanging) tip.lerp(V(0, -1, 0), 0.5);
-      tip.y -= 0.25 * r();
+      if (spray) tip.y = tip.y * 0.5 - spray.hang * (0.6 + 0.8 * r());
+      else tip.y -= 0.25 * r();
       tip.normalize();
       base.addScaledVector(around, 0.02);
       push(base, tip, orientFace(tip, outward, info.outer), len * scale * (0.75 + 0.45 * r()) * (hanging ? 0.9 : 1), info);
@@ -685,6 +758,11 @@ function placeLeaves(nodes, rad, depth, p) {
           best = twigNodes[k];
         }
       });
+      if (spray && bd > (D * 1.2 + meanLen * 0.4) ** 2) {
+        // Too far from any twig: a spray here would float.
+        cov[gk] = 1;
+        continue;
+      }
       if (bd < (D * 4) ** 2 && chains) chains.push({ pts: [best, hit.clone()], rs: [0.03, 0.012] });
       const outward = V(hit.x, 0, hit.z).normalize();
       const info = aoAt(hit);
@@ -692,6 +770,8 @@ function placeLeaves(nodes, rad, depth, p) {
       for (let k = 0; k < n; k++) {
         const tip = randUnit(r).addScaledVector(d, -0.3);
         tip.addScaledVector(d, -tip.dot(d) * 0.6).normalize();
+        // Sprays filling a gap still point outward and hang like their neighbours.
+        if (spray) tip.multiplyScalar(0.6).addScaledVector(outward, 0.6).setY(tip.y * 0.35 - spray.hang).normalize();
         const base = hit.clone().addScaledVector(randUnit(r), meanLen * 0.25);
         push(base, tip, orientFace(tip, outward, info.outer), len * scale * (0.8 + 0.4 * r()), info);
         covN += stamp(S.length - 1);
