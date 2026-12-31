@@ -2,7 +2,7 @@
    What runs round the edge of a planting bed or a tree's mulch ring. The
    plan stores only the choice, on the bed or the tree:
 
-     edging:{style, color, form, vary, length, depth, height, courses}
+     edging:{style, color, form, vary, sizeVary, length, depth, height, courses}
 
    Lengths are feet; anything missing takes the style's default, and no
    `edging` at all is the plain natural edge. `EDGINGS` lists the styles and
@@ -41,6 +41,25 @@ const TONES = {
   bluestone:{tones:["#5e6972", "#6c747a", "#535e69", "#77776f", "#66707a", "#6e6a72"], stain:"#80694c", stains:.25, band:.2, drift:.3},
   brownflag:{tones:["#8f7258", "#a48566", "#7a6352", "#9c8d7a", "#86705f", "#b0936e"], stain:"#96582c", stains:.45, band:.35, drift:.4}
 };
+/* Kinds of rock for boulders and fieldstone: colours, grain, and how each
+   breaks. `ball` 1 is water-worn round, 0 a block; `chips` flat faces broken
+   off it, `chip` how deep; `ledges` level beds; `lichen` patches on top. */
+const ROCKS = {
+  granite:  {...TONES.granite, tex:"granite", drift:.3},
+  pink:     {tones:["#b5938a", "#a98279", "#c0a196", "#a08b85", "#b49486", "#9b7f77"], tex:"granite", drift:.35},
+  limestone:{...TONES.buff, tex:"limestone", ball:.42, chips:7, chip:.3, ledges:.02, beds:3.2},
+  sandstone:{tones:["#c4a27a", "#b58d68", "#d0b48e", "#a97b5c", "#c79a70", "#bd9f80"], stain:"#94512f", stains:.6, band:.45, drift:.7, tex:"sand", ball:.5, chips:9, chip:.32, ledges:.012, beds:3.5},
+  basalt:   {tones:["#55575b", "#47494e", "#646669", "#3f4145", "#5b5a5a"], stain:"#7a5a44", stains:.3, band:0, drift:.25, tex:"basalt", ball:.55, chips:13, chip:.42, split:.6},
+  quartzite:{tones:["#b98a82", "#a8736d", "#c7a096", "#9d6a68", "#c9aea2", "#b07f70"], stain:"#8c4a3c", stains:.35, band:.5, drift:.5, tex:"quartz", ball:.42, chips:12, chip:.4, split:.5},
+  river:    {tones:["#a8a196", "#87847e", "#c2b59f", "#6f6e6c", "#b39c86", "#cfc8bb", "#8d7a6c", "#8f9696"], stain:"#94775a", stains:.2, band:.35, drift:.35, tex:"smooth", ball:1, chips:1, chip:.12, split:.35, squat:.76},
+  mossy:    {tones:["#8d8a80", "#77756e", "#a09b8e", "#6b6a66", "#948b7c"], stain:"#6f5f45", stains:.4, band:.1, drift:.35, tex:"granite", lichen:1},
+  field:    {mix:["granite", "granite", "pink", "limestone", "sandstone", "basalt", "quartzite", "river", "earth"]},
+  earth:    {...TONES.field, tex:"granite"},
+  fieldgrey:{...TONES.fieldgrey, tex:"granite"},
+  fieldtan: {...TONES.fieldtan, tex:"granite"}
+};
+const VARIETIES = {field:"Mixed, all kinds", granite:"Gray granite", pink:"Pink granite", limestone:"Limestone", sandstone:"Sandstone", basalt:"Basalt, dark and angular",
+  quartzite:"Red quartzite", river:"River rock, rounded", mossy:"Weathered, with lichen", fieldgrey:"Gray blend", fieldtan:"Tan blend"};
 const BRICKS = {
   red:       {tones:["#a3604a", "#b06c54", "#945341", "#b97a60", "#8a5042", "#a96f5b"]},
   weathered: {tones:["#ab7561", "#9b6452", "#ba9382", "#85584b", "#b58570", "#c5ac9f"], stain:"#cbbdaf", stains:.7, band:0},
@@ -62,7 +81,7 @@ export const EDGINGS = {
     length:size("Block length", 12, 72, 36), depth:size("Block depth", 6, 24, 12), height:size("Height", 4, 18, 8), courses:COURSES},
   limestone: {label:"Tumbled limestone", group:"Stone",
     colors:named(TONES, {buff:"Buff", cream:"Cream", greylime:"Gray"}), vary:.5,
-    length:size("Stone length", 4, 18, 9), depth:size("Stone depth", 4, 12, 6), height:size("Height", 2, 10, 4), courses:COURSES},
+    length:{...size("Stone size", 4, 24, 9), scales:true}, depth:size("Stone depth", 2, 18, 6), height:size("Height", 1.5, 12, 4), courses:COURSES},
   chilton:   {label:"Chilton", group:"Stone",
     colors:named(TONES, {chilton:"Purple, gray and rust"}), vary:.6,
     length:size("Stone length", 4, 24, 9), depth:size("Stone depth", 3, 12, 4), height:size("Height", 2, 10, 4), courses:COURSES},
@@ -70,13 +89,13 @@ export const EDGINGS = {
     colors:named(TONES, {granite:"Gray", pink:"Pink", mixgran:"Mixed"}), vary:.4,
     length:size("Cobble length", 3, 12, 5), depth:size("Cobble depth", 3, 10, 5), height:size("Height", 1, 8, 3.5)},
   fieldstone:{label:"Fieldstone", group:"Stone",
-    colors:named(TONES, {field:"Mixed", fieldgrey:"Grays", fieldtan:"Tans"}), vary:.7,
+    colors:named(ROCKS, VARIETIES), colorLabel:"Stone variety", vary:.7, sizeVary:.6,
     length:size("Stone size", 5, 18, 9)},
   flagstone: {label:"Stacked flagstone", group:"Stone",
     colors:named(TONES, {bluestone:"Bluestone", buff:"Buff", brownflag:"Brown", chilton:"Chilton"}), vary:.6,
     length:size("Slab length", 8, 36, 15), depth:size("Slab depth", 5, 18, 9), courses:{label:"Layers", min:1, max:5, def:3, count:true}},
   boulder:   {label:"Boulders", group:"Stone",
-    colors:named(TONES, {field:"Mixed", fieldgrey:"Grays", fieldtan:"Tans", buff:"Limestone"}), vary:.7,
+    colors:named(ROCKS, VARIETIES), colorLabel:"Stone variety", vary:.7, sizeVary:.6,
     length:size("Boulder size", 12, 42, 22), forms:{tight:"Shoulder to shoulder", spaced:"Spaced apart"}},
 
   concrete:  {label:"Concrete curb", group:"Masonry",
@@ -100,9 +119,10 @@ export const EDGING_SIZES = ["length", "depth", "height", "courses"];
 export function edgingSpec(e){
   const style = e && Object.hasOwn(EDGINGS, e.style) ? e.style : "none", E = EDGINGS[style];
   const spec = {style};
+  if(e?.color === "buff" && style === "boulder") e = {...e, color:"limestone"};      // renamed
   if(E.colors) spec.color = Object.hasOwn(E.colors, e.color) ? e.color : Object.keys(E.colors)[0];
   if(E.forms) spec.form = Object.hasOwn(E.forms, e.form) ? e.form : Object.keys(E.forms)[0];
-  if(E.vary != null) spec.vary = Number.isFinite(e.vary) ? Math.max(0, Math.min(1, e.vary)) : E.vary;
+  for(const k of ["vary", "sizeVary"]) if(E[k] != null) spec[k] = Number.isFinite(e[k]) ? Math.max(0, Math.min(1, e[k])) : E[k];
   for(const k of EDGING_SIZES){
     const R = E[k];
     if(!R) continue;
@@ -110,6 +130,26 @@ export function edgingSpec(e){
     spec[k] = R.count ? Math.round(v) : v;
   }
   return spec;
+}
+
+/* A new stone size, with depth and height kept in proportion to it. */
+export function scaleEdging(edging, length){
+  const was = edgingSpec(edging), now = edgingSpec({...was, length}), k = now.length/was.length;
+  return edgingSpec({...now, depth:was.depth*k, height:was.height*k});
+}
+/* How high the edging stands, for the soil behind it; `bank` is how far in
+   the soil takes to rise, where it lies in the gaps between round stones. */
+export function edgingTop(edging){
+  const s = edgingSpec(edging), n = s.courses || 1;
+  switch(s.style){
+    case "none": case "trench": return {top:0, bank:0};
+    case "fieldstone": return {top:s.length*.4, bank:s.length*.55};
+    case "boulder": return s.form === "spaced" ? {top:s.length*.12, bank:s.length} : {top:s.length*.4, bank:s.length*.6};
+    case "flagstone": return {top:.135*n, bank:0};
+    case "brick": return {top:s.form === "flat" ? .1 : s.form === "saw" ? .28 : .4, bank:0};
+    case "paver": return {top:s.form === "strip" ? .07 : .34*n, bank:0};
+    default: return {top:s.height*n, bank:0};
+  }
 }
 
 /* ============================================================ the path */
@@ -278,7 +318,7 @@ function addPiece(B, rnd, L, H, D, paint, o){
     }
     x += ex*push; y += ey*push; z += ez*push;
     if(o.lean) z += (y + H/2)*o.lean;
-    const cr = paint(px, py, pz, {worn, push, y:y + H/2, end:o.ball ? 0 : smooth(.6, .95, Math.abs(ex))});
+    const cr = paint(px, py, pz, {worn, push, y:y + H/2, H, end:o.ball ? 0 : smooth(.6, .95, Math.abs(ex))});
     const e = (x + L/2)/L, ends = o.mitre ? o.mitre : null;
     if(ends) x += z*(ends[0]*(1 - e) - ends[1]*e);
     const id = P.length/3;
@@ -330,6 +370,7 @@ function addPiece(B, rnd, L, H, D, paint, o){
 /* ============================================================ colour */
 const lin = new Map();
 const rgb = h=>{ let c = lin.get(h); if(!c){ const k = new THREE.Color(h); c = [k.r, k.g, k.b]; lin.set(h, c); } return c; };
+const LICHEN = ["#a3ab86", "#b39a55"];
 /* A painter for one piece. Its main tone never matches the last piece's;
    patches of other tones, level bands, rust and soil are laid over it.
    `grade` is how far up the piece the soil line stands. */
@@ -353,10 +394,11 @@ function painter(set, rnd, last, vary, grade){
     l *= 1 + Math.max(-.22, Math.min(.12, v.push*4));             // hollows hold dirt
     const soil = 1 - smooth(grade - .02, grade + .13, v.y + noise(x*5, 0, z*5)*.035);
     l *= 1 - .42*soil;
+    const moss = set.lichen ? smooth(.12, .3, fbm(x*3.1 + 70, y*3.1, z*3.1))*smooth(grade, grade + v.H*.3, v.y)*.75 : 0, crust = noise(x*2 + 30, y*2, z*2) > .1 ? LICHEN[0] : LICHEN[1];
     const out = [0, 0, 0];
     for(let c = 0; c < 3; c++){
       let q = base[c] + (two[c] - base[c])*a; q += (three[c] - q)*b;
-      q *= 1 - seam*.32; q += (stain[c] - q)*rust;
+      q *= 1 - seam*.32; q += (stain[c] - q)*rust; q += (rgb(crust)[c] - q)*moss;
       out[c] = Math.min(1, q*l*(c === 0 ? warm : c === 2 ? 2 - warm : 1)*(c === 2 ? 1 - .15*soil : 1));
     }
     return out;
@@ -412,29 +454,38 @@ function layCourses(B, rnd, outline, spec, set, W, ctx){
     }
   }
 }
-/* rounded stones: each its own size, sunk to its widest part */
-function layRounded(B, rnd, outline, spec, set, ctx){
-  const big = spec.style === "boulder", v = spec.vary, size = spec.length, last = {}, spaced = spec.form === "spaced", lime = spec.color === "buff";
+/* Rounded stones, sunk to their widest part. `sizeVary` sets how far sizes
+   stray: at 0 every stone is alike, at 1 the largest is about four times the
+   smallest. `into(tex)` gives the builder for a kind of grain. */
+function layRounded(into, rnd, outline, spec, ctx){
+  const big = spec.style === "boulder", v = spec.vary, sv = spec.sizeVary, size = spec.length, spaced = spec.form === "spaced", lasts = {};
+  const mix = ROCKS[spec.color].mix;
+  let before = null;
   const stone = (x, z, th, L, chink)=>{
-    const D = L*(.7 + .28*rnd()), H = L*((big ? .92 : .8) + .28*rnd()), sunk = H*(big ? .47 : .44);     // sunk near its middle, so no underside shows
-    const g = ctx.ground(x, z);
-    addPiece(B, rnd, L, H, D, painter(set, rnd, last, v, sunk), {
-      r:Math.min(L, H, D)*.2, ball:lime ? .45 : big ? .72 + .2*rnd() : .82 + .18*rnd(), chips:big ? 9 : 3 + Math.floor(rnd()*5), chip:(big ? .42 : .3)*(.6 + .6*v),
-      split:L*(big ? .055 : .035)*(.6 + .7*v), freq:(big ? 1.7 : 1.5)/L*1.4, ledges:lime ? L*.035 : 0, beds:5/L,
+    let kind = spec.color;
+    if(mix){ do kind = mix[Math.floor(rnd()*mix.length)]; while(kind === before); before = kind; }
+    const K = ROCKS[kind], last = lasts[kind] ??= {};
+    const D = L*(1 - (.3 - .28*rnd())*(.35 + .65*v)), H = L*((big ? .92 : .8) + .28*rnd()*v + .1*(1 - v))*(K.squat || 1), sunk = H*(big ? .47 : .44);
+    const worn = K.ball ?? (big ? .72 + .2*rnd() : .82 + .18*rnd());
+    addPiece(into(K.tex), rnd, L, H, D, painter(K, rnd, last, v, sunk), {
+      r:Math.min(L, H, D)*(worn < .5 ? .12 : .2), ball:Math.min(1, worn*(.92 + .16*rnd())),
+      chips:K.chips != null ? Math.round(K.chips*(.6 + .8*rnd())) : big ? 9 : 3 + Math.floor(rnd()*5), chip:(K.chip ?? (big ? .42 : .3))*(.6 + .6*v),
+      split:L*(big ? .055 : .035)*(.6 + .7*v)*(K.split ?? 1), freq:(big ? 1.7 : 1.5)/L*1.4, ledges:(K.ledges || 0)*L*(.5 + v), beds:(K.beds || 5)/L,
       cell:Math.max(.045, L/(chink ? 7 : big ? 17 : 11))*ctx.coarse,
-      at:{x, z, y:g - sunk, th, pitch:(rnd() - .5)*.35*v, roll:(rnd() - .5)*.35*v}});
+      at:{x, z, y:ctx.ground(x, z) - sunk, th, pitch:(rnd() - .5)*.35*v, roll:(rnd() - .5)*.35*v}});
   };
   for(const run of pathRuns(outline, size*.8, ctx.blocked)){
     let prev = 1;
     const units = fillRun(run, ()=>{
-      let k; do k = 1 + (rnd() - .45)*1.15*v; while(v > .2 && Math.abs(k - prev) < .12*v);
+      let k = 1;
+      for(let t = 0; t < 8; t++){ k = Math.exp((rnd()*2 - 1.05)*.72*sv); if(Math.abs(k - prev) >= .2*sv) break; }
       prev = k; return size*k*(spaced ? 1.75 : 1);
     }, size*.3);
     for(const u of units){
       const nx = -Math.sin(u.th), nz = Math.cos(u.th), off = (rnd() - .5)*size*.3*v, L = (spaced ? u.L/1.75 : u.L*1.07);
       stone((u.a.x + u.b.x)/2 + nx*off, (u.a.y + u.b.y)/2 + nz*off, u.th + (rnd() - .5)*.7*v, L);
       /* small stones tucked into the joints */
-      if(!spaced && rnd() < .3 + .5*v){
+      if(!spaced && rnd() < .9*sv){
         const s = L*(.22 + .2*rnd()), side = (rnd() < .5 ? -1 : 1)*L*(.26 + .12*rnd());
         stone(u.b.x + nx*side, u.b.y + nz*side, rnd()*6, s, true);
       }
@@ -613,7 +664,11 @@ export function buildEdging(outline, edging, ctx){
     let run = 0; outline.forEach((p, i)=>{ const q = outline[(i + 1)%outline.length]; run += Math.hypot(p.x - q.x, p.y - q.y); });
     c.coarse = Math.max(1, Math.min(2.4, Math.sqrt(run*(spec.courses || 1)/110)));
     if(W) layCourses(B, rnd, outline, spec, set, W, c);
-    else if(spec.style === "fieldstone" || spec.style === "boulder") layRounded(B, rnd, outline, spec, set, c);
+    else if(spec.style === "fieldstone" || spec.style === "boulder"){
+      const by = new Map();
+      layRounded(tex=>{ if(!by.has(tex)) by.set(tex, new Builder()); return by.get(tex); }, rnd, outline, spec, c);
+      return [...by].map(([tex, b])=>{ const g = b.geometry(); g.userData.tex = tex; return g; });
+    }
     else if(spec.style === "brick" || spec.style === "paver") layMade(B, rnd, outline, spec, set, c);
     else sweptEdge(B, outline, spec, c);
     return [B.geometry()];
@@ -621,7 +676,7 @@ export function buildEdging(outline, edging, ctx){
   if(c.simple) mat = [simpleMat()];
   else if(spec.style === "trench") mat = [material("cut", ()=>new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, metalness:0})), c.surface];
   else if(W) mat = [stoneMaterial(W.tex, W.rough)];
-  else if(spec.style === "fieldstone" || spec.style === "boulder") mat = [stoneMaterial(spec.color === "buff" ? "limestone" : "granite", .9)];
+  else if(spec.style === "fieldstone" || spec.style === "boulder") mat = geos.map(g=>stoneMaterial(g.userData.tex, g.userData.tex === "smooth" ? .7 : .9));
   else if(spec.style === "metal") mat = [spec.color === "corten" ? stoneMaterial("rust", .9, .1) : spec.color === "black" ? stoneMaterial("plain", .5, .3) : stoneMaterial("plain", .42, .8)];
   else mat = [stoneMaterial(spec.style === "brick" ? "brick" : "concrete", .93)];
   const grp = new THREE.Group();

@@ -49,12 +49,33 @@ const KINDS = {
     return i=>{ const l = .8 + .12*(big[i] - .5) + .16*(bed[i] - .5) + .1*(bed2[i] - .5) + .14*(mid[i] - .5) + .18*(fine[i] - .5), w = .05*(big[i] - .5);
       return [l*(1 + w), l, l*(1 - w), .5 + .3*(bed[i] - .5) + .2*(mid[i] - .5) + .35*(fine[i] - .5)]; };
   }},
+  /* the same stone without the streaks, for rounded pieces that lie any way up */
+  sand:{feet:1.5, depth:1, make(r){
+    const big = field(r, 6, 8), mid = field(r, 30, 34), fine = field(r, 190, 190), bed = field(r, 5, 18);
+    return i=>{ const l = .83 + .12*(big[i] - .5) + .08*(bed[i] - .5) + .13*(mid[i] - .5) + .2*(fine[i] - .5), w = .06*(big[i] - .5); return [l*(1 + w), l, l*(1 - w), .5 + .25*(mid[i] - .5) + .35*(fine[i] - .5)]; };
+  }},
   /* crystals: pale feldspar, grey quartz, black mica */
   granite:{feet:1.1, depth:1.1, make(r){
     const a = field(r, 128, 128), b = field(r, 150, 150), c = field(r, 100, 100), d = field(r, 230, 230), big = field(r, 6, 6);
     return i=>{ const mica = above(a[i], .7, .8), feld = above(b[i], .62, .72), warm = above(c[i], .66, .76);
       const l = .74 + .1*(big[i] - .5) + .2*feld - .36*mica + .14*(d[i] - .5);
       return [l*(1 + .06*warm), l, l*(1 - .05*warm), .5 + .3*(d[i] - .5) + .15*feld - .15*mica]; };
+  }},
+  /* dense and dark, with a few gas holes */
+  basalt:{feet:1.3, depth:1.2, make(r){
+    const big = field(r, 6, 6), mid = field(r, 34, 34), fine = field(r, 200, 200), pit = specks(r, 260, .8, 2.8);
+    return i=>{ const l = .82 + .12*(big[i] - .5) + .16*(mid[i] - .5) + .2*(fine[i] - .5) - .3*pit[i]; return [l, l, l*1.01, .5 + .35*(mid[i] - .5) + .3*(fine[i] - .5) - .5*pit[i]]; };
+  }},
+  /* sugary and tight, crossed by pale veins */
+  quartz:{feet:1.7, depth:.8, make(r){
+    const big = field(r, 5, 6), warp = field(r, 9, 9), mid = field(r, 40, 40), fine = field(r, 240, 240);
+    return i=>{ const vein = 1 - above(Math.abs(big[i]*.75 + warp[i]*.25 - .5), .004, .022), l = .82 + .1*(warp[i] - .5) + .12*(mid[i] - .5) + .16*(fine[i] - .5) + .16*vein;
+      return [l, l*(1 + .03*vein), l*(1 + .04*vein), .5 + .25*(mid[i] - .5) + .25*(fine[i] - .5) + .1*vein]; };
+  }},
+  /* water-worn: soft mottling, hardly any relief */
+  smooth:{feet:1.6, depth:.4, make(r){
+    const big = field(r, 6, 7), mid = field(r, 22, 26), fine = field(r, 180, 180), dot = field(r, 140, 140);
+    return i=>{ const l = .85 + .12*(big[i] - .5) + .14*(mid[i] - .5) + .1*(fine[i] - .5) - .14*above(dot[i], .82, .92); return [l*1.01, l, l*.99, .5 + .3*(mid[i] - .5) + .2*(fine[i] - .5)]; };
   }},
   concrete:{feet:2, depth:1, make(r){
     const big = field(r, 5, 5), mid = field(r, 26, 26), fine = field(r, 200, 200), pore = field(r, 120, 120);
