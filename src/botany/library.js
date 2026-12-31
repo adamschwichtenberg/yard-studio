@@ -245,13 +245,15 @@ function mapleMaterial({ map, luma, color }) {
     uStem: { value: new THREE.Color(color.stem) },
     uEdge: { value: new THREE.Color(color.edge ?? 0) },
     uEdgeOn: { value: color.edge == null ? 0 : color.edgeAmount ?? 1 },
+    uTip: { value: new THREE.Color(color.tip?.color ?? 0) },
+    uTipSet: { value: new THREE.Vector3(color.tip?.amount ?? 0, ...(color.tip ? color.tip.day.map((v) => v / 100) : [0, 1])) },
     uLumaNorm: { value: 1 / luma },
     ...SUN,
   };
   const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.78, metalness: 0 });
   mat.userData.uniforms = uniforms;
   mat.userData.maple = true;
-  mat.customProgramCacheKey = () => 'yard-maple2';
+  mat.customProgramCacheKey = () => 'yard-maple3';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -270,7 +272,7 @@ function mapleMaterial({ map, luma, color }) {
         uniform vec2 uSpan[${MAX_STAGES}];
         uniform int uStages;
         uniform float uTime, uUneven, uEdgeOn, uLumaNorm;
-        uniform vec3 uUnder, uStem, uEdge, uSunDir, uSunColor;
+        uniform vec3 uTip, uTipSet, uUnder, uStem, uEdge, uSunDir, uSunColor;
         varying float vRand;
         varying float vAO;
         varying float vOrder;`)
@@ -286,6 +288,9 @@ function mapleMaterial({ map, luma, color }) {
           float lag = autumn ? vOrder * (0.15 + 0.5 * uUneven) : (vRand - 0.5) * span * uUneven;
           hue = mix(hue, uStage[i], smoothstep(uSpan[i].x + lag, uSpan[i].y + lag, uTime));
         }
+        float young = 1.0 - smoothstep(uTipSet.y, uTipSet.z, uTime);
+        float shoot = smoothstep(1.0 - uTipSet.x, 1.3 - uTipSet.x, fract(vRand * 13.7) * 0.5 + 0.5 * vAO + 0.15 * vMapUv.y);
+        hue = mix(hue, uTip, young * shoot * step(0.001, uTipSet.x));
         hue *= mix(vec3(0.92, 0.97, 1.04), vec3(1.06, 1.03, 0.92), vRand) * (0.86 + 0.28 * fract(vRand * 7.31));
         if (!gl_FrontFacing) hue = mix(hue, uUnder, 0.4 * (1.0 - smoothstep(10.0, 10.3, uTime)));
         hue = mix(hue, uEdge, mask.g * uEdgeOn * 0.85);
@@ -309,6 +314,8 @@ export function mapleColorAt(uniforms) {
     const lag = x >= 10 ? 0.43 * (0.15 + 0.5 * uniforms.uUneven.value) : 0;
     c.lerp(uniforms.uStage.value[i], THREE.MathUtils.smoothstep(T, x + lag, y + lag));
   }
+  const tip = uniforms.uTipSet.value;
+  if (tip.x) c.lerp(uniforms.uTip.value, tip.x * 0.6 * (1 - THREE.MathUtils.smoothstep(T, tip.y, tip.z)));
   return c;
 }
 

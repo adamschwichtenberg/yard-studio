@@ -623,6 +623,9 @@ function placeLeaves(nodes, rad, depth, p) {
     const keep = Math.min(1, (target * 2) / shoots.length);
     for (let i = shoots.length - 1; i >= 0; i--) if (r() > keep) shoots.splice(i, 1);
   }
+  // An airy crown leaves some twigs bare and lets the gaps between them stand.
+  const airy = p.foliage?.airy || 0;
+  if (airy) for (let i = shoots.length - 1; i > 0; i--) if (r() < airy * 0.5) shoots.splice(i, 1);
 
   // Leaf scale: real size, enlarged only as far as the leaf budget needs to
   // clothe the crown, using the leaf's measured opaque area.
@@ -703,7 +706,7 @@ function placeLeaves(nodes, rad, depth, p) {
   }
 
   // ---- coverage pass
-  const goal = THREE.MathUtils.clamp(0.3 + 0.68 * p.dens, 0.5, 0.97);
+  const goal = THREE.MathUtils.clamp(0.3 + 0.68 * p.dens, 0.5, 0.97) * (1 - 0.6 * airy);
   const foot = Math.sqrt(leafArea / Math.PI); // footprint radius per unit leaf length
   const meanLen = len * scale;
   const cell = THREE.MathUtils.clamp(meanLen * foot * 0.5, 0.05, 0.4);

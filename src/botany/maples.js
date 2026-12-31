@@ -19,11 +19,13 @@
  *     lobes, sinus (depth of the cuts), w (lobe width), peak (where a lobe is
  *     widest), cut/cutDepth (side cuts: fern leaf, laceleaf), teeth, reach (how
  *     far round the outer lobes sit), even (lobes of similar length), mid
- *     (middle-lobe length), length, petiole
+ *     (middle-lobe length), fold (each lobe creased along its middle, 0–1),
+ *     length, petiole
  *   foliage – how leaves sit: pairs per spray, hang (droop), loose (scatter),
- *     twiggy (fineness of branching), fill (leafiness)
+ *     twiggy (fineness of branching), fill (leafiness), airy (open gaps, 0–1)
  *   color   – the calendar (seasonStages below) plus edge (with edgeAmount, 0–1), under, stem, and uneven: how
  *     unevenly the crown turns: in fall, how far the shaded leaves lag the sunlit top
+ *     tip     young shoots in another colour: { color, amount 0–1, day: when they fade }
  *
  * Placed trees store the variety's key (`cv`) and read the rest from here, so
  * improvements reach saved yards. Sizes, names and notes stay with the presets
@@ -52,6 +54,78 @@ export const MAPLES = {
       open: 0xb02a34,
       stages: [{ day: [16, 42], color: 0x8a6a2a }, { day: [40, 80], color: 0x55762a }, { fall: [0, 0.18], color: 0xd0681c }, { fall: [0.1, 0.38], color: 0xc0201c }],
       under: 0x8fa070, stem: 0x9a3a30, uneven: 0.8,
+    },
+  },
+  // Merlot leaves under bright red tips burnish to bronze, then turn golden orange and red; a neat oval in level tiers (Iseli).
+  alpenglow: {
+    name: 'Alpenglow Maple',
+    frame: { kind: 'upright', fork: 0.09, limbs: 6, spread: 0.6, layers: 6, gap: 0.52, pad: 0.48, flat: 0.65, wander: 0.25 },
+    leaf: { lobes: 7, sinus: 0.78, w: 0.13, peak: 0.45, teeth: 10, reach: 2.05, length: 3.5, petiole: 1.4 },
+    foliage: { pairs: 2, hang: 0.15, loose: 0.35, twiggy: 0.85, fill: 1 },
+    color: {
+      open: 0xb0202a,
+      stages: [{ day: [6, 26], color: 0x5a1a2c }, { day: [65, 115], color: 0x5e3226 }, { fall: [0, 0.22], color: 0xe07a0c }, { fall: [0.32, 0.9], color: 0xc4281c }],
+      tip: { color: 0xd8202a, amount: 0.3, day: [40, 90] }, under: 0x86504a, stem: 0x8a2430, uneven: 0.8,
+    },
+  },
+  // Chartreuse new leaves turn full gold for summer, blushed orange at the tips, then coral red; broad, with drooping sprays (Iseli).
+  arcticgold: {
+    name: 'Arctic Gold Maple',
+    frame: { kind: 'upright', fork: 0.07, limbs: 7, spread: 0.7, layers: 5, gap: 0.4, pad: 0.5, flat: 0.45, wander: 0.35 },
+    leaf: { lobes: 9, sinus: 0.7, w: 0.12, peak: 0.4, teeth: 14, reach: 2.1, length: 3.7, petiole: 1.4 },
+    foliage: { pairs: 2, hang: 0.5, loose: 0.42, twiggy: 0.75, fill: 1 },
+    color: {
+      open: 0xc0cc2c,
+      stages: [{ day: [14, 40], color: 0xe4ac08 }, { fall: [0, 0.18], color: 0xe4681c }, { fall: [0.12, 0.4], color: 0xd03424 }, { fall: [0.5, 1.1], color: 0xb81c40 }],
+      tip: { color: 0xe88420, amount: 0.25, day: [80, 150] }, under: 0xc8a820, stem: 0x9a5a30, uneven: 0.8,
+    },
+  },
+  // The broadest, with big leaves cut like a fern: green, then dusky plum over green, gold and red together in fall (Iseli).
+  arcticjade: {
+    name: 'Arctic Jade Maple',
+    frame: { kind: 'upright', fork: 0.05, limbs: 8, spread: 0.72, layers: 5, gap: 0.28, pad: 0.52, flat: 0.4, wander: 0.4 },
+    leaf: { lobes: 9, sinus: 0.9, w: 0.16, peak: 0.62, cut: 4, cutDepth: 0.5, reach: 2.1, length: 4.6, petiole: 1.5 },
+    foliage: { pairs: 2, hang: 0.5, loose: 0.45, twiggy: 0.75, fill: 1.1 },
+    color: {
+      open: 0x8cb43a,
+      stages: [{ day: [16, 50], color: 0x4a7a2e }, { fall: [0, 0.08], color: 0x7a2c3a }, { fall: [0.18, 0.28], color: 0xe89a08 }, { fall: [0.3, 0.55], color: 0xc42414 }],
+      tip: { color: 0x84983a, amount: 0.35, day: [110, 170] }, under: 0x8fa878, stem: 0x7a6a3a, uneven: 1,
+    },
+  },
+  // Amber and pink new leaves turn yellow-green, then green; fall runs orange, wine, then fire-engine red, the brightest last (Iseli).
+  finalfire: {
+    name: 'Final Fire Maple',
+    frame: { kind: 'upright', fork: 0.05, limbs: 8, spread: 0.68, layers: 6, gap: 0.24, pad: 0.46, flat: 0.35, wander: 0.3 },
+    leaf: { lobes: 9, sinus: 0.72, w: 0.125, peak: 0.42, teeth: 11, reach: 2.1, length: 3.5, petiole: 1.4 },
+    foliage: { pairs: 2, hang: 0.45, loose: 0.45, twiggy: 0.85, fill: 1.05 },
+    color: {
+      open: 0xc8803c,
+      stages: [{ day: [6, 22], color: 0x9cb038 }, { day: [28, 60], color: 0x558430 }, { fall: [0, 0.14], color: 0xdc5a1c }, { fall: [0.12, 0.3], color: 0x8c1830 }, { fall: [0.34, 0.55], color: 0xe02014 }],
+      tip: { color: 0xd46850, amount: 0.28, day: [35, 65] }, under: 0x8fa070, stem: 0x9a3a30, uneven: 0.6,
+    },
+  },
+  // Hot coral new leaves cool through orange-gold to green with red shoots, rust and dark red in fall; the airiest, with small slim stars (Iseli).
+  firstflame: {
+    name: 'First Flame Maple',
+    frame: { kind: 'upright', fork: 0.12, limbs: 6, spread: 0.46, layers: 6, gap: 0.55, pad: 0.34, flat: 0.25, wander: 0.4 },
+    leaf: { lobes: 7, sinus: 0.8, w: 0.1, peak: 0.36, teeth: 12, reach: 2, length: 2.8, petiole: 1.2 },
+    foliage: { pairs: 2, hang: 0.25, loose: 0.5, twiggy: 0.6, fill: 0.55, airy: 0.5 },
+    color: {
+      open: 0xd8442c,
+      stages: [{ day: [10, 24], color: 0xe4a01c }, { day: [28, 58], color: 0x6c9a34 }, { fall: [0.05, 0.4], color: 0xb8541e }, { fall: [0.3, 0.8], color: 0x8e2428 }],
+      tip: { color: 0xc83a44, amount: 0.26, day: [70, 120] }, under: 0x8fa070, stem: 0xa03a30, uneven: 1,
+    },
+  },
+  // A dense dwarf globe of small leaves folded like paper cranes; lime tips on dark green, then orange and yellow (Iseli).
+  origami: {
+    name: 'Origami Maple',
+    frame: { kind: 'upright', fork: 0.06, limbs: 10, spread: 0.6, layers: 5, gap: 0.05, pad: 0.42, flat: 0.25, wander: 0.35 },
+    leaf: { lobes: 7, sinus: 0.95, w: 0.1, peak: 0.42, teeth: 8, reach: 1.7, fold: 0.6, length: 2.2, petiole: 0.7 },
+    foliage: { pairs: 2, hang: 0.35, loose: 0.6, twiggy: 1, fill: 1.2 },
+    color: {
+      open: 0xb4cc38,
+      stages: [{ day: [12, 45], color: 0x2f5a2c }, { fall: [0, 0.2], color: 0xe8a80c }, { fall: [0.06, 0.45], color: 0xe0601a }, { fall: [0.55, 1.2], color: 0xc83418 }],
+      tip: { color: 0xb4cc38, amount: 0.28, day: [90, 150] }, under: 0x7a9a5a, stem: 0x8a5a34, uneven: 0.9,
     },
   },
   // Burgundy lace from spring to fall on a low weeping mound that flares at the skirt; scarlet from the top down (Iseli).

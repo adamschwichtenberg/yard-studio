@@ -64,6 +64,24 @@ function fillBlade(g, s, L, narrow = 1, short = 1) {
   }
 }
 
+/** A crease down each lobe: the far half of the fold falls into shade. */
+function foldLobes(g, s, L, tone) {
+  g.fillStyle = `rgb(${Math.round(tone * (1 - 0.6 * s.fold))}, 0, 0)`;
+  for (const [a, r] of lobesOf(s)) {
+    g.save();
+    g.rotate(a);
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let j = 0; j <= 24; j++) {
+      const [h, y] = lobeSide(s, j / 24);
+      g.lineTo((a < 0 ? -1 : 1) * h * r * L * 0.95, -y * r * L * 0.95);
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+}
+
 /** One finished leaf: edge, blade, veins. `tone` 0–255 shades it against its neighbours. */
 function drawLeaf(g, s, L, tone) {
   g.fillStyle = `rgb(${tone}, 255, 0)`;
@@ -73,6 +91,7 @@ function drawLeaf(g, s, L, tone) {
   grd.addColorStop(1, `rgb(${Math.min(255, Math.round(tone * 1.1))}, 0, 0)`);
   g.fillStyle = grd;
   fillBlade(g, s, L, 0.74, 0.95);
+  if (s.fold) foldLobes(g, s, L, tone);
   g.strokeStyle = `rgb(${Math.min(255, Math.round(tone * 1.32))}, 0, 0)`;
   g.lineWidth = L * 0.014;
   for (const [a, r] of lobesOf(s)) {
