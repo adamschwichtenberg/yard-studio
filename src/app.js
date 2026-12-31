@@ -53,7 +53,10 @@ const SHAPES = {
   /* Fastigiate: an upright column with a rounded top, for columnar
      broadleaves (birch, oak, aspen, poplar). Widest a little below the middle. */
   fastigiate:{label:"Columnar broadleaf (birch, oak)", base:.08,
-              r:u=>Math.pow(Math.max(0,1-Math.pow((u-.42)/.58,2)),.32)}
+              r:u=>Math.pow(Math.max(0,1-Math.pow((u-.42)/.58,2)),.32)},
+  /* Cascading mound: laceleaf maples. A low dome, widest near the ground. */
+  mound:     {label:"Cascading mound (laceleaf maple)", base:.03,
+              r:u=>u<.2 ? .9+.1*Math.sin(Math.PI/2*u/.2) : Math.pow(Math.max(0,1-Math.pow((u-.2)/.8,2.2)),.55)}
 };
 /* Trees you can place, grouped Deciduous / Evergreen and then by genus (`gn`).
    `bloom` colours (opening, full, fading) are for species that flower. */
@@ -89,6 +92,14 @@ const PRESETS = [
   sci:"Acer palmatum 'Bloodgood'", note:"Deep red-purple, finely cut leaves on a low, layered crown. Zone 5–8: not hardy on the northern plains."},
  {gn:"Maples", n:"North Wind Maple", cv:"northwind", gr:1.1, z:[4,8], s:"oval", h:20, w:15, cb:4, ev:false, d:.8, leaf:0x44702c, fall:0xc8401c,
   sci:"Acer × pseudosieboldianum 'IslNW'", note:"Jack Frost hybrid of Korean and Japanese maple, bred for zone 4. Red new leaves turn green by midsummer, then orange and scarlet in fall."},
+ {gn:"Maples", n:"Winter Queen Maple", cv:"winterqueen", gr:.75, z:[4,8], s:"mound", h:7, w:10, ev:false, d:.82, leaf:0x641626, fall:0xc4201c,
+  sci:"Acer × pseudosieboldianum 'INWQ-E92'", note:"Jack Frost weeping hybrid, hardy to zone 4. Burgundy laceleaf foliage from spring to fall, bright scarlet before it drops."},
+ {gn:"Maples", n:"Ice Dragon Maple", cv:"icedragon", gr:1.1, z:[4,8], s:"mound", h:10, w:15, ev:false, d:.8, leaf:0x3e6a2a, fall:0xd8641c,
+  sci:"Acer × pseudosieboldianum 'IslID'", note:"The first weeping Jack Frost hybrid, hardy to zone 4. Orange-red new growth turns glossy green with a red edge; red, orange and yellow in fall."},
+ {gn:"Maples", n:"Cascadia Maple", cv:"cascadia", gr:1, z:[5,8], s:"mound", h:7, w:10, ev:false, d:.76, leaf:0x568a30, fall:0xdc7a1e,
+  sci:"Acer × pseudosieboldianum 'Cascadia'", note:"Pacific Rim hybrid with finely divided, bright green leaves on a sculptural cascading mound. Yellow-orange in fall."},
+ {gn:"Maples", n:"Wabi Sabi Maple", cv:"wabisabi", gr:.45, z:[5,8], s:"mound", h:7, w:10, ev:false, d:.72, leaf:0x2f5a28, fall:0xd4581c,
+  sci:"Acer × pseudosieboldianum 'Wabi Sabi'", note:"Pacific Rim hybrid: small, irregular and gently cascading, with finely divided deep green leaves. Mixed red, orange and yellow in fall."},
  {gn:"Maples", n:"Celebration Maple", s:"oval", h:50, w:25, ev:false, d:.85, leaf:0x4a7a30, fall:0xc8401e,
   sci:"Acer × freemanii 'Celzam'", note:"Seedless Freeman maple with a strong central leader and a narrower crown. Red and orange in fall."},
  {gn:"Maples", n:"Emerald Lustre Norway Maple", s:"round", h:55, w:50, ev:false, d:.95, leaf:0x2f5a26, fall:0xd8b030,
@@ -4286,7 +4297,7 @@ function crownPath(fn, cx, top, base, half, n = 28){
 }
 const SHAPE_TILES = [["round","Round"],["oval","Upright oval"],["linden","Linden"],
   ["pyramidal","Pyramid"],["columnar","Narrow pyramid"],["teardrop","Teardrop"],["spire","Spire"],["fastigiate","Column"],
-  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"]];
+  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"],["mound","Mound"]];
 function shapeTiles(o){
   return `<div class="tiles">`+SHAPE_TILES.map(([k,label])=>{
     const sh = SHAPES[k], tb = 32 - 28*clamp(sh.base, .03, .5);
@@ -6775,7 +6786,7 @@ const TOUR_STEPS = [
      <p>Nothing to add? Choose <b>Skip</b>.</p>`, next:"Skip",
    done:()=>builtCount() > (tourMark.built ?? 0)},
   {part:"3 · Plant your trees", title:"Open the tree library", target:"#railPlants",
-   body:`<p>154 hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
+   body:`<p>158 hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
      <p>Open <b>Plants</b>.</p>`,
    enter:()=>{ tourMark.trees = treeCount(); },
    done:()=>!$("library").hidden},
