@@ -93,7 +93,7 @@ function tube(B, pts, rs, texSize, flare = 0, young = null) {
     for (let s = 0; s < segs; s++) {
       const a = base + i * row + s;
       const b = a + row;
-      B.idx.push(a, b, a + 1, a + 1, b, b + 1);
+      B.idx.push(a, a + 1, b, a + 1, b + 1, b); // wound outward, to agree with the normals
     }
 }
 
@@ -407,6 +407,7 @@ export class TreeLibrary {
     if (maps.normalMap) mat.normalScale.set(1.2, 1.2);
     maps.texSize = got?.texSize;
     mat.userData.texSize = maps.texSize || 2.2;
+    mat.userData.mean = got?.mean;
     this.bark[kind] = mat;
     return mat;
   }
@@ -688,28 +689,28 @@ function seedOrnament({ color, seed = color, day, amount = 0.3, size = 1, up = f
 }
 
 /*
- * Bark whose youngest wood has its own colour. The tint multiplies the bark
- * scan, whose mean reflectance (linear, already warmed by the maple tint) is
- * divided out, so a twig lands on the colour the variety asks for.
+ * Bark whose youngest wood has its own colour. The tint multiplies the bark,
+ * so the bark's mean colour is divided out and a twig lands on the colour the
+ * variety asks for.
  */
-const BARK_MEAN = [0.073, 0.056, 0.03];
 function twigMaterial(plain, twig) {
+  const { mean } = plain.userData;
   const mul = (hex) => {
-    const c = new THREE.Color(hex);
-    return new THREE.Vector3(c.r / BARK_MEAN[0], c.g / BARK_MEAN[1], c.b / BARK_MEAN[2]);
+    const c = new THREE.Color(hex).multiplyScalar(0.8); // thin wood catches light all round and reads brighter than it is
+    return new THREE.Vector3(c.r / mean.r, c.g / mean.g, c.b / mean.b);
   };
   const mat = plain.clone();
-  const uniforms = { uTwig: { value: mul(twig.color) } };
+  const uniforms = { uTwig: { value: mul(twig.color) }, uBark: { value: mean } };
   mat.userData = { uniforms, twig: { summer: mul(twig.color), winter: mul(twig.winter ?? twig.color) } };
-  mat.customProgramCacheKey = () => 'yard-twig1';
+  mat.customProgramCacheKey = () => 'yard-twig2';
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTwig = uniforms.uTwig;
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aYoung;\nvarying float vYoung;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvYoung = aYoung;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTwig;\nvarying float vYoung;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), uTwig, vYoung);');
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTwig, uBark;\nvarying float vYoung;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 shade = vec3(dot(diffuseColor.rgb / uBark, vec3(0.3333)));\ndiffuseColor.rgb = mix(diffuseColor.rgb, uTwig * uBark * min(shade, 1.4), vYoung);');
   };
   return mat;
 }

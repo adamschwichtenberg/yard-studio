@@ -37,30 +37,33 @@ function load(url, srgb) {
   cache.set(k, t);
   return t;
 }
+// diffuse, normal, size in feet, mean reflectance (linear)
 const SCANS = {
-  brown: [brownD, brownN, 2.4],
-  oak: [oakD, oakN, 2.6],
-  hack: [hackD, hackN, 2.2],
-  willow: [willowD, willowN, 2.4],
-  plate: [plateD, plateN, 2.0],
-  cedar: [cedarD, cedarN, 2.2],
+  brown: [brownD, brownN, 2.4, [0.124, 0.101, 0.061]],
+  oak: [oakD, oakN, 2.6, [0.108, 0.084, 0.048]],
+  hack: [hackD, hackN, 2.2, [0.091, 0.064, 0.035]],
+  willow: [willowD, willowN, 2.4, [0.055, 0.037, 0.024]],
+  plate: [plateD, plateN, 2.0, [0.097, 0.066, 0.047]],
+  cedar: [cedarD, cedarN, 2.2, [0.065, 0.036, 0.018]],
 };
+// The colour each bark reads as in full light: the scan is tinted so its mean lands there.
 const BY_KIND = {
-  maple: ['brown', 0xc8c2b6], linden: ['brown', 0xb8b2a8], elm: ['brown', 0xb0a898], poplar: ['brown', 0xc4c0b4],
-  locust: ['brown', 0x8a7a6c], alder: ['willow', 0xa8a498], oak: ['oak', 0xbab0a2], hackberry: ['hack', 0xd8d2c8],
-  aspen: ['hack', 0xf0f2e2], willow: ['willow', 0xb8a890], hydrangea: ['willow', 0xc0a888], crabapple: ['brown', 0x9a8878],
-  spruce: ['plate', 0x9a8878], pine: ['plate', 0xc89a78], cedar: ['cedar', 0xc8a898],
-  brown: ['brown', 0xb0a698], smooth: ['brown', 0xd8d6d0], cherry: ['brown', 0x9a6450], ash: ['oak', 0xc4bcb0],
-  ginkgo: ['oak', 0xb4a894], fir: ['brown', 0xc0beba], whitepine: ['plate', 0x8a847c], scotch: ['plate', 0xe89a62],
-  larch: ['plate', 0xb08a72],
+  maple: ['brown', 0x675f54], linden: ['brown', 0x645b50], elm: ['brown', 0x625b50], poplar: ['brown', 0x757064],
+  locust: ['brown', 0x4c433a], alder: ['willow', 0x5c574d], oak: ['oak', 0x5c5144], hackberry: ['hack', 0x706a5f],
+  aspen: ['hack', 0x97977f], willow: ['willow', 0x4f4537], hydrangea: ['willow', 0x5e4d3c], crabapple: ['brown', 0x5a4e45],
+  spruce: ['plate', 0x4f453d], pine: ['plate', 0x6a4c3a], cedar: ['cedar', 0x5c4433],
+  brown: ['brown', 0x5f564a], smooth: ['brown', 0x787469], cherry: ['brown', 0x5a3a2c], ash: ['oak', 0x676157],
+  ginkgo: ['oak', 0x605441], fir: ['brown', 0x6c6a62], whitepine: ['plate', 0x4d4741], scotch: ['plate', 0x7c4e36],
+  larch: ['plate', 0x5e4636],
 };
 
 export function barkMaps(kind) {
   if (kind === 'birch' || kind === 'riverbirch') return paintedBirch(kind);
   const b = BY_KIND[kind];
   if (!b) return null;
-  const [d, n, size] = SCANS[b[0]];
-  return { map: load(d, true), normalMap: load(n, false), texSize: size, tint: b[1], color: new THREE.Color(b[1]), tinted: false };
+  const [d, n, size, [mr, mg, mb]] = SCANS[b[0]];
+  const mean = new THREE.Color(b[1]);
+  return { map: load(d, true), normalMap: load(n, false), texSize: size, mean, color: new THREE.Color().setRGB(mean.r / mr, mean.g / mg, mean.b / mb), tinted: false };
 }
 
 /* Birch: chalk-white with dark horizontal lenticels and black patches where
@@ -119,6 +122,6 @@ function paintedBirch(kind) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  painted[kind] = { map, texSize: 1.6, tinted: true };
+  painted[kind] = { map, texSize: 1.6, tinted: true, color: new THREE.Color(kind === 'birch' ? 0xf4f2ee : 0xe2dad0) };
   return painted[kind];
 }
