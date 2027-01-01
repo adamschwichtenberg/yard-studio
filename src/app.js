@@ -4,7 +4,7 @@ import { SkyEnvironment } from "./scene/environment.js";
 import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextures } from "./scene/textures.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TreeLibrary, SUN } from "./botany/library.js";
-import { speciesFor, phenology, growthRate } from "./botany/species.js";
+import { SPECIES, speciesFor, phenology, growthRate } from "./botany/species.js";
 import { gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
 import { createPost } from "./post.js";
 import { Diorama, studioBackdrop } from "./scene/diorama.js";
@@ -19,6 +19,9 @@ import { store, newPlanId, canUseFiles, pickSaveFile, pickOpenFile, filePermissi
 import { PLANTS, CATEGORIES, plantByKey, symbolColor, sunClass, SUN_LABEL, sunNeeds, bloomText, bedLegend, winterHabit, setCustomPlants, customPlants } from "./garden/plants.js";
 import { symbolPath, MODELS } from "./garden/models.js";
 import { plantThumb } from "./garden/thumbs.js";
+import { treeThumb } from "./botany/treeThumbs.js";      // only for scripts/tree-pictures.mjs; not in the built app
+import TREE_PICTURES from "./botany/treePictures.json";
+import { treeFolders, bedFolders, trail } from "./plantFolders.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
 import { MULCHES, bedOutline, starterOutline, plantRadius, plantAt, bedSeasonKey, buildPlantingBed, fillOf } from "./garden/beds.js";
@@ -1320,8 +1323,10 @@ const nid = () => uid++;
 let sceneVer = 0;
 
 function fromPreset(name, x, y){
-  const d = PRESETS.find(p=>p.n===name) || PRESETS[0];
-  const o = {id:nid(), type:"tree", name:d.n, x, y, shape:d.s, height:d.h, spread:d.w,
+  return presetTree(PRESETS.find(p=>p.n===name) || PRESETS[0], nid(), x, y);
+}
+function presetTree(d, id, x = 0, y = 0){
+  const o = {id, type:"tree", name:d.n, x, y, shape:d.s, height:d.h, spread:d.w,
           evergreen:d.ev, density:d.d, note:d.note, leaf:d.leaf, fall:d.fall};
   if(d.bloom) o.bloom = d.bloom;
   if(d.leaf2 != null) o.leaf2 = d.leaf2;
@@ -1330,6 +1335,22 @@ function fromPreset(name, x, y){
   if(d.clump) o.clump = true;
   if(d.cv) o.cv = d.cv;
   return o;
+}
+/* When a preset flowers, as days of the year in this yard: {from, to}, or null. */
+function bloomDays(p){
+  const t = presetTree(p, 1), orn = SPECIES[speciesFor(t)]?.ornaments?.find(o=>o.bloom);
+  if(!orn) return null;
+  if(orn.md) return {from:mdDay(orn.md[0]), to:mdDay(orn.md[1]), orn};
+  const out = mdDay(leafDates(t).out);
+  return {from:out + orn.from, to:out + orn.to, orn};
+}
+/* Draws the library's picture of a preset for scripts/tree-pictures.mjs: grown up, and in flower if it has a show to put on. */
+function presetPicture(p){
+  const t = presetTree(p, 1), orn = p.bloom && p.gn !== "Maples" && bloomDays(p)?.orn;   // a maple is known by its leaves, not its flowers
+  const at = orn && !orn.md ? orn.from + (orn.to - orn.from)*.4 : 60;
+  const md = orn?.md ? new Date((mdDay(orn.md[0]) + (mdDay(orn.md[1]) - mdDay(orn.md[0]))*.4)*86400000).toISOString().slice(5, 10) : undefined;
+  return treeThumb(p.n, t, {bare:at < 0, season:{grow:clamp(at/16, 0, 1), fall:0, drop:0, day:at, md, sinceDrop:-99},
+    crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r});
 }
 /* The planting bed in the starting yard: tall at the back, low along the front. */
 function starterPlanting(x, y){
@@ -7138,15 +7159,23 @@ function openLibrary(mode, kind){
   $("libnote").innerHTML = mode === "replace" && o
     ? `<span>Replacing</span><b>${escapeHTML(o.name)}</b><span>Keeps its place in the yard; size and shape change to the new species.</span>`
     : `<span>Placing</span><b>Pick a tree, then click the yard where it goes.</b><span>Esc cancels.</span>`;
-  if(plants) renderPlantLibrary(); else renderLibrary();
   $("library").hidden = false;
+  drawLibrary();
   setTimeout(()=>tourTip("library"), 400);
   /* Reopen where you left off, so changing species can step along the list. */
-  $("libgrid").scrollTop = libScroll;
+  $("libgrid").scrollTop = libScroll[libKind];
   setTimeout(()=>$("libsearch").focus({preventScroll:true}), 30);
 }
-let libScroll = 0;
-function closeLibrary(){ libScroll = $("libgrid").scrollTop; $("library").hidden = true; }
+const libScroll = {trees:0, plants:0};
+function closeLibrary(){ libScroll[libKind] = $("libgrid").scrollTop; $("library").hidden = true; stopPictures(); }
+/* A tree's outline filling a small square, for icons and folders, where size is given in words. */
+function libIcon(p){
+  const sh = SHAPES[p.s] || SHAPES.round, k = Math.min(54/p.h, 56/p.w), top = 60 - p.h*k;
+  const cb = 60 - (p.cb ?? (Number.isFinite(sh.baseFt) ? sh.baseFt : p.h*sh.base))*k;
+  const col = new THREE.Color(p.leaf ?? 0x46702c), line = "#"+col.clone().lerp(new THREE.Color(0xC9D8B8), .5).getHexString();
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="${cb.toFixed(1)}" x2="32" y2="60" stroke="#8A7560" stroke-width="2"/>
+    <path d="${crownPath(sh.r, 32, top, cb, p.w/2*k, 20)}" fill="#${col.getHexString()}" fill-opacity=".55" stroke="${line}"/></svg>`;
+}
 function libSilhouette(p){
   const sh = SHAPES[p.s] || SHAPES.round, k = 84/LIB_TALLEST, g = 94, cx = 140;
   const top = g - p.h*k, cbFt = p.cb ?? (Number.isFinite(sh.baseFt) ? sh.baseFt : p.h*sh.base), cb = g - cbFt*k, half = p.w/2*k;
@@ -7183,49 +7212,167 @@ function libMatches(p){
   }
   return true;
 }
-function renderLibrary(){
-  const cur = selected(), here = new Map();
-  for(const o of S.objects) if(o.type === "tree") here.set(o.name, (here.get(o.name)||0) + 1);
+function syncTreeFilters(){
   $("libhval").textContent = `${lib.hmin > 5 ? dl(lib.hmin) : 0}–${dl(lib.hmax)}${lib.hmax >= 60 ? "+" : ""} ${lu()}`;
   const zone = libZone();
   $("libzval").textContent = zone ? "Zone "+zone : "Not set";
   $("libzone").value = lib.zone;
   $("libhardy").disabled = !zone;
-  $("libgrid").classList.toggle("compact", prefs.libSize === "compact");
-  document.querySelectorAll("#libsize button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.size === (prefs.libSize || "large")));
   const a = (lib.hmin-5)/55*100, b = (lib.hmax-5)/55*100;
   const dual = document.querySelector(".dual");
   dual.style.setProperty("--a", a+"%"); dual.style.setProperty("--b", b+"%");
-  let html = "", total = 0;
-  for(const G of presetGroups()){
-    const genera = G.genera.map(g=>({name:g.name, items:g.items.filter(libMatches)})).filter(g=>g.items.length);
-    const n = genera.reduce((t,g)=>t+g.items.length, 0);
-    if(!n) continue;
-    total += n;
-    html += `<section class="libgroup"><h2>${G.label}<span>${n} ${n === 1 ? "tree" : "trees"}</span></h2>`;
-    for(const g of genera){
-      html += `<div class="libgenus"><h3>${escapeHTML(g.name)}</h3></div><div class="libcards">`;
-      for(const p of g.items){
-        const i = PRESETS.indexOf(p), isCur = libMode === "replace" && cur && cur.name === p.n;
-        const count = here.get(p.n) || 0;
-        const btn = libMode === "replace"
-          ? (isCur ? `<button class="btn" disabled>Current</button>` : `<button class="btn" data-pick="${i}">Use this</button>`)
-          : `<button class="btn${count ? "" : ""}" data-pick="${i}">${count ? "Add another" : "Place"}</button>`;
-        const cold = zone && p.z && (zone < p.z[0] || zone > p.z[1]);
-        html += `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${libSilhouette(p)}
-          <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? (count > 1 ? count+" in your yard" : "In your yard") : ""}</span></div>
-          <div class="la">${escapeHTML(p.sci || "")}</div>
-          <div class="ft"><div class="mt"><span>${dl(p.h)} × ${uL(p.w)}</span><span class="sh">${shadeClass(p.d)}</span>${p.bloom ? `<span class="bl">Blooms</span>` : ""}${p.z ? `<span class="zn" title="${cold ? "Not hardy in zone "+zone : "USDA hardiness zones"}">Z${p.z[0]}–${p.z[1]}</span>` : ""}${p.warn ? `<span class="wn">${escapeHTML(p.warn)}</span>` : ""}</div>${btn}</div>
-        </article>`;
-      }
-      html += `</div>`;
-    }
-    html += `</section>`;
+}
+/* the yard's trees by name, and whether a preset is the one being replaced */
+function treeContext(){
+  const here = new Map(), cur = selected();
+  for(const o of S.objects) if(o.type === "tree") here.set(o.name, (here.get(o.name)||0) + 1);
+  return {here, zone:libZone(), cur:libMode === "replace" ? cur?.name : null};
+}
+const tooCold = (p, c)=>!!(c.zone && p.z && (c.zone < p.z[0] || c.zone > p.z[1]));
+function pickButton(p, c){
+  const i = PRESETS.indexOf(p);
+  if(libMode === "replace") return c.cur === p.n ? `<button class="btn" disabled>Current</button>` : `<button class="btn" data-pick="${i}">Use this</button>`;
+  return `<button class="btn" data-pick="${i}">${c.here.get(p.n) ? "Add another" : "Place"}</button>`;
+}
+function treeCard(p, c){
+  const isCur = c.cur === p.n, count = c.here.get(p.n) || 0, cold = tooCold(p, c);
+  return `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${picBox(p, libSilhouette(p))}
+    <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? (count > 1 ? count+" in your yard" : "In your yard") : ""}</span></div>
+    <div class="la">${escapeHTML(p.sci || "")}</div>
+    <div class="ft"><div class="mt"><span>${dl(p.h)} × ${uL(p.w)}</span><span class="sh">${shadeClass(p.d)}</span>${p.bloom ? `<span class="bl">Blooms</span>` : ""}${p.z ? `<span class="zn" title="${cold ? "Not hardy in zone "+c.zone : "USDA hardiness zones"}">Zones ${p.z[0]}–${p.z[1]}</span>` : ""}</div>
+      ${pickButton(p, c)}</div>
+  </article>`;
+}
+/* a tree's stored picture where real pictures are on, else its outline */
+const picBox = (p, art)=>{
+  const real = prefs.treePics && TREE_PICTURES[p.n];
+  return `<div class="pic${real ? " real" : ""}">${real ? `<img src="data:image/webp;base64,${real}" alt="" loading="lazy" decoding="async">` : art}</div>`;
+};
+const libTile = (attrs, pic, name, size, count, cls = "")=>`<button class="ltile${cls}" ${attrs} title="${escapeHTML(name)}, ${size}">${pic}<span class="tx"><b>${escapeHTML(name)}</b><i>${size}</i></span>${count ? `<span class="tg here" title="In your yard">${count}</span>` : ""}</button>`;
+const TREE_COLUMNS = [
+  {k:"name", label:"Name", by:p=>p.n},
+  {k:"h", label:"Height", by:p=>p.h, html:p=>uL(p.h), num:true},
+  {k:"w", label:"Spread", by:p=>p.w, html:p=>uL(p.w), num:true},
+  {k:"gr", label:"Growth a year", by:p=>p.gr ?? growthRate(speciesFor(presetTree(p, 1))), html:(p, c, v)=>metric() ? Math.round(v*30.48)+" cm" : Math.round(v*12)+" in", num:true},
+  {k:"shade", label:"Shade", by:p=>p.d, html:p=>shadeClass(p.d)},
+  {k:"zone", label:"Zones", by:p=>p.z ? p.z[0]*100 + p.z[1] : null, html:(p, c)=>p.z ? `<span class="${tooCold(p, c) ? "wr" : ""}"${tooCold(p, c) ? ` title="Not hardy in zone ${c.zone}"` : ""}>${p.z[0]}–${p.z[1]}</span>` : "–"},
+  {k:"bloom", label:"Flowers", by:p=>p.bloom ? bloomDays(p)?.from ?? null : null, html:(p, c, v)=>v == null ? "–" : monthOf(v)}
+];
+const monthOf = day=>new Date(day*86400000).toLocaleDateString("en-US", {month:"long", timeZone:"UTC"});
+
+/* ---------- browsing: folders, view sizes, details ----------
+   Both libraries share one browser. Each kind says what it holds and how to
+   draw one plant as a card, a tile or a row; the folders are filed in
+   plantFolders.js. */
+/* an empty picture, until the real one is drawn */
+const NO_PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const SIZE_NAMES = ["List", "Small icons", "Compact cards", "Large cards", "Extra large cards"];
+const libPlace = {trees:{at:"trees", sort:null}, plants:{at:"plants", sort:null}};
+const LIB_KINDS = {
+  trees:{
+    one:"tree", many:"trees", root:treeFolders(PRESETS), matches:libMatches, query:()=>lib.q,
+    sync:syncTreeFilters, context:treeContext, columns:TREE_COLUMNS, card:treeCard, button:pickButton,
+    icon:p=>picBox(p, libIcon(p)),
+    tile:(p, c)=>libTile(c.cur === p.n ? "disabled" : `data-pick="${PRESETS.indexOf(p)}"`, picBox(p, libIcon(p)), p.n, `${dl(p.h)} × ${uL(p.w)}`, c.here.get(p.n), (tooCold(p, c) ? " cold" : "") + (c.cur === p.n ? " cur" : "")),
+    cls:(p, c)=>c.cur === p.n ? "cur" : "", name:p=>p.n, sub:p=>p.sci
+  },
+  plants:{
+    one:"plant", many:"plants", root:bedFolders(PLANTS), matches:p=>plantLibMatches(p), query:()=>plib.q,
+    sync:()=>syncPlantNote(), context:()=>plantContext(), get columns(){ return PLANT_COLUMNS; }, card:(p, c)=>plantLibCard(p, c), button:(p, c)=>plantButton(p, c),
+    icon:p=>`<div class="pic"><img src="${NO_PICTURE}" data-thumb="${escapeHTML(p.k)}" alt=""></div>`,
+    tile:(p, c)=>libTile(`data-plant="${escapeHTML(p.k)}"`, LIB_KINDS.plants.icon(p), p.n, `${fmtFt(p.h)} × ${fmtFt(p.w)}`, c.here.get(p.k)),
+    cls:()=>"", name:p=>p.n, sub:p=>p.sci
   }
-  $("libgrid").innerHTML = html || `<p class="libempty">No trees match those filters.</p>`;
+};
+/* view size, 0 (list) to 4; older saves hold "large" or "compact" */
+function libSizeNow(){ const v = prefs.libSize; return v === "compact" ? 2 : Number.isInteger(v) ? clamp(v, 0, 4) : 3; }
+function drawLibrary(top = false){
+  const K = LIB_KINDS[libKind], at = libPlace[libKind], size = libSizeNow(), details = prefs.libView === "details", grid = $("libgrid");
+  K.sync();
+  const path = trail(K.root, at.at), folder = path[path.length - 1], c = K.context();
+  const shown = new Set(K.root.items.filter(K.matches)), live = f=>f.items.filter(p=>shown.has(p));
+  const items = live(folder), says = n=>`${n} ${n === 1 ? K.one : K.many}`;
+
+  $("libcrumbs").innerHTML = path.map((f, i)=>i < path.length - 1 ? `<button data-folder="${f.id}">${escapeHTML(f.label)}</button><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>`
+    : `<b aria-current="page">${escapeHTML(f.label)}</b>`).join("") + `<span>${says(items.length)}</span>`;
+  $("libview").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", (b.dataset.view === "details") === details));
+  $("libsizer").value = size; $("libsizer").disabled = details;
+  $("libsizer").title = SIZE_NAMES[size]; $("libsizer").setAttribute("aria-valuetext", SIZE_NAMES[size]);
+  $("libpicswitch").hidden = libKind !== "trees";
+  $("libpics").checked = !!prefs.treePics;
+  grid.className = (details ? "details" : "sz"+size) + (libKind === "trees" && prefs.treePics ? " pics" : "");
+
+  const kids = folder.kids.map(f=>({f, list:live(f)})).filter(k=>k.list.length);
+  let html = kids.length ? `<div class="libfolders">` + kids.map(({f, list})=>`<button class="lfolder" data-folder="${f.id}">${K.icon(list[0])}<span class="tx"><b>${escapeHTML(f.label)}</b><i>${says(list.length)}</i></span></button>`).join("") + `</div>` : "";
+  /* searching inside a folder: say when there is more outside it */
+  if(K.query() && shown.size > items.length) html += `<button class="libmore" data-folder="${K.root.id}">${says(shown.size - items.length)} outside ${escapeHTML(folder.label)} also match. Search ${K.root.label.toLowerCase()}</button>`;
+  if(!items.length) html += `<p class="libempty">No ${K.many} match those filters.</p>`;
+  else if(details) html += detailsHTML(K, items, c, at.sort);
+  else {
+    const group = list=>`<div class="libcards">${list.map(p=>size < 2 ? K.tile(p, c) : K.card(p, c)).join("")}</div>`;
+    if(!kids.length) html += group(items);
+    else for(const {f, list} of kids){
+      html += `<section class="libgroup"><h2>${escapeHTML(f.label)}<span>${says(list.length)}</span></h2>`;
+      const subs = f.kids.map(s=>({s, sub:live(s)})).filter(x=>x.sub.length);
+      html += subs.length ? subs.map(({s, sub})=>`<div class="libgenus"><h3>${escapeHTML(s.label)}</h3></div>${group(sub)}`).join("") : group(list);
+      html += `</section>`;
+    }
+  }
+  grid.innerHTML = html;
+  if(top) grid.scrollTop = 0;
+  watchPictures();
+}
+function detailsHTML(K, items, c, sort){
+  const rows = items.map(p=>({p, v:K.columns.map(col=>col.by(p))}));
+  const n = sort ? K.columns.findIndex(col=>col.k === sort.k) : -1;
+  /* blanks stay last whichever way the column runs */
+  if(n >= 0) rows.sort((a, b)=>{
+    const x = a.v[n], y = b.v[n];
+    if(x == null || y == null) return (x == null) - (y == null);
+    return (typeof x === "string" ? x.localeCompare(y, undefined, {numeric:true}) : x - y)*sort.dir;
+  });
+  return `<table class="libtable"><thead><tr>${K.columns.map((col, i)=>`<th${i === n ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${col.k}" title="Sort by ${col.label.toLowerCase()}">${col.label}<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>`).join("")}<th><span class="vh">Place</span></th></tr></thead><tbody>${
+    rows.map(({p, v})=>`<tr class="${K.cls(p, c)}"><td class="nm"><div>${K.icon(p)}<span class="tx"><b>${escapeHTML(K.name(p))}</b><i>${escapeHTML(K.sub(p) || "")}</i></span></div></td>${
+      K.columns.slice(1).map((col, i)=>`<td${col.num ? ` class="num"` : ""}>${col.html(p, c, v[i+1])}</td>`).join("")}<td class="go">${K.button(p, c)}</td></tr>`).join("")}</tbody></table>`;
+}
+/* Bed plants are drawn from their models as they scroll into view, a few at a
+   time between frames, so the list never waits for them. */
+let picWatch = null, picTimer = 0;
+const picQueue = new Set();
+function stopPictures(){ picWatch?.disconnect(); picWatch = null; picQueue.clear(); clearTimeout(picTimer); picTimer = 0; }
+function watchPictures(){
+  stopPictures();
+  picWatch = new IntersectionObserver(entries=>{
+    for(const en of entries) if(en.isIntersecting) picQueue.add(en.target); else picQueue.delete(en.target);
+    nextPicture();
+  }, {root:$("libgrid"), rootMargin:"160px"});
+  $("libgrid").querySelectorAll("img[data-thumb]").forEach(el=>picWatch.observe(el));
+}
+let libScrolled = 0;
+$("libgrid").addEventListener("scroll", ()=>{ libScrolled = performance.now(); }, {passive:true});
+function nextPicture(){
+  if(picTimer || !picQueue.size) return;
+  picTimer = setTimeout(()=>{
+    picTimer = 0;
+    /* hold off while the list is moving */
+    if(performance.now() - libScrolled > 120){
+      const t = performance.now();
+      while(picQueue.size && performance.now() - t < 24){
+        const el = picQueue.values().next().value;
+        picQueue.delete(el); picWatch?.unobserve(el);
+        drawPicture(el);
+      }
+    }
+    nextPicture();
+  }, 16);
+}
+function drawPicture(el){
+  try{
+    el.src = plantThumb(plantByKey(el.dataset.thumb), libSizeNow() === 4 ? {width:640, height:480} : undefined);
+  } catch(err){ console.warn("No picture for this plant", err); }
 }
 /* ---------- the plant library: perennials, grasses, groundcovers, shrubs ---------- */
-const plib = {cat:"all", sun:new Set(), colour:null, height:"all", q:""};
+const plib = {sun:new Set(), colour:null, height:"all", q:""};
 const COLOURS = [["red","Red",0xC8202A],["orange","Orange",0xE87A1C],["yellow","Yellow",0xF2C230],["pink","Pink",0xE88AB0],
                  ["purple","Purple",0x7A4AB0],["blue","Blue",0x5A63C8],["white","White",0xF4F2EC],["green","Green",0xB8D86A]];
 function colourFamily(hexv){
@@ -7241,7 +7388,6 @@ function plantColours(p){
 }
 $("plcolor").innerHTML = COLOURS.map(([k, label, c])=>`<button data-colour="${k}" aria-pressed="false"><i style="background:${"#"+c.toString(16).padStart(6,"0")}"></i>${label}</button>`).join("");
 function plantLibMatches(p){
-  if(plib.cat !== "all" && p.cat !== plib.cat) return false;
   for(const s of plib.sun) if(!p.sun.includes(s)) return false;
   if(plib.colour && !plantColours(p).includes(plib.colour)) return false;
   if(plib.height === "low" && p.h >= 1.5) return false;
@@ -7261,51 +7407,36 @@ function plantingTarget(){
   const beds = S.objects.filter(isPlanting);
   return beds.length === 1 ? beds[0] : null;
 }
-let thumbWatch = null;
-function renderPlantLibrary(){
-  const bed = plantingTarget(), st = bed ? bedStats.get(bed.id) : null, cls = st ? sunClass(st.avg, S.fullSun) : null;
-  const here = new Map();
+function plantContext(){
+  const bed = plantingTarget(), st = bed ? bedStats.get(bed.id) : null, here = new Map();
   for(const o of S.objects) for(const pl of o.plants || []) here.set(pl.k, (here.get(pl.k)||0) + 1);
+  return {bed, st, here, cls:st ? sunClass(st.avg, S.fullSun) : null};
+}
+function syncPlantNote(){
+  const {bed, st, cls} = plantContext();
   $("plnote").innerHTML = bed
     ? `<span>Planting into</span><b>${escapeHTML(bed.name)}</b><span>${st ? SUN_LABEL[cls]+", about "+st.avg.toFixed(1)+" h of sun on this date. " : ""}Pick a plant, then click in the bed for each one.</span>`
     : `<span>No bed chosen</span><b>${S.objects.some(isPlanting) ? "Select the bed to plant in first." : "Add a planting bed first."}</b><span>Add to yard, then Planting bed.</span>`;
-  let html = "", total = 0;
-  for(const cat of CATEGORIES){
-    const list = PLANTS.filter(p=>p.cat === cat.k && plantLibMatches(p));
-    if(!list.length) continue;
-    total += list.length;
-    html += `<section class="libgroup"><h2>${cat.label}<span>${list.length} ${list.length === 1 ? "plant" : "plants"}</span></h2>`;
-    let last = null;
-    for(const p of list){
-      if(p.model !== last){
-        if(last) html += `</div>`;
-        last = p.model;
-        html += `<div class="libgenus"><h3>${escapeHTML(MODELS[p.model]?.label || "")}</h3></div><div class="libcards">`;
-      }
-      const count = here.get(p.k) || 0, misfit = cls && !p.sun.includes(cls);
-      html += `<article class="lcard"><img class="pthumb" data-thumb="${escapeHTML(p.k)}" alt="">
-        <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? count+" planted" : ""}</span></div>
-        <div class="la">${escapeHTML(p.sci || "")}</div>
-        ${p.note ? `<p class="nt">${escapeHTML(p.note)}</p>` : ""}
-        <div class="ft"><div class="mt"><span>${fmtFt(p.h)} × ${fmtFt(p.w)}</span><span class="${misfit ? "wr" : "sh"}">${sunNeeds(p)}</span><span class="bl">${bloomText(p).replace(/^Blooms /, "").replace(/^in /, "")}</span></div>
-          <button class="btn" data-plant="${escapeHTML(p.k)}">${count ? "Add more" : "Place"}</button></div>
-      </article>`;
-    }
-    html += `</div></section>`;
-  }
-  $("libgrid").innerHTML = html || `<p class="libempty">No plants match those filters.</p>`;
-  $("libgrid").scrollTop = 0;
-  /* render each picture when its card scrolls into view */
-  thumbWatch?.disconnect();
-  thumbWatch = new IntersectionObserver(entries=>{
-    for(const en of entries){
-      if(!en.isIntersecting) continue;
-      thumbWatch.unobserve(en.target);
-      en.target.src = plantThumb(plantByKey(en.target.dataset.thumb));
-    }
-  }, {root:$("libgrid"), rootMargin:"300px"});
-  $("libgrid").querySelectorAll("img[data-thumb]").forEach(img=>thumbWatch.observe(img));
 }
+const plantButton = (p, c)=>`<button class="btn" data-plant="${escapeHTML(p.k)}">${c.here.get(p.k) ? "Add more" : "Place"}</button>`;
+function plantLibCard(p, c){
+  const count = c.here.get(p.k) || 0, misfit = c.cls && !p.sun.includes(c.cls);
+  return `<article class="lcard"><img class="pthumb" src="${NO_PICTURE}" data-thumb="${escapeHTML(p.k)}" alt="">
+    <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? count+" planted" : ""}</span></div>
+    <div class="la">${escapeHTML(p.sci || "")}</div>
+    ${p.note ? `<p class="nt">${escapeHTML(p.note)}</p>` : ""}
+    <div class="ft"><div class="mt"><span>${fmtFt(p.h)} × ${fmtFt(p.w)}</span><span class="${misfit ? "wr" : "sh"}">${sunNeeds(p)}</span><span class="bl">${bloomText(p).replace(/^Blooms /, "").replace(/^in /, "")}</span></div>
+      ${plantButton(p, c)}</div>
+  </article>`;
+}
+const PLANT_COLUMNS = [
+  {k:"name", label:"Name", by:p=>p.n},
+  {k:"h", label:"Height", by:p=>p.h, html:p=>fmtFt(p.h), num:true},
+  {k:"w", label:"Spread", by:p=>p.w, html:p=>fmtFt(p.w), num:true},
+  {k:"sun", label:"Sun", by:p=>["full","part","shade"].reduce((t, s, i)=>t + (p.sun.includes(s) ? 0 : 4 >> i), 0), html:(p, c)=>`<span class="${c.cls && !p.sun.includes(c.cls) ? "wr" : ""}">${sunNeeds(p)}</span>`},
+  {k:"zone", label:"Zones", by:p=>p.zone[0]*100 + p.zone[1], html:p=>`${p.zone[0]}–${p.zone[1]}`},
+  {k:"bloom", label:"Flowers", by:p=>p.bloom ? mdDay(p.bloom.from) : null, html:p=>p.bloom ? bloomText(p).replace(/^Blooms /, "").replace(/^in /, "") : "–"}
+];
 function pickPlant(k){
   closeLibrary();
   const bed = plantingTarget();
@@ -7319,34 +7450,40 @@ function pickPlant(k){
 }
 $("libkind").addEventListener("click", e=>{
   const b = e.target.closest("button[data-kind]");
-  if(b && b.dataset.kind !== libKind) openLibrary("place", b.dataset.kind);
-});
-$("pltype").addEventListener("click", e=>{
-  const b = e.target.closest("button[data-cat]");
-  if(!b) return;
-  plib.cat = b.dataset.cat;
-  $("pltype").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x === b));
-  renderPlantLibrary();
+  if(!b || b.dataset.kind === libKind) return;
+  libScroll[libKind] = $("libgrid").scrollTop;
+  openLibrary("place", b.dataset.kind);
 });
 $("plheight").addEventListener("click", e=>{
   const b = e.target.closest("button[data-h]");
   if(!b) return;
   plib.height = b.dataset.h;
   $("plheight").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x === b));
-  renderPlantLibrary();
+  drawLibrary(true);
 });
 $("plsun").addEventListener("change", e=>{
   if(e.target.checked) plib.sun.add(e.target.value); else plib.sun.delete(e.target.value);
-  renderPlantLibrary();
+  drawLibrary(true);
 });
 $("plcolor").addEventListener("click", e=>{
   const b = e.target.closest("button[data-colour]");
   if(!b) return;
   plib.colour = plib.colour === b.dataset.colour ? null : b.dataset.colour;
   $("plcolor").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.colour === plib.colour));
-  renderPlantLibrary();
+  drawLibrary(true);
 });
 $("libgrid").addEventListener("click", e=>{
+  const fb = e.target.closest("[data-folder]");
+  if(fb){ openFolder(fb.dataset.folder); return; }
+  const sb = e.target.closest("[data-sort]");
+  if(sb){
+    /* a first click sorts, a second reverses, a third goes back to folder order */
+    const was = libPlace[libKind].sort, k = sb.dataset.sort;
+    libPlace[libKind].sort = was?.k !== k ? {k, dir:1} : was.dir > 0 ? {k, dir:-1} : null;
+    drawLibrary();
+    $("libgrid").querySelector(`[data-sort="${k}"]`)?.focus({preventScroll:true});
+    return;
+  }
   const pb = e.target.closest("[data-plant]");
   if(pb){ pickPlant(pb.dataset.plant); return; }
   const b = e.target.closest("[data-pick]");
@@ -7363,7 +7500,8 @@ $("libclose").addEventListener("click", closeLibrary);
 $("library").addEventListener("pointerdown", e=>{ if(e.target === $("library")) closeLibrary(); });
 $("libsearch").addEventListener("input", e=>{
   const q = e.target.value.trim().toLowerCase();
-  if(libKind === "plants"){ plib.q = q; renderPlantLibrary(); } else { lib.q = q; renderLibrary(); }
+  if(libKind === "plants") plib.q = q; else lib.q = q;
+  drawLibrary(true);
 });
 $("libsearch").addEventListener("keydown", e=>{ if(e.key === "Escape") closeLibrary(); e.stopPropagation(); });
 $("libtype").addEventListener("click", e=>{
@@ -7371,26 +7509,35 @@ $("libtype").addEventListener("click", e=>{
   if(!b) return;
   lib.type = b.dataset.type;
   $("libtype").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x === b));
-  renderLibrary();
+  drawLibrary(true);
 });
 for(const id of ["libhmin","libhmax"]) $(id).addEventListener("input", e=>{
   let lo = +$("libhmin").value, hi = +$("libhmax").value;
   if(lo > hi){ if(id === "libhmin") hi = lo; else lo = hi; $("libhmin").value = lo; $("libhmax").value = hi; }
   lib.hmin = lo; lib.hmax = hi;
-  renderLibrary();
+  drawLibrary(true);
 });
 $("libshade").addEventListener("change", e=>{
   if(e.target.checked) lib.shade.add(e.target.value); else lib.shade.delete(e.target.value);
-  renderLibrary();
+  drawLibrary(true);
 });
-$("libbloom").addEventListener("change", e=>{ lib.bloom = e.target.checked; renderLibrary(); });
-$("libzone").addEventListener("change", e=>{ lib.zone = e.target.value; renderLibrary(); });
-$("libhardy").addEventListener("change", e=>{ lib.hardy = e.target.checked; renderLibrary(); });
-$("libsize").addEventListener("click", e=>{
-  const b = e.target.closest("button[data-size]");
+$("libbloom").addEventListener("change", e=>{ lib.bloom = e.target.checked; drawLibrary(true); });
+$("libzone").addEventListener("change", e=>{ lib.zone = e.target.value; drawLibrary(true); });
+$("libhardy").addEventListener("change", e=>{ lib.hardy = e.target.checked; drawLibrary(true); });
+$("libview").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-view]");
   if(!b) return;
-  prefs.libSize = b.dataset.size; savePrefs(); renderLibrary();
+  prefs.libView = b.dataset.view; savePrefs(); drawLibrary(true);
 });
+$("libsizer").addEventListener("input", e=>{ prefs.libSize = +e.target.value; savePrefs(); drawLibrary(); });
+$("libpics").addEventListener("change", e=>{ prefs.treePics = e.target.checked; savePrefs(); drawLibrary(); });
+function openFolder(id){
+  libPlace[libKind].at = id;
+  drawLibrary(true);
+  const to = $("libgrid").querySelector(".lfolder,.ltile,.lcard button,td button") || $("libcrumbs").querySelector("button");
+  to?.focus({preventScroll:true});
+}
+$("libcrumbs").addEventListener("click", e=>{ const b = e.target.closest("[data-folder]"); if(b) openFolder(b.dataset.folder); });
 
 /* ---------- lot plan, fence tiles and the north dial in the Lot pane ---------- */
 const FENCE_ICONS = {
@@ -8374,7 +8521,7 @@ function setUnits(u){
   if((u === "metric") === metric()) return;
   prefs.units = u; savePrefs();
   panelFor = null;
-  syncInputs(); drawPanel(); drawList(); drawFenceEdges(); renderLibrary(); updateSun();
+  syncInputs(); drawPanel(); drawList(); drawFenceEdges(); drawLibrary(true); updateSun();
   if(obsMode) syncObsHud();
   markDirty();
   toast(metric() ? "Showing metres" : "Showing feet");
@@ -8517,12 +8664,12 @@ const TOUR_STEPS = [
      <p>Nothing to add? Choose <b>Skip</b>.</p>`, next:"Skip",
    done:()=>builtCount() > (tourMark.built ?? 0)},
   {part:"3 · Plant your trees", title:"Open the tree library", target:"#railPlants",
-   body:`<p>158 hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
+   body:`<p>${PRESETS.length} hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
      <p>Open <b>Plants</b>.</p>`,
    enter:()=>{ tourMark.trees = treeCount(); },
    done:()=>!$("library").hidden},
   {part:"3 · Plant your trees", title:"Choose a tree and place it", target:()=>$("library").hidden ? $("railPlants") : document.querySelector("#libfilters"),
-   body:`<p>Filter by height, shade, flowers or your hardiness zone; <b>Compact</b> shows more at once.</p>
+   body:`<p>Filter by height, shade, flowers or your hardiness zone; open a folder, such as <b>Conifers</b>, to narrow it down.</p>
      <p>Choose <b>Place</b>, then click the yard where the tree goes.</p>`,
    done:()=>treeCount() > (tourMark.trees ?? 0)},
   {part:"3 · Plant your trees", title:"When it goes in, and how big", target:()=>document.querySelector(".growbox") || $("inspector"),
@@ -8556,7 +8703,7 @@ function tourTip(key){
     objs:["#objlist", "Everything in the yard. Tap one to select it and edit it on the right."],
     view:["#rstage", "<b>Display</b>: stage, units, quality and tree detail. Lower tree detail if things feel slow."],
     file:['[data-pane="file"]', "Save your plan to a file and open it again later. Plans stay on your computer."],
-    library:["#libsize", "<b>Large</b> or <b>Compact</b> cards. Zone tags in orange aren't hardy where your yard is."],
+    library:["#libtools", "Drag for bigger or smaller pictures, or choose <b>Details</b> to sort by size. Zone tags in orange aren't hardy where your yard is."],
     tree:[".growbox", "<b>Growth</b>: year planted, size and growth rate, and what to expect in 5, 10 and 20 years."],
     bed:[".bedins", "Beds report hours of direct sun for the day shown, and through the season."],
     fence:["#props select[data-key=\"style\"]", "Fence style, height and how much sun it blocks. <b>Reshape fence</b> moves its posts."],
@@ -8595,7 +8742,7 @@ function maybeWelcome(){
 
 window.applyImportedBoundary = applyImportedBoundary;   // hook for the property-image importer
 /* development-only hook for automated screenshots */
-if(import.meta.env.DEV) window.__yardDebug = { get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
+if(import.meta.env.DEV) window.__yardDebug = { PRESETS, presetPicture, get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
   get terrain(){ return TERR; }, groundHeight, groundAt, casters, sunFraction, loadState, landChanged, get bedStats(){ return bedStats; }, get computing(){ return !!computeJob; },
   enterDesign, exitDesign, setStamp, setPlantView, get design(){ return design; }, afterDateChange };
 initLocationUI();
