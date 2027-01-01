@@ -28,6 +28,7 @@
 import * as THREE from "three";
 import { V, UP, GOLD, TAU, clamp, lerp, perp, polar } from "./plantMath.js";
 import { branched, branchedFronds } from "./shrubs.js";
+import { hosta, daylily, grass } from "./perennials.js";
 
 export function seeded(a){
   return function(){
@@ -1030,8 +1031,8 @@ const P_SPIRE  = u=>Math.pow(1 - u, .85)*(.6 + .4*Math.min(1, u*7))*.98 + .02;
 const P_SPREAD = u=>(.42 + .58*Math.pow(clamp(u, 0, 1), .55))*(u > .82 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - .82)/.18, 2))) : 1);
 
 /* outlines for branched(): share of the half-spread at each height */
-const P_DOME = u=>(.76 + .24*Math.sin(Math.PI/2*Math.min(1, u/.5)))*(u > .5 ? Math.pow(Math.max(0, 1 - Math.pow((u - .5)/.5, 2.3)), .62) : 1);
-const P_BUN  = u=>(.86 + .14*Math.sin(Math.PI/2*Math.min(1, u/.38)))*(u > .38 ? Math.pow(Math.max(0, 1 - Math.pow((u - .38)/.62, 2.2)), .56) : 1);
+const P_DOME = u=>(.68 + .32*Math.sin(Math.PI/2*Math.min(1, u/.42)))*(u > .42 ? Math.pow(Math.max(0, 1 - Math.pow((u - .42)/.58, 2)), .6) : 1);
+const P_BUN  = u=>(.8 + .2*Math.sin(Math.PI/2*Math.min(1, u/.32)))*(u > .32 ? Math.pow(Math.max(0, 1 - Math.pow((u - .32)/.68, 2)), .58) : 1);
 const P_LOW  = u=>Math.pow(Math.max(0, 1 - Math.pow(u, 1.9)), .62);
 const P_CANOPY = u=>u < .3 ? .55 + .45*u/.3 : Math.pow(Math.max(0, 1 - Math.pow((u - .3)/.7, 2)), .6);
 /* how many shoot tips of about `size` ft it takes to clothe a plant `cover`
@@ -1080,18 +1081,7 @@ export const MODELS = {
         }
       }
     }},
-  hosta: {label:"Hostas & bold foliage", symbol:"lobed",
-    build(P, p, o){
-      const H = P.H, R = P.R, mh = o.mound ?? .62, tex = o.leafTex || ("leaf:hosta" + (o.variegation ? "+"+o.variegation : ""));
-      const k = o.leaf ?? 1, L = R*1.08;
-      const tall = clamp(H*mh/(L*.62), .8, 1.2);            // stretch the leaves toward the mound height
-      P.rosette({tex, n:count(12 + R*4, 12, 22), len:L*1.12*tall, lift:1.15, arch:1.75, width:L*.62*k, jitter:.12, cup:.22});
-      P.rosette({tex, n:count(10 + R*3, 10, 18), len:L*.95*tall, lift:1.35, arch:1.7, width:L*.58*k, jitter:.15, cup:.22});
-      P.rosette({tex, n:9, len:L*.72*tall, lift:1.5, arch:1.5, width:L*.48*k, cup:.22});
-      const wl = H*(1 - mh)*.9;
-      if(p.flower != null) P.stalks({n:count(2 + R*1.5, 2, 6), h:[H - wl*1.25, H - wl*.85], ring:R*.1, spread:R*.4, thick:.012,
-        head:{type:o.head || "wand", size:wl, tex:o.headTex, wide:.5}});
-    }},
+  hosta: {label:"Hostas & bold foliage", symbol:"lobed", build:hosta},
   spikes: {label:"Spikes", symbol:"star",
     build(P, p, o){
       const H = P.H, R = P.R, r = P.rnd, loose = o.density === "loose", grassy = o.leafTex === "leaf:blades";
@@ -1118,14 +1108,7 @@ export const MODELS = {
         else P.floretSpike(pts[4], dir, len, clamp(len*.062, .02, .06), {n:count(len/(slim ? .03 : .018), 18, 34), card:2.6});
       }
     }},
-  daylily: {label:"Daylilies", symbol:"spray",
-    build(P, p, o){
-      const H = P.H, R = P.R, fh = o.foliage ?? .62;
-      P.tuft({tex:"leaf:blades-arch", n:count(6 + R*4, 6, 12), w:R*1.7, h:H*fh*.95, ring:R*.25, lean:.4, crossed:true});
-      P.rosette({tex:"leaf:strap", n:count(34 + R*14, 34, 64), len:Math.hypot(R, H*fh)*1.12, lift:1.3, arch:1.2, width:.11 + R*.05, jitter:.3, segs:6});
-      P.stalks({n:count(4 + R*4, 4, 10), h:[H*.8, H], ring:R*.15, spread:R*.7, thick:.012,
-        head:{type:"trumpet", size:o.flowerSize ?? .36, tex:"flower:trumpet", face:"out"}, heads:2});
-    }},
+  daylily: {label:"Daylilies", symbol:"spray", build:daylily},
   tallclump: {label:"Tall clumps", symbol:"scallop",
     /* opt.leaf: "lance" (phlox) | "mint" (bee balm) | "fleshy" (sedum) */
     build(P, p, o){
@@ -1290,23 +1273,8 @@ export const MODELS = {
       if(o.spikes) P.stalks({n:count(R*R*14, 6, 30), h:[H*1.3, H*2.2], ring:R*.8, spread:R*.85, thick:.006, head:{type:"spike", size:H*1.6, wide:.4}});
       else if(p.flower != null) P.dots({n:count(R*R*(o.sparse ? 12 : 30), 8, 90), size:o.flowerSize ?? .1, rx:R*.88, ry:H*.75, y0:H*.2, cap:1.5, tex:o.flowerTex});
     }},
-  grass: {label:"Upright grasses", symbol:"spray",
-    build(P, p, o){
-      const H = P.H, R = P.R, fh = o.foliage ?? .68, tex = "leaf:blades" + (o.stripe ? "+stripe" : "");
-      P.tuft({tex, n:count(8 + R*6, 8, 16), w:R*1.5, h:H*fh*1.08, ring:R*.4, lean:.3, crossed:true});
-      P.rosette({tex:"leaf:strap", n:count(16 + R*8, 16, 30), len:H*fh, lift:1.42, arch:.55, width:.07 + R*.02, jitter:.3});
-      if(p.flower != null) P.stalks({n:count(10 + R*R*16, 10, 30), h:[H*.74, H*.82], ring:R*.3, spread:R*.62, thick:.008,
-        head:{type:"plume", size:H*(o.plume ?? .3), tex:"flower:plume", wide:o.plumeWide ?? .22}});
-    }},
-  fountain: {label:"Fountain grasses", symbol:"spray",
-    build(P, p, o){
-      const H = P.H, R = P.R, fh = o.foliage ?? (p.flower != null ? .72 : 1), stripe = o.stripe ? "+stripe" : "";
-      const L = Math.hypot(R, H*fh)*1.08;
-      P.tuft({tex:(o.tuftTex || "leaf:blades-arch")+stripe, n:count(8 + R*5, 8, 16), w:R*(o.tuftTex ? 1.3 : 2.1), h:H*fh*(o.tuftTex ? 1.05 : 1.5), ring:R*.3, lean:H > 3 ? .3 : .45, crossed:true});
-      P.rosette({tex:"leaf:strap"+stripe, n:count(30 + R*12, 30, 60), len:L, lift:H > 3 ? 1.4 : 1.25, arch:H > 3 ? .95 : 1.35, width:.07 + R*.03, jitter:.35, segs:6});
-      if(p.flower != null) P.stalks({n:count(8 + R*R*8, 8, 26), h:[H*.82, H*.96], ring:R*.25, spread:R*.75, thick:.008,
-        head:{type:"plume", size:H*(o.plume ?? .26), tex:"flower:plume-arch", wide:.34}});
-    }},
+  grass: {label:"Upright grasses", symbol:"spray", build:grass},
+  fountain: {label:"Fountain grasses", symbol:"spray", build:grass},
   iris: {label:"Irises", symbol:"spray",
     build(P, p, o){
       const H = P.H, R = P.R, fh = o.foliage ?? .78;

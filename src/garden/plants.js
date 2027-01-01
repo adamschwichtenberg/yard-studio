@@ -109,13 +109,13 @@ group({...ECH, opt:{droop:.08, leaf:"lance", tall:.5}}, [
 /* P2 — hostas and bold foliage */
 group({model:"hosta", cat:"perennial", sci:"Hosta", sun:PS, zone:[3,8], bloom:["07-05","08-05"], foliage:0x3f6b3a, fall:0xc7a646,
        symbol:"foliage", note:"A mound of broad, ribbed leaves for shade, with flower scapes above in summer."}, [
-  ["Hosta 'Halcyon'", 2.2, 3, 0xC9B8E6, {foliage:0x6F8FA0, opt:{mound:.62}, note:"Powder-blue, heavily ribbed leaves that hold their colour all season."}],
-  ["Hosta 'Sum and Substance'", 4, 5.5, 0xD8CCE8, {foliage:0xB4BE46, sun:ANY, opt:{mound:.72, leaf:1.15}, note:"A giant: chartreuse-gold leaves two feet across. Takes more sun than most."}],
-  ["Hosta 'Royal Standard'", 3.4, 4, WHITE, {foliage:0x4f8a3c, sun:ANY, bloom:["08-10","09-10"], opt:{mound:.6}, note:"Glossy green mound with fragrant white flowers in late summer."}],
-  ["Hosta 'Francee'", 2.6, 3.5, 0xC9B8E6, {foliage:0x2f5a34, foliage2:0xF2F0E2, opt:{mound:.62, variegation:"edge"}, note:"Dark green leaves with a crisp white edge."}],
-  ["Hosta 'Aureomarginata'", 2.8, 3.5, 0x8A6AC0, {sci:"Hosta ventricosa 'Aureomarginata'", foliage:0x356434, foliage2:0xD8C85A, opt:{mound:.6, variegation:"edge"}, note:"Glossy green leaves with a wide gold margin."}],
-  ["Hosta 'Fire and Ice'", 1.6, 1.6, 0xC9B8E6, {foliage:0x2f5a34, foliage2:0xF4F2E6, opt:{mound:.6, variegation:"centre"}, note:"White-centred leaves edged in dark green."}],
-  ["Hosta 'Blue Mouse Ears'", .9, 1, 0xB8A0DC, {foliage:0x6F8FA0, opt:{mound:.6, leaf:1.25}, note:"A miniature: thick, round blue-green leaves."}]
+  ["Hosta 'Halcyon'", 2.2, 3, 0xC9B8E6, {foliage:0x6F8FA0, opt:{mound:.62, leaf:.62, wide:.68, fold:.3}, note:"Powder-blue, heavily ribbed leaves that hold their colour all season."}],
+  ["Hosta 'Sum and Substance'", 4, 5.5, 0xD8CCE8, {foliage:0xB4BE46, sun:ANY, opt:{mound:.72, leaf:1.35, wide:.8, bend:.8}, note:"A giant: chartreuse-gold leaves two feet across. Takes more sun than most."}],
+  ["Hosta 'Royal Standard'", 3.4, 4, WHITE, {foliage:0x4f8a3c, sun:ANY, bloom:["08-10","09-10"], opt:{mound:.6, leaf:.8, wide:.62}, note:"Glossy green mound with fragrant white flowers in late summer."}],
+  ["Hosta 'Francee'", 2.6, 3.5, 0xC9B8E6, {foliage:0x2f5a34, foliage2:0xF2F0E2, opt:{mound:.62, leaf:.66, wide:.66, variegation:"edge"}, note:"Dark green leaves with a crisp white edge."}],
+  ["Hosta 'Aureomarginata'", 2.8, 3.5, 0x8A6AC0, {sci:"Hosta ventricosa 'Aureomarginata'", foliage:0x356434, foliage2:0xD8C85A, opt:{mound:.6, leaf:.74, wide:.72, variegation:"edge"}, note:"Glossy green leaves with a wide gold margin."}],
+  ["Hosta 'Fire and Ice'", 1.6, 1.6, 0xC9B8E6, {foliage:0x2f5a34, foliage2:0xF4F2E6, opt:{mound:.6, leaf:.5, wide:.56, variegation:"centre"}, note:"White-centred leaves edged in dark green."}],
+  ["Hosta 'Blue Mouse Ears'", .9, 1, 0xB8A0DC, {foliage:0x6F8FA0, opt:{mound:.55, leaf:.17, wide:.9, fold:.4, bend:.5}, note:"A miniature: thick, round blue-green leaves."}]
 ]);
 
 /* P3 — spikes */
@@ -267,18 +267,18 @@ group(MAT, [
 
 /* P12, P13 — grasses */
 group({model:"grass", cat:"grass", sun:FULL, zone:[4,9], foliage:0x6f8f45, winter:"standing", bloomLabel:"Plumes"}, [
-  ["Feather Reed Grass 'Karl Foerster'", 5, 2, 0xD9C08A, {sci:"Calamagrostis × acutiflora 'Karl Foerster'", k:"karl-foerster", sun:FP, bloom:["06-20","10-15"], fall:0xcfae6a, opt:{foliage:.58, plume:.36}, note:"A narrow vertical accent. Wheat-coloured plumes from June that stand all winter."}],
-  ["Feather Reed Grass 'Overdam'", 3.5, 1.75, 0xD9B8A0, {sci:"Calamagrostis × acutiflora 'Overdam'", sun:FP, bloom:["06-20","10-15"], foliage2:0xE8E6C0, opt:{stripe:true, foliage:.6, plume:.34}, note:"Cream-striped blades under pinkish plumes."}],
-  ["Switchgrass 'Heavy Metal'", 4.5, 2, 0xC8B8A0, {sci:"Panicum virgatum 'Heavy Metal'", bloom:["08-01","10-15"], foliage:0x7f9aa0, fall:0xD8B84A, opt:{foliage:.74, plume:.32, plumeWide:.6}, note:"Stiffly upright, metallic-blue blades with an airy haze of seedheads."}],
-  ["Switchgrass 'Shenandoah'", 3.5, 2, 0xC88A8A, {sci:"Panicum virgatum 'Shenandoah'", bloom:["08-01","10-15"], foliage:0x6f7f4a, fall:0xA8282E, opt:{foliage:.74, plume:.32, plumeWide:.6}, note:"Green blades that turn wine-red from the tips by midsummer."}],
-  ["Little Bluestem 'Blue Heaven'", 3.5, 1.75, 0xD8C8B4, {sci:"Schizachyrium scoparium 'Blue Heaven'", k:"little-bluestem", zone:[3,9], bloom:["08-15","10-15"], foliage:0x7fa0a8, fall:0xB5562F, opt:{foliage:.8, plume:.22}, note:"Native prairie grass: blue in summer, copper and burgundy from fall through winter."}]
+  ["Feather Reed Grass 'Karl Foerster'", 5, 2, 0xD9C08A, {sci:"Calamagrostis × acutiflora 'Karl Foerster'", k:"karl-foerster", sun:FP, bloom:["06-20","10-15"], fall:0xcfae6a, opt:{form:"reed", foliage:.58, plume:.24}, note:"A narrow vertical accent. Wheat-coloured plumes from June that stand all winter."}],
+  ["Feather Reed Grass 'Overdam'", 3.5, 1.75, 0xD9B8A0, {sci:"Calamagrostis × acutiflora 'Overdam'", sun:FP, bloom:["06-20","10-15"], foliage2:0xE8E6C0, opt:{form:"reed", stripe:true, foliage:.6, plume:.24}, note:"Cream-striped blades under pinkish plumes."}],
+  ["Switchgrass 'Heavy Metal'", 4.5, 2, 0xC8B8A0, {sci:"Panicum virgatum 'Heavy Metal'", bloom:["08-01","10-15"], foliage:0x7f9aa0, fall:0xD8B84A, opt:{form:"panic", foliage:.74, plume:.34}, note:"Stiffly upright, metallic-blue blades with an airy haze of seedheads."}],
+  ["Switchgrass 'Shenandoah'", 3.5, 2, 0xC88A8A, {sci:"Panicum virgatum 'Shenandoah'", bloom:["08-01","10-15"], foliage:0x6f7f4a, fall:0xA8282E, opt:{form:"panic", foliage:.74, plume:.34}, note:"Green blades that turn wine-red from the tips by midsummer."}],
+  ["Little Bluestem 'Blue Heaven'", 3.5, 1.75, 0xD8C8B4, {sci:"Schizachyrium scoparium 'Blue Heaven'", k:"little-bluestem", zone:[3,9], bloom:["08-15","10-15"], foliage:0x7fa0a8, fall:0xB5562F, opt:{form:"stem", foliage:.76, plume:.2}, note:"Native prairie grass: blue in summer, copper and burgundy from fall through winter."}]
 ]);
-group({model:"fountain", cat:"grass", sun:FULL, zone:[5,9], foliage:0x5f8a45, winter:"standing", bloomLabel:"Plumes"}, [
+group({model:"fountain", cat:"grass", sun:FULL, zone:[5,9], foliage:0x5f8a45, winter:"standing", bloomLabel:"Plumes", opt:{form:"fan", foliage:.74, plume:.2}}, [
   ["Maiden Grass 'Graziella'", 5.5, 3.5, 0xE6DCCB, {sci:"Miscanthus sinensis 'Graziella'", bloom:["08-20","10-20"], fall:0xC88A3A, note:"A fine-textured fountain with silvery plumes held well above the leaves."}],
   ["Maiden Grass 'Morning Light'", 5, 3.5, 0xD8C0B0, {sci:"Miscanthus sinensis 'Morning Light'", bloom:["09-10","10-20"], foliage:0x7f9a6a, foliage2:0xE6EAD8, opt:{stripe:true}, note:"Narrow, white-edged blades that shimmer silver."}],
   ["Maiden Grass 'Flame'", 4.5, 3, 0xE6DCCB, {sci:"Miscanthus 'Purpurascens'", zone:[4,9], bloom:["08-10","10-20"], fall:0xC8401E, note:"The hardiest maiden grass; flaming orange-red in fall."}],
-  ["Golden Hakone Grass", 1.25, 2, null, {sci:"Hakonechloa macra 'Aureola'", sun:PS, foliage:0xC8C83A, foliage2:0x6f9a3a, winter:"dormant", opt:{stripe:true}, note:"A cascading gold-striped grass for shade."}],
-  ["Blue Fescue 'Elijah Blue'", .9, .9, 0xC8B88A, {sci:"Festuca glauca 'Elijah Blue'", zone:[4,8], bloom:["06-10","07-20"], foliage:0x8fb0c0, winter:"evergreen", opt:{foliage:.7, plume:.3, tuftTex:"leaf:blades"}, note:"A tidy, silver-blue tuft."}]
+  ["Golden Hakone Grass", 1.25, 2, null, {sci:"Hakonechloa macra 'Aureola'", sun:PS, foliage:0xC8C83A, foliage2:0x6f9a3a, winter:"dormant", opt:{form:"sweep", foliage:1, stripe:true}, note:"A cascading gold-striped grass for shade."}],
+  ["Blue Fescue 'Elijah Blue'", .9, .9, 0xC8B88A, {sci:"Festuca glauca 'Elijah Blue'", zone:[4,8], bloom:["06-10","07-20"], foliage:0x8fb0c0, winter:"evergreen", opt:{form:"tuft", foliage:.72, plume:.22}, note:"A tidy, silver-blue tuft."}]
 ]);
 
 /* P14 — irises */

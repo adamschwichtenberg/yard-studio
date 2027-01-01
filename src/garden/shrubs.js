@@ -19,7 +19,7 @@
 import { V, UP, GOLD, TAU, clamp, lerp, perp, polar } from "./plantMath.js";
 
 /* n points spread evenly over the surface of the outline: [u, azimuth] */
-function surface(outline, R, ch, n, r){
+export function surface(outline, R, ch, n, r){
   const K = 60, cum = [0];
   for(let i = 1; i <= K; i++){
     const a = outline((i - 1)/K)*R, b = outline(i/K)*R;
@@ -73,7 +73,7 @@ export function branched(P, {outline, tip, whorl, leaf, wide = .5, loose = 2, st
     const m = f.clone().lerp(q, .5).addScaledVector(UP, f.distanceTo(q)*.1);
     const pts = P.bez(f, m, q, 3);
     P.tube(wood, pts, sr*.6, sr*.32, 3);
-    return {pts, q, u, az, skin:polar(az, env(u)*k, y0 + ch*u), grow:.93 + .13*r()};
+    return {pts, q, u, az, skin:polar(az, env(u)*k, y0 + ch*u), grow:.9 + .15*r()};
   });
   const tips = surface(outline, R, ch, tip.n, r).map(({u, az, k}, i)=>{
     const out = facing(u, az);
@@ -88,7 +88,7 @@ export function branched(P, {outline, tip, whorl, leaf, wide = .5, loose = 2, st
     const dir = out.clone().multiplyScalar(.6).addScaledVector(UP, .6 - weep).normalize();
     const m = f.clone().lerp(q, .55).addScaledVector(UP, len*(.12 + weep*.35));
     const pts = P.bez(f, m, q, 2);
-    P.tube(wood, [pts[0], pts[2]], sr*.28, sr*.14, 3);
+    P.tube(wood, [pts[0], pts[2]], sr*.22, sr*.1, 3);
     return {pts, q, dir, out, u, i};
   });
 
