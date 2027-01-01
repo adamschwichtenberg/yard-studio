@@ -8,7 +8,7 @@ import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
 import { coniferModel, coneOrnaments, photoLift, yearTime } from './conifers.js';
 import { growVariety } from './coniferFrames.js';
-import { shootArt } from './needles.js';
+import { fitShoot, shootArt } from './needles.js';
 import { samaraCard } from './samara.js';
 import { leafLitter } from '../scene/ground.js';
 
@@ -489,8 +489,9 @@ export class TreeLibrary {
     const ck = [cv, t.shape, H.toFixed(1), R.toFixed(2), dens, crownBase.toFixed(3), this.high, variant, !!draft, con.train && t.train ? JSON.stringify(t.train) : ''].join('|');
     let g = this.cache.get(ck);
     if (g) return g;
-    const art = shootArt(cv, con.shoot, this.high);
-    g = growVariety({ key: cv, H, R, cb: H * crownBase, fn: profile, dens, variant, train: con.train ? t.train : null, frame: con.trained && t.train?.mode ? { kind: 'weep', uneven: 0.45, lump: 0.25, ...con.trained } : con.frame, foliage: con.foliage, cones: con.cones?.amount, art, high: this.high, draft: !!draft });
+    const art = shootArt(cv, fitShoot(con.shoot, H, R), this.high);
+    g = growVariety({ key: cv, H, R, cb: H * crownBase, fn: profile, dens, variant, train: con.train ? t.train : null, frame: con.trained && t.train?.mode ? { kind: 'weep', uneven: 0.45, lump: 0.25, ...con.trained } : con.frame, foliage: con.foliage, cones: con.cones?.amount, grownUp: con.growth === 'species', art, high: this.high, draft: !!draft });
+    g.art = art;
     g.ornaments = coneOrnaments(con.cones, g.cones);
     this.#dress(g, this.#barkMaterial(barkKey(t, con.species)).userData.texSize, Math.min(1.2, H * 0.06));
     this.#keep(ck, g);
@@ -595,7 +596,7 @@ export class TreeLibrary {
 
   /** A named conifer's foliage: life-size shoots on its calendar, over a dark heart where the crown is dense. */
   #needles(inner, model, con, g, season) {
-    const art = shootArt(model, con.shoot, this.high);
+    const art = g.art;
     const n = g.shoots.length;
     const mat = mapleMaterial({ map: art.map, luma: art.luma, color: con.color, shoot: true });
     mat.userData.photoLift = photoLift(con);

@@ -13,7 +13,7 @@ import { KINGDOM_CONIFERS, KINGDOM_ALSO, KINGDOM_AT_ISELI } from './kingdomConif
  *             'arms': clustered upright columns;  'drape': a trained leader with hanging limbs
  *     core    share of the outline filled by a dark heart, for crowns too dense to see into
  *   shoot   – one life-size shoot, sizes in inches (needles.js)
- *     kind    'brush', 'curl', 'tuft', 'spur', 'feather' or 'cord'
+ *     kind    'brush', 'curl', 'tuft', 'spur', 'feather', 'cord' or 'plume', or a 'bough' of them
  *     length, needle, width, angle (how far needles stand off the twig, radians)
  *   foliage – how shoots clothe a limb (clothe() in coniferFrames.js)
  *   color   – the maples' calendar (maples.js): open, stages, tip, edge, stem, uneven.
@@ -292,8 +292,8 @@ const PHOTO_LIFT = {
   cord: { limbs: 1.6, mound: 1.7, arms: 2.8 },
   feather: { limbs: 1.6, mound: 2.2 },
 };
-/** On boughs the needles sit in flat, open fans, which pass more light; a mound packs them tight again. */
-const BOUGH_LIFT = { tuft: { limbs: 2.5, mound: 3.6 }, spur: { limbs: 1.5, mound: 1.8 } };
+/** Painted boughs are flat, open fans, which pass more light; a mound packs them tight again. Modelled ones (brush, frond) are as dense as tufts. */
+const BOUGH_LIFT = { brush: { limbs: 3, mound: 3.6 }, frond: { limbs: 3, mound: 3 }, tuft: { limbs: 2.5, mound: 3.6 }, spur: { limbs: 1.5, mound: 1.8 } };
 export function photoLift(con) {
   if (con.deciduous && con.frame.kind === 'weep') return 1; // thin, soft curtains: they already match
   const { kind, of } = con.shoot;
