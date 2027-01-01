@@ -117,6 +117,7 @@ All of the original planner's features are here, in a quieter "field notebook" i
   - A plan of the lot with side lengths and fenced sides, lot stats and size.
   - Fence style tiles showing the share of sun each blocks, fence height, density and sides.
   - House angle vs. north with a dial.
+- **Yard slope (advanced, off by default):** see [Yard slope](#yard-slope).
 - **Also:** location and clock (see below), the heat map threshold and bare branches in the off-season, render settings, every object in the yard with its size and distance to the property line, and JSON plan files. Undo and redo keep 60 steps. You can import a property image to trace and scale the lot.
 
 ### Planting beds
@@ -175,11 +176,25 @@ Sizes, zones and bloom dates are typical mature figures; check the tag of the pl
 | Growth forms and plan symbols | `src/garden/models.js` | `MODELS` registers each form. The forms are short functions in `shrubs.js`, `perennials.js`, `carpets.js`, `border.js` and `evergreens.js`, built on the shared generators and flower heads in `models.js`. |
 | Leaf and flower textures | `src/garden/plantTextures.js` | Painted on a canvas: brightness in red, which of the plant's two colours in green, shape in alpha. One texture serves every colour. |
 | How a bed is drawn | `src/garden/beds.js` | Outline, mulch, materials for the date, instancing. |
-| Bed edging | `src/garden/edging.js` | `EDGINGS` lists the styles, colors and size ranges, and the panel is drawn from it. Heights come from a `ground(x, y)` function (level today), so edging will follow slopes. Grain is painted in `edgingTextures.js`. |
+| Bed edging | `src/garden/edging.js` | `EDGINGS` lists the styles, colors and size ranges, and the panel is drawn from it. Heights come from a `ground(x, y)` function, so edging follows slopes. Grain is painted in `edgingTextures.js`. |
 | Bed fill | `src/garden/fill.js` | How high the surface stands at a point in the bed. The surface, plants, trees and sun-hours overlay all ask it. |
 | Library pictures | `src/garden/thumbs.js` | Studio renders of single plants. |
 
 In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging, fill, plants:[{id, k, x, y}]}`: `edging` is `{style, color, form, vary, sizeVary, length, depth, height, courses}` in feet, left out for a natural edge, `fill` runs from 0 to 2, `k` is the catalog key and `x, y` are feet in the bed's own axes.
+
+### Yard slope
+
+Turn on **Advanced: yard slope** in the Lot panel. Turning it off shows the yard level and keeps the slope.
+
+![A back yard that falls 5 ft, with its slope line and settings](docs/yard-slope.jpg)
+
+- **Slope line:** draw it the way the ground runs, set how far it falls or rises, and how much steeper it gets along the way. The land past its far end stays at that height.
+- **Height pin:** sets the ground's height at one spot and blends out around it.
+- Each has a dot on the yard that moves it and a label you pull up or down. Level lines show the shape of the lawn while you work.
+- Buildings and low decks and patios keep level ground under them, and the lawn blends out to meet it. Everything else follows the lawn.
+- Shadows, sun hours and the heat map account for it: a shadow reaches further down a slope and less far up it, and a hill can shade what is behind it.
+
+`src/terrain.js` turns the lines and pins into one grid of heights. The lawn is drawn from that grid and `groundHeight(x, y)` reads it, so what stands on the lawn meets it exactly. A level yard has no grid and takes none of these steps. In plan files the slope is `slope:{on, lines:[{id, x0, y0, x1, y1, rise, curve}], pins:[{id, x, y, h, reach}]}`, in feet, with `curve` from 0 (even) to 1.
 
 ### Trees
 
