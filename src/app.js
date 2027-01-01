@@ -5309,10 +5309,10 @@ const plantSize = p=>fmtFt(p.h)+" tall · "+fmtFt(p.w)+" wide";
 function sunAtPlant(bed, pl){
   const g = bedSeason(bed)?.growing;
   if(!g) return null;
-  const at = (v, c, size)=>clamp((v - c)/size + .5, 0, 1)*(g.N - 1), u = at(pl.x, g.fr.cx, g.fr.w), v = at(pl.y, g.fr.cy, g.fr.h);
-  const i = Math.min(g.N - 2, Math.floor(u)), j = Math.min(g.N - 2, Math.floor(v)), q = (a, b)=>g.grid[b*g.N + a];
-  const mix = (a, b, f)=>a + (b - a)*f;
-  return mix(mix(q(i, j), q(i+1, j), u - i), mix(q(i, j+1), q(i+1, j+1), u - i), v - j);
+  /* the nearest measured spots count most; all of them lie inside the bed, so a wall beside it doesn't */
+  let sum = 0, all = 0;
+  for(const s of g){ const w = 1/((s.x - pl.x)**2 + (s.y - pl.y)**2 + .25)**2; sum += w*s.v; all += w; }
+  return sum/all;
 }
 /* plants in this bed standing where the sun does not suit them while they grow */
 function sunMisfits(bed){
@@ -5856,7 +5856,7 @@ function bedInsightsHTML(o){
   html += `</div><div class="isec"><h4>Good fits</h4><div class="chips">${fit[1].map(x=>`<span>${x}</span>`).join("")}</div></div>`;
   return html;
 }
-/* Average sun hours at a few points on a bed on the 15th of each growing
+/* Average sun hours on a bed on the 15th of each growing
    month, and across the whole bed while plants grow. Measured a month at a
    time after the panel draws, then cached until something that shades it changes. */
 const seasonCache = new Map();
@@ -5894,12 +5894,16 @@ function* seasonSteps(o){
   const year = S.date.slice(0, 4), cur = +S.date.slice(5, 7) - 1, south = S.lat < 0;
   const months = south ? [9,10,11,0,1,2,3] : [3,4,5,6,7,8,9];
   const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const a = (o.rot||0)*DEG, pts = [], fr = bedFrame(o), N = 5, at = (u, v)=>{ const q = rot2(fr.cx + u*fr.w, fr.cy + v*fr.h, a); return {x:o.x+q.x, y:o.y+q.y}; };
-  for(const [u,v] of [[0,0],[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]){
-    if(fr.outline && (u || v) && !pointInPoly(fr.outline, fr.cx + u*fr.w, fr.cy + v*fr.h)) continue;
-    pts.push(at(u, v));
-  }
-  const spots = isPlanting(o) ? Array.from({length:N*N}, (_, i)=>at(i%N/(N-1) - .5, Math.floor(i/N)/(N-1) - .5)) : [], grid = spots.map(()=>0);
+  const a = (o.rot||0)*DEG, fr = bedFrame(o), grid = isPlanting(o), pts = [];
+  const add = (u, v, always)=>{
+    const lx = fr.cx + u*fr.w, ly = fr.cy + v*fr.h;
+    if(!always && fr.outline && !pointInPoly(fr.outline, lx, ly)) return;
+    const q = rot2(lx, ly, a); pts.push({x:o.x+q.x, y:o.y+q.y, lx, ly, sum:0});
+  };
+  /* a planting bed can wrap round a house, so it is measured all over, inside its outline only */
+  if(grid) for(let i=0;i<121;i++) add((i%11 + .5)/11 - .5, (Math.floor(i/11) + .5)/11 - .5);
+  else for(const [u,v] of [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]) add(u, v);
+  if(!grid || !pts.length) add(0, 0, true);
   const out = [];
   for(const m of months){
     const saveDate = S.date, grows = m !== months[0] && m !== months[6];
@@ -5912,9 +5916,8 @@ function* seasonSteps(o){
         const c = casters(t);
         if(!c) continue;
         let f = 0;
-        for(const p of pts) f += sunFraction(c, p.x, p.y, o.id);
+        for(const p of pts){ const s = sunFraction(c, p.x, p.y, o.id); f += s; if(grows) p.sum += s; }
         sum += f/pts.length*(20/60);
-        if(grows) for(let i=0;i<spots.length;i++) grid[i] += sunFraction(c, spots[i].x, spots[i].y, o.id)*(20/60)/5;
       }
     } finally {
       S.date = saveDate; edgeCache.key = null;
@@ -5922,7 +5925,7 @@ function* seasonSteps(o){
     out.push({label:names[m], v:sum, cur:m === cur});
     yield;
   }
-  if(spots.length) out.growing = {N, fr:{cx:fr.cx, cy:fr.cy, w:fr.w, h:fr.h}, grid};
+  if(grid) out.growing = pts.map(p=>({x:p.lx, y:p.ly, v:p.sum*(20/60)/5}));
   return out;
 }
 
