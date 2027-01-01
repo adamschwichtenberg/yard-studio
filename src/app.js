@@ -1474,6 +1474,20 @@ function insertBoundaryCorner(k, point){
   S.fence.spans[k] = null;
   S.fence.spans.splice(k+1, 0, null);
 }
+/* take one corner (or fence post) out of the selected outline */
+function removeNode(k){
+  const o = selected();
+  if(!isPoly(o) || !o.poly[k]) return;
+  if(S.locked || o.locked){ lockedHint(!S.locked); return; }
+  const open = isOpenPath(o);
+  if(o.poly.length <= (open ? 2 : 3)){ toast(open ? "A fence needs at least 2 posts." : "An outline needs at least 3 corners."); return; }
+  if(o.type === "boundary") removeBoundaryCorner(k);
+  else o.poly.splice(k, 1);
+  activeNode = null; panelFor = null;
+  if(o.type === "boundary") afterBoundaryChange(true);
+  else { queueRebuild(o); scheduleCompute(); }
+  drawPanel(); updateSelection(); drawList(); markDirty();
+}
 function removeBoundaryCorner(k){
   ensureFenceSides();
   if(S.gridFrame?.edgeIndex != null){
@@ -3895,7 +3909,7 @@ function lockedHint(own){
   const now = performance.now();
   if(now - lockToastT < 2500) return;
   lockToastT = now;
-  toast(own ? "This bed is locked in place. Unlock it in its panel to move it." : "Items are locked in place. Press L or the lock button to move them.");
+  toast(own === "fence" ? "Choose Reshape fence in its panel to move this fence." : own ? "This bed is locked in place. Unlock it in its panel to move it." : "Items are locked in place. Press L or the lock button to move them.");
 }
 function setLocked(v){
   S.locked = !!v;
@@ -4107,6 +4121,7 @@ function shapePoolSize(n){
     nd.addEventListener("pointerdown", e=>{
       e.stopPropagation(); e.preventDefault();
       nd.setPointerCapture(e.pointerId);
+      document.activeElement?.blur();       // so the keyboard acts on the dot, not on a box left open
       activeNode = +nd.dataset.i;
       shDrag = {i:activeNode, id:e.pointerId};
       panelFor = null; drawPanel(); markDirty();
@@ -4133,17 +4148,7 @@ function shapePoolSize(n){
     };
     nd.addEventListener("pointerup", release);
     nd.addEventListener("pointercancel", release);
-    nd.addEventListener("dblclick", e=>{
-      e.stopPropagation();
-      const o = selected();
-      if(!isPoly(o) || o.poly.length < (isOpenPath(o) ? 3 : 4)) return;
-      if(o.type === "boundary") removeBoundaryCorner(+nd.dataset.i);
-      else o.poly.splice(+nd.dataset.i, 1);
-      activeNode = null;
-      if(o.type === "boundary") afterBoundaryChange(true);
-      else { queueRebuild(o); scheduleCompute(); }
-      panelFor = null; drawPanel(); drawList();
-    });
+    nd.addEventListener("dblclick", e=>{ e.stopPropagation(); removeNode(+nd.dataset.i); });
     shPool.nodes.push(nd);
 
     const ad = mk("sh-add");
@@ -4578,8 +4583,10 @@ canvas.addEventListener("pointerdown", e=>{
     select(hitObj.id);
     tapSel = {x:e.clientX, y:e.clientY, t:performance.now()};
     const g = groundAt(e.clientX, e.clientY);
-    if(g && !S.locked && !hitObj.locked){ dragObj = hitObj; dragOff = {x:hitObj.x-g.x, y:hitObj.y-g.y}; mode = "drag"; return; }
-    if(S.locked || hitObj.locked) lockGrab = {x:e.clientX, y:e.clientY, own:!S.locked};
+    /* a fence is easy to catch by accident: it only moves while being reshaped */
+    const still = hitObj.type === "fence" && !nodeEdit;
+    if(g && !S.locked && !hitObj.locked && !still){ dragObj = hitObj; dragOff = {x:hitObj.x-g.x, y:hitObj.y-g.y}; mode = "drag"; return; }
+    if(S.locked || hitObj.locked || still) lockGrab = {x:e.clientX, y:e.clientY, own:!S.locked && (hitObj.locked || "fence")};
   }
   mode = activeView === "vplan" ? "pan" : "orbit";
   if(mode === "pan"){
@@ -5354,14 +5361,16 @@ function plantKeyHTML(o){
 }
 /* ---------- edging ---------- */
 /* piece sizes read in inches, or centimetres */
+/* the boxed number that says "type here": used by every slider and field */
+const numBox = (attrs, unit)=>`<span class="inp"><input type="number" ${attrs}><span class="u">${unit}</span></span>`;
 const smallU = ()=>metric() ? {k:30.48, u:"cm"} : {k:12, u:"in"};
 function edgingHTML(o){
   const sp = edgingSpec(o.edging), E = EDGINGS[sp.style], groups = new Map(), U = smallU();
   for(const [k, v] of Object.entries(EDGINGS)){ if(!groups.has(v.group)) groups.set(v.group, []); groups.get(v.group).push([k, v.label]); }
   const pick = (label, key, opts)=>`<div class="field"><span class="lab">${label}</span><span style="flex:1.4"><select data-edging="${key}" aria-label="${label}">${opts}</select></span></div>`;
   const list = (rows, cur)=>rows.map(([k, l])=>`<option value="${k}" ${k === cur ? "selected" : ""}>${l}</option>`).join("");
-  const slide = (label, key, k, unit, lo, hi, val)=>`<div class="sl"><div class="slh"><label>${label}</label><span class="slv">`
-    + `<input type="number" data-edging="${key}" data-k="${k}" min="${lo}" max="${hi}" step="1" value="${val}" aria-label="${label}"><i>${unit}</i></span></div>`
+  const slide = (label, key, k, unit, lo, hi, val)=>`<div class="sl"><div class="slh"><label>${label}</label>`
+    + numBox(`data-edging="${key}" data-k="${k}" min="${lo}" max="${hi}" step="1" value="${val}" aria-label="${label}"`, unit) + `</div>`
     + `<input type="range" data-edging="${key}" data-k="${k}" min="${lo}" max="${hi}" step="1" value="${val}" aria-label="${label}"></div>`;
   let h = pick("Edging", "style", [...groups].map(([g, rows])=>`<optgroup label="${g}">${list(rows, sp.style)}</optgroup>`).join(""));
   if(E.forms) h += pick(sp.style === "boulder" ? "Spacing" : "Shape", "form", list(Object.entries(E.forms), sp.form));
@@ -5388,11 +5397,13 @@ function edgingInput(o, el){
     if(!isFinite(v)) return;
     const val = v/+el.dataset.k, both = EDGINGS[edgingSpec(o.edging).style][k]?.scales;
     o.edging = both ? scaleEdging(o.edging, val) : edgingSpec({...o.edging, [k]:val});
-    if(both) for(const j of ["depth", "height"]) props.querySelectorAll(`input[data-edging="${j}"]`).forEach(i=>{ i.value = rnd(o.edging[j]*+i.dataset.k, 1); });
-    props.querySelectorAll(`input[data-edging="${k}"]`).forEach(i=>{ if(i !== el) i.value = el.value; });
-    syncRanges(props);
   }
-  queueRebuild(o); drawPanel(); scheduleCompute();
+  /* edging throws no shade, so the sun hours stand */
+  queueRebuild(o); drawPanel(); scheduleHist();
+}
+function syncEdgingBoxes(o, typing){
+  const sp = edgingSpec(o.edging);
+  props.querySelectorAll("input[data-edging]").forEach(i=>{ if(i !== typing) i.value = rnd(sp[i.dataset.edging]*+i.dataset.k, 1); });
 }
 function plantingPanelHTML(o, nameRow){
   const b = bbox(bedOutline(o));
@@ -5409,7 +5420,7 @@ function plantingPanelHTML(o, nameRow){
     + (o.mulch === "none" ? "" : sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true))
     + edgingHTML(o)
     + readRow("Overall", b.w.toFixed(1)+" × "+b.h.toFixed(1)+" ft")
-    + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot||0}"`,"°")
+    + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
     + `<h4>Position</h4>` + field("Left–right","x",`step="1" value="${o.x}"`)
     + field("Up–down","y",`step="1" value="${o.y}"`)
     + nameRow
@@ -5452,6 +5463,24 @@ function syncRanges(root){
   });
 }
 document.addEventListener("input", e=>{ if(e.target.type === "range") syncRanges(e.target.parentNode); }, true);
+/* Typing in a number box passes through values nobody meant: an emptied box,
+   or the 1 of 15. Those wait. Leaving the box settles it: empty goes back to
+   the last good number, and too small becomes the smallest allowed. Planting
+   fields and coordinates settle themselves; the image importer has its own. */
+const settles = el=>el.type === "number" && !el.dataset.grow && el.id !== "lat" && el.id !== "lon" && !el.closest("#pii-dialog");
+const tooSmall = el=>el.min !== "" && +el.min >= 0 && +el.value < +el.min;
+document.addEventListener("focusin", e=>{ if(settles(e.target)) e.target.dataset.good = e.target.value; });
+document.addEventListener("input", e=>{
+  if(!settles(e.target)) return;
+  if(e.target.value === "" || tooSmall(e.target)) e.stopImmediatePropagation();
+  else e.target.dataset.good = e.target.value;
+}, true);
+document.addEventListener("change", e=>{
+  const el = e.target;
+  if(!settles(el)) return;
+  if(el.value === "") el.value = el.dataset.good ?? "";
+  else if(tooSmall(el)){ el.value = el.min; el.dispatchEvent(new Event("input", {bubbles:true})); }
+}, true);
 function presetSelect(o){
   const idx = PRESETS.findIndex(p=>p.n===o.name);
   const opt = p=>`<option value="${PRESETS.indexOf(p)}" ${PRESETS.indexOf(p)===idx?"selected":""}>${p.n}</option>`;
@@ -5493,10 +5522,11 @@ function outlineEditHTML(o){
   const w = worldPoly(o), open = isOpenPath(o), pt = open ? "post" : "corner", dot = open ? "post" : "dot";
   let html = `<ul class="howto">
       <li><b>Drag</b> a ${dot} to move it. Hold <b>Alt</b> while dragging to move it freely, off the grid.</li>
-      <li><b>Double-click</b> a ${dot} to delete it.</li>
+      <li><b>Double-click</b> a ${dot} to delete it, or click it and press <b>Delete</b>.</li>
       <li>The <b>+</b> between two ${dot}s adds one${open ? "; the + past the last post extends the fence" : ""}.</li>
       <li>Click a ${dot}, then use the <b>arrow keys</b> to nudge it a tenth of a foot (Shift for a foot).</li>
-      <li>Tap any length to type an exact dimension.</li></ul>`;
+      <li>Tap any length to type an exact dimension.</li>${open ? `
+      <li>Drag the fence itself to move all of it. It stays put once you finish reshaping.</li>` : ""}</ul>`;
   if(activeNode != null && w[activeNode]){
     const p = w[activeNode];
     html += `<h4>${open ? "Post" : "Corner"} ${activeNode+1} of ${w.length}</h4>`
@@ -5571,8 +5601,8 @@ function sl(label, key, min, max, step, val, unit, pct){
   const shown = pct ? Math.round(val*100) : len ? dli(+val) : val;
   const lo = pct ? min*100 : len ? dli(min) : min, hi = pct ? max*100 : len ? dli(max) : max, st = pct ? step*100 : len ? dstep(step) : step;
   const d = pct ? ` data-pct="1"` : len ? ` data-len="1"` : "";
-  return `<div class="sl"><div class="slh"><label>${label}</label><span class="slv">`
-    + `<input type="number" data-key="${key}"${d} min="${lo}" max="${hi}" step="${st}" value="${shown}" aria-label="${label}"><i>${unit||lu()}</i></span></div>`
+  return `<div class="sl"><div class="slh"><label>${label}</label>`
+    + numBox(`data-key="${key}"${d} min="${lo}" max="${hi}" step="${st}" value="${shown}" aria-label="${label}"`, unit||lu()) + `</div>`
     + `<input type="range" data-key="${key}"${d} min="${lo}" max="${hi}" step="${st}" value="${shown}" aria-label="${label}"></div>`;
 }
 const PERSON = `<circle cx="3" cy="2" r="2"/><rect x="1.2" y="4.6" width="3.6" height="8" rx="1.4"/><rect x="1.4" y="12" width="1.4" height="7"/><rect x="3.2" y="12" width="1.4" height="7"/>`;
@@ -5807,12 +5837,12 @@ function bedInsightsHTML(o){
       <div class="stripx"><span>${fmtTime(first)}</span><span>${fmtTime((first+last)/2)}</span><span>${fmtTime(last+60)}</span></div>
       <div class="keyrow"><span><i style="background:#D4A85A"></i>Direct sun</span><span><i style="background:#8C8A6A"></i>Partly shaded</span><span><i style="background:#8FB8CA"></i>Shaded</span></div></div>`;
   }
-  const season = bedSeason(o);
+  const season = bedSeason(o), idle = ["Apr","May","Jun","Jul","Aug","Sep","Oct"];
   html += `<div class="isec"><div class="fh"><h4>Across the season</h4><span>${season ? "Average hours of direct sun" : "Measuring…"}</span></div>`;
   if(season){
     const mx = Math.max(1, ...season.map(m=>m.v));
     html += `<div class="bars">${season.map(m=>`<div><b>${m.v.toFixed(1)}</b><i class="${m.cur?"on":""}" style="height:${Math.max(3, Math.round(m.v/mx*70))}px"></i><span>${m.label}</span></div>`).join("")}</div>`;
-  }
+  } else html += `<div class="bars" style="visibility:hidden" aria-hidden="true">${idle.map(m=>`<div><b>0.0</b><i style="height:70px"></i><span>${m}</span></div>`).join("")}</div>`;
   html += `</div><div class="isec"><h4>Good fits</h4><div class="chips">${fit[1].map(x=>`<span>${x}</span>`).join("")}</div></div>`;
   return html;
 }
@@ -5828,9 +5858,9 @@ function bedSeason(o){
   seasonTimer = setTimeout(()=>{
     const val = computeBedSeason(o);
     seasonCache.set(o.id, {key, val});
-    if(selected() === o){ const box = props.querySelector(".bedins"); if(box) box.innerHTML = bedInsightsHTML(o); }
+    if(selected() === o){ const box = props.querySelector(".bedins"); if(box) holdPanelStill(()=>{ box.innerHTML = bedInsightsHTML(o); }); }
   }, 60);
-  return null;
+  return hit ? hit.val : null;         // the last measure stands until the new one is in
 }
 function computeBedSeason(o){
   const saveDate = S.date, south = S.lat < 0;
@@ -5871,8 +5901,8 @@ function trainHTML(o){
   const tile = (k, label, d)=>`<button type="button" class="tile" data-train="${k}" aria-pressed="${(t.mode || "") === k}">`
     + `<svg viewBox="0 0 40 34" aria-hidden="true"><path d="${d}" style="fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round"/></svg><span>${label}</span></button>`;
   const slide = (label, k, max = 1)=>{
-    const v = t[k], pct = max === 1;
-    return `<div class="sl"><div class="slh"><label>${label}</label><span class="slv trainv">${trainValue(k, v)}</span></div><input type="range" data-trainkey="${k}" min="0" max="${pct ? 100 : max}" step="${pct ? 5 : 15}" value="${pct ? Math.round(v*100) : v}" aria-label="${label}"></div>`;
+    const pct = max === 1, at = step=>`data-trainkey="${k}" min="0" max="${pct ? 100 : max}" step="${step}" value="${pct ? Math.round(t[k]*100) : t[k]}" aria-label="${label}"`;
+    return `<div class="sl"><div class="slh"><label>${label}</label>${numBox(at(1), pct ? "%" : "°")}</div><input type="range" ${at(pct ? 5 : 15)}></div>`;
   };
   return `<div class="fh"><h4>Training</h4><span>Weeping variety</span></div>`
     + `<div class="swrow"><span>Shape it myself</span><input type="checkbox" class="sw" data-trainon ${t ? "checked" : ""} aria-label="Shape it myself"></div>`
@@ -5881,12 +5911,23 @@ function trainHTML(o){
       + (t.mode ? slide("Bend of the leader", "bend") : "") + slide("Spread of the limbs", "spread") + slide("How far it weeps", "weep")
       + (t.mode ? slide("Direction", "turn", 345) : "") + `</div>`
       + `<p class="hint">${t.mode === "sprawl" ? "Never staked, so it spills over the ground. Crown width is how far it runs."
-        : t.mode ? "Height is the height it is staked to." : "The middle of each slider is how the variety grows on its own."}</p>`);
+        : t.mode ? "Height is the height it is staked to." : "At 50% each slider is how the variety grows on its own."}</p>`);
 }
-const trainValue = (k, v)=> k === "turn" ? v + "°" : v === .5 ? "natural" : Math.round(v*100) + "%";
 
-let lastPanelId = null;
-function drawPanel(){
+/* Refreshing the panel must not slide it under the pointer: whatever is being
+   used, or else the first thing in view, stays where it is on screen. */
+let heldControl = null;
+props.addEventListener("pointerdown", e=>{ heldControl = e.target; }, true);
+function holdPanelStill(refresh){
+  const body = $("inspbody"), view = body.getBoundingClientRect();
+  const shown = n=>{ if(!n || n === props || !props.contains(n)) return false; const r = n.getBoundingClientRect(); return r.height > 0 && r.bottom > view.top && r.top < view.bottom; };
+  const n = [document.activeElement, heldControl, ...props.children].find(shown), top = n?.getBoundingClientRect().top;
+  refresh();
+  if(n && props.contains(n)){ const d = n.getBoundingClientRect().top - top; if(Math.abs(d) >= 1) body.scrollTop += d; }
+}
+let lastPanelId = null, lastDesignHTML = "";
+const drawPanel = ()=>holdPanelStill(renderPanel);
+function renderPanel(){
   const o = selected();
   const title = document.getElementById("seltitle");
   document.getElementById("inspector").classList.toggle("empty", !o);
@@ -5908,11 +5949,12 @@ function drawPanel(){
   const key = [o.id, nodeEdit, activeNode, o.poly?o.poly.length:0, o.type === "tree" ? o.name + (o.planted ? "|p" : "") : "",
     isPlanting(o) ? [o.plants.length, !!design].join(",") : ""].join("|");
   /* the designer's panel is all live state: redraw it unless the search box is in use */
-  if(design && panelFor === key && !props.querySelector("[data-plantsearch]:focus,[data-cust]:focus")) panelFor = null;
+  const refresh = design && panelFor === key && !props.querySelector("[data-plantsearch]:focus,[data-cust]:focus");
+  if(refresh) panelFor = null;
   if(panelFor === key){
     if(o.type === "boundary" && !props.contains(document.activeElement)){
       panelFor = "init";
-      drawPanel();
+      renderPanel();
       return;
     }
     if(design) return;
@@ -5924,9 +5966,10 @@ function drawPanel(){
       else{
         const v = i.dataset.key === "crownBase" ? crownBaseFt(o) : i.dataset.key === "fill" ? fillAmount(o) : o[i.dataset.key];
         if(i.dataset.key === "crownBase") i.max = dli(Math.max(1, o.height-1));
-        i.value = i.dataset.pct ? Math.round(v*100) : i.dataset.len ? dli(v) : v;
+        i.value = i.dataset.key === "rot" ? rnd(v||0, 2) : i.dataset.pct ? Math.round(v*100) : i.dataset.len ? dli(v) : v;
       }
     });
+    syncEdgingBoxes(o, document.activeElement);
     props.querySelectorAll("[data-shape]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.shape === o.shape));
     const el = props.querySelector(".elev");
     if(el && !elevDrag) el.querySelector("svg").outerHTML = elevationSVG(o);
@@ -5977,7 +6020,7 @@ function drawPanel(){
       + `<h4 style="margin-top:16px">Size &amp; position</h4>`
       + sl("Width","w",1,120,1,o.w)
       + sl("Depth","h",1,120,1,o.h)
-      + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot}"`,"°")
+      + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
       + sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true)
       + field("Left–right","x",`step="1" value="${o.x}"`)
       + field("Up–down","y",`step="1" value="${o.y}"`)
@@ -6003,8 +6046,8 @@ function drawPanel(){
       + gridReferenceHTML()
       + boundaryMeasurementsHTML()
       + `<h4>Stretch the whole lot</h4>`
-      + numRow("Width across", 'data-fitlot="w"', b.w.toFixed(0))
-      + numRow("Depth", 'data-fitlot="h"', b.h.toFixed(0))
+      + numRow("Width across", `data-fitlot="w" min="${dl(10, 1)}"`, b.w.toFixed(0))
+      + numRow("Depth", `data-fitlot="h" min="${dl(10, 1)}"`, b.h.toFixed(0))
       + `<p class="hint">Fence sides, style and height are under Lot in the sidebar.</p>`;
   } else {
     const b = bbox(o.poly);
@@ -6014,13 +6057,13 @@ function drawPanel(){
       + (isPaved(o) ? `<p class="hint">Ground-level ${o.type === "driveway" ? "asphalt driveway" : "concrete sidewalk"}.
           Drag corners and use + to make bends, tapers or irregular shapes. It receives shade but does not act like a building.</p>` : "")
       + `<h4>Overall size</h4>`
-      + numRow("Width", 'data-fit="w"', b.w.toFixed(0))
-      + numRow("Depth", 'data-fit="h"', b.h.toFixed(0))
+      + numRow("Width", `data-fit="w" min="${dl(1, 1)}"`, b.w.toFixed(0))
+      + numRow("Depth", `data-fit="h" min="${dl(1, 1)}"`, b.h.toFixed(0))
       + (o.type === "structure" ? sl("Height to peak","height",4,80,1,o.height) + houseSettingsHTML(o) : "")
       + (o.type === "deck" ? sl("Deck height","height",0,20,.5,(o.height ?? .5).toFixed(1))
           + `<div class="field"><span class="lab">Surface</span><span style="flex:1.4"><select data-key="surface">${
             Object.entries(SURFACES).map(([k,v])=>`<option value="${k}" ${k===deckSurface(o)?"selected":""}>${v}</option>`).join("")}</select></span></div>` : "")
-      + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot}"`,"°")
+      + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
       + `<h4>Position</h4>` + field("Left–right","x",`step="1" value="${o.x}"`)
       + field("Up–down","y",`step="1" value="${o.y}"`)
       + nameRow
@@ -6029,9 +6072,15 @@ function drawPanel(){
   if(!design) html += footHTML(o);
   /* Redrawing the designer must not move the plant list under the pointer:
      keep the list's own scroll, and keep it where it sat on screen. */
+  if(refresh && html === lastDesignHTML) return;      // nothing new to show
+  lastDesignHTML = design ? html : "";
   const pal0 = design ? props.querySelector(".palette") : null, body = $("inspbody");
   const keep = pal0 ? {scroll:pal0.scrollTop, top:pal0.getBoundingClientRect().top, body:body.scrollTop} : null;
+  /* a menu stepped through with the arrow keys keeps the keyboard */
+  const menu = document.activeElement?.tagName === "SELECT" && props.contains(document.activeElement) ? document.activeElement : null;
+  const at = menu && Object.entries(menu.dataset)[0];
   props.innerHTML = html;
+  if(at && samePanel) [...props.querySelectorAll("select")].find(m=>m.dataset[at[0]] === at[1])?.focus({preventScroll:true});
   /* redrawing the same panel leaves it where it was scrolled to */
   if(samePanel) body.scrollTop = keepScroll;
   if(keep){
@@ -6126,11 +6175,12 @@ props.addEventListener("input", e=>{
   }
   const tk = e.target.dataset.trainkey;
   if(tk){
-    const t = trainSpec(o), v = parseFloat(e.target.value);
+    const t = trainSpec(o), v = Math.min(parseFloat(e.target.value), +e.target.max);
     if(!t || !Number.isFinite(v)) return;
     t[tk] = tk === "turn" ? v : v/100;
     o.train = t;
-    e.target.closest(".sl").querySelector(".trainv").textContent = trainValue(tk, t[tk]);
+    props.querySelectorAll(`input[data-trainkey="${tk}"]`).forEach(i=>{ if(i !== e.target) i.value = v; });
+    syncRanges(props);
     queueRebuild(o); scheduleCompute();
     return;
   }
@@ -6200,8 +6250,9 @@ props.addEventListener("input", e=>{
   if(!k) return;
   if(e.target.type === "checkbox") o[k] = e.target.checked;
   else if(e.target.type === "number" || e.target.type === "range"){
-    const v = parseFloat(e.target.value)||0;
-    o[k] = e.target.dataset.pct ? v/100 : e.target.dataset.len ? rnd(fromDl(v), 2) : v;
+    const v = parseFloat(e.target.value);
+    if(!Number.isFinite(v)) return;
+    o[k] = e.target.dataset.pct ? Math.min(v, +e.target.max)/100 : e.target.dataset.len ? rnd(fromDl(v), 2) : v;
   }
   else o[k] = e.target.value;
   if(k === "roof" || k === "ridge" || k === "mulchRing" || k === "mulch") panelFor = null;
@@ -6282,17 +6333,10 @@ props.addEventListener("click", e=>{
     if((S.locked || o.locked) && !nodeEdit){ lockedHint(!S.locked); return; }
     nodeEdit = !nodeEdit;
     if(!nodeEdit) activeNode = null;
-    else { exitDesign(true); setView("vplan"); toast("Drag a dot to move it. Double-click a dot to delete it. + adds one."); }
+    else { exitDesign(true); setView("vplan"); toast("Drag a dot to move it. Double-click a dot, or press Delete, to remove it. + adds one."); }
     panelFor = null; drawPanel(); markDirty();
   }
-  if(act === "delnode" && o.poly && o.poly.length > (isOpenPath(o) ? 2 : 3) && activeNode != null){
-    if(o.type === "boundary") removeBoundaryCorner(activeNode);
-    else o.poly.splice(activeNode, 1);
-    activeNode = null; panelFor = null;
-    if(o.type === "boundary") afterBoundaryChange(true);
-    else { queueRebuild(o); scheduleCompute(); }
-    drawPanel(); updateSelection(); drawList();
-  }
+  if(act === "delnode" && activeNode != null) removeNode(activeNode);
   if(act === "del") removeSelected();
   if(act === "done"){ nodeEdit = false; activeNode = null; exitDesign(true); select(null); openSheet(false); markDirty(); }
   if(act === "species") openLibrary("replace");
@@ -6325,6 +6369,8 @@ props.addEventListener("toggle", e=>{
   if(e.target.classList?.contains("growedit")) growOpen = e.target.open;
 }, true);
 props.addEventListener("change", e=>{
+  if(e.target.matches("input[data-edging]")){ const o = selected(); if(o) syncEdgingBoxes(o); syncRanges(props); return; }
+  if(e.target.matches("input[type=number][data-pct],input[type=number][data-trainkey]") && +e.target.value > +e.target.max) e.target.value = e.target.max;
   const gk = e.target.dataset.grow;
   if(gk){
     /* tidy the finished value in place, so focus can move on to the next box */
@@ -6595,8 +6641,8 @@ function updateSlopeEditor(){
   slopeEdit.firstElementChild.innerHTML = svg;
 }
 /* ---------- the panel ---------- */
-const slopeSlider = (label, key, lo, hi, step, value, unit, ends)=>`<div class="sl"><div class="slh"><label>${label}</label><span class="slv">`
-  + `<input type="number" data-slope="${key}" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${label}"><i>${unit}</i></span></div>`
+const slopeSlider = (label, key, lo, hi, step, value, unit, ends)=>`<div class="sl"><div class="slh"><label>${label}</label>`
+  + numBox(`data-slope="${key}" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${label}"`, unit) + `</div>`
   + `<input type="range" data-slope="${key}" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${label}">`
   + (ends ? `<div class="slends"><span>${ends[0]}</span><span>${ends[1]}</span></div>` : "") + `</div>`;
 /* what each setting shows, and how a typed value goes back into the plan */
@@ -6632,6 +6678,7 @@ function slopeProfile(){
     + `<figcaption>Side view${times > 1.2 ? `, heights drawn ${Math.round(times)}× taller` : ""}. The dashed line is level.</figcaption></figure>`;
 }
 function drawSlopePanel(){
+  const scroll = lastPanelId === SLOPE ? $("inspbody").scrollTop : 0;
   panelFor = SLOPE; lastPanelId = SLOPE;
   const {lines, pins} = S.slope, it = slopeItem(), kind = it && slopeUI.pick.kind, u = lu(), fine = metric() ? .05 : .1;
   if(!it) slopeUI.pick = null;
@@ -6657,6 +6704,7 @@ function drawSlopePanel(){
   if(TERR) html += `<p class="hint" data-slopelines>${contourText()}</p>`;
   html += `<div class="btnrow">${it ? `<button class="btn danger" data-slopeact="remove">Remove this ${kind === "line" ? "line" : "pin"}</button>` : ""}<button class="btn solid" data-slopeact="done">Done</button></div>`;
   props.innerHTML = html;
+  $("inspbody").scrollTop = scroll;
   syncRanges(props);
 }
 const lineText = l=>Math.abs(l.rise) < .05 ? "Level" : `${l.rise < 0 ? "Falls" : "Rises"} ${hUnit(Math.abs(l.rise))} over ${uL(lineLength(l))}`;
@@ -7630,18 +7678,26 @@ function bindNum(id, apply){
   const el = $(id);
   if(el) el.addEventListener("input", e=>{
     const v = parseFloat(e.target.value);
-    if(!isNaN(v)) apply(v);
+    if(!isNaN(v)){ typingIn = el.type === "number" ? el : null; apply(v); typingIn = null; }
   });
 }
+/* a number box and its slider show the same value; the box being typed in is left alone until it is done */
+let typingIn = null;
+function setPair(box, slider, v){
+  for(const el of [$(box), $(slider)]) if(el !== typingIn) el.value = v;
+  syncRanges($(slider).parentNode);
+}
+const settlePair = (box, slider, get)=>$(box).addEventListener("change", ()=>setPair(box, slider, get()));
 function setNorth(v){
   S.north = ((Math.round(v)%360)+360)%360;
-  $("north").value = S.north; $("northnum").value = S.north;
+  setPair("northnum", "north", S.north);
   compassKey = null;
   drawNorthDial();
   scheduleCompute(); panelFor = null; drawPanel(); drawList(); markDirty();
 }
 bindNum("north", setNorth);
 bindNum("northnum", setNorth);
+settlePair("northnum", "north", ()=>S.north);
 bindNum("tz",  v=>{ S.tz = clamp(v, -12, 14); locationChanged(); });
 bindNum("grid", v=>{ S.grid = Math.max(1, rnd(fromDl(v), 2)); buildGrid(); markDirty(); scheduleHist(); });
 bindNum("yardw", v=>{ const b = yardBounds(); scalePolyTo(S.boundary, clamp(fromDl(v),10,900), b.h);
@@ -7651,14 +7707,15 @@ bindNum("yardh", v=>{ const b = yardBounds(); scalePolyTo(S.boundary, b.w, clamp
 bindNum("fenceh", v=>{ S.fence.height = clamp(rnd(fromDl(v), 2),0,12); buildFence(); scheduleCompute(); markDirty(); });
 function setFenceD(v){
   S.fence.density = clamp(v,0,1);
-  $("fenced").value = S.fence.density; $("fenced2").value = S.fence.density;
+  setPair("fenced", "fenced2", S.fence.density);
   scheduleCompute();
 }
 bindNum("fenced", setFenceD);
 bindNum("fenced2", setFenceD);
+settlePair("fenced", "fenced2", ()=>S.fence.density);
 function setMins(v){
   S.fullSun = clamp(v,1,14);
-  $("mins").value = S.fullSun; $("mins2").value = S.fullSun;
+  setPair("mins", "mins2", S.fullSun);
   for(const st of bedStats.values()){
     let good = 0;
     st.grid.forEach((x, i)=>{ if(st.mask[i] && x >= S.fullSun) good++; });
@@ -7668,6 +7725,7 @@ function setMins(v){
 }
 bindNum("mins", setMins);
 bindNum("mins2", setMins);
+settlePair("mins", "mins2", ()=>S.fullSun);
 $("fencestyle").innerHTML = Object.entries(FENCE_STYLES)
   .map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("");
 $("fencestyle").addEventListener("change", e=>{
@@ -7761,17 +7819,19 @@ $("rectBoundary").addEventListener("click", ()=>{
   afterBoundaryChange(true); drawPanel(); drawList();
   toast("Outline squared off");
 });
+/* boxes with text of their own to undo; sliders, switches and menus have none */
+const writing = el=>el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(range|checkbox)$/.test(el.type));
 document.addEventListener("keydown", e=>{
   if(e.defaultPrevented || window.PropertyImageImport?.isOpen()) return;
   const mod = e.ctrlKey || e.metaKey;
   if(mod && (e.key === "z" || e.key === "Z")){
-    if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(writing(e.target)) return;
     e.preventDefault();
     e.shiftKey ? redo() : undo();
     return;
   }
   if(mod && (e.key === "y" || e.key === "Y")){
-    if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(writing(e.target)) return;
     e.preventDefault(); redo(); return;
   }
   if(mod && (e.key === "s" || e.key === "S")){ e.preventDefault(); savePlan(); return; }
@@ -7824,6 +7884,12 @@ document.addEventListener("keydown", e=>{
   if(design){
     /* while designing, Delete only ever removes a plant, never the bed */
     if(e.key === "Delete" || e.key === "Backspace"){ if(design.sel != null) removePlant(design.sel); e.preventDefault(); return; }
+  }
+  else if((e.key === "Delete" || e.key === "Backspace") && nodeEdit){
+    /* while reshaping, Delete only ever removes a corner, never the whole item */
+    e.preventDefault();
+    if(activeNode != null) removeNode(activeNode);
+    else if(!e.repeat) toast(`Click a ${isOpenPath(selected()) ? "post" : "corner"} to delete it. To delete the whole thing, finish reshaping first.`);
   }
   else if((e.key === "Delete" || e.key === "Backspace") && S.sel != null && S.sel !== BOUNDARY){
     e.preventDefault();
@@ -8477,9 +8543,9 @@ function initPrefsUI(){
   const setPath = on=>{ prefs.sunPath = !!on; applyStage(); syncPrefs(); changed(); };
   $("rsunpath")?.addEventListener("change", e=>setPath(e.target.checked));
   $("lyPath")?.addEventListener("click", ()=>setPath(prefs.sunPath === false));
-  const exp = v=>{ prefs.exposure = clamp(v, .3, 2.5); $("rexp").value = prefs.exposure; $("rexp2").value = prefs.exposure;
+  const exp = v=>{ prefs.exposure = clamp(v, .3, 2.5); setPair("rexp", "rexp2", prefs.exposure);
     changed(); clearTimeout(exp.t); exp.t = setTimeout(()=>{ updateSun(); refreshHeat(); rebuildPlantings(); markDirty(); }, 200); };
-  bindNum("rexp", exp); bindNum("rexp2", exp);
+  bindNum("rexp", exp); bindNum("rexp2", exp); settlePair("rexp", "rexp2", ()=>prefs.exposure);
 }
 
 /* ============================================================ init --------- */
@@ -8524,7 +8590,7 @@ function init(){
   resize();
   applyCamera();
 }
-onComputeDone = ()=>{ refreshHeat(); drawPanel(); drawList(); markDirty(); };
+onComputeDone = ()=>{ refreshHeat(); if(S.sel === SLOPE) syncSlopePanel(); else drawPanel(); drawList(); markDirty(); };
 
 async function boot(){
   try{
