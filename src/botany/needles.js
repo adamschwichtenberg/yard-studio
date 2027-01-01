@@ -16,7 +16,7 @@ import { maskTexture } from './mapleLeaf.js';
  * Kinds, and what they're for:
  *   brush    needles all round the twig: spruce, fir, hemlock, dense bald cypress
  *   curl     blunt needles curled over the twig, silver backs outward: Ice Breaker
- *   tuft     long needles in bundles crowding to a bud: pines
+ *   tuft     long needles in bundles crowding to a bud: pines (bands: where along each needle a dragon's-eye's accent band sits)
  *   spur     rosettes on short spurs: cedar, larch
  *   feather  flat, soft, two-ranked leaves: dawn redwood, bald cypress, hemlock (pairs: 0 for a single strand)
  *   cord     scale leaves on forking cords: false cypresses, arborvitae, junipers
@@ -40,7 +40,7 @@ const mix = (a, b, t) => a + (b - a) * t;
  * A needle is { p: three points of a curve, w: width, tone, accent }; twigs
  * are { p, w, twig: true }. y runs along the shoot, z toward the viewer.
  */
-function needle(out, at, roll, ang, len, w, { bend = 0, tone = 1, accent = 0, blunt = 0 } = {}) {
+function needle(out, at, roll, ang, len, w, { bend = 0, tone = 1, accent = 0, blunt = 0, band = 0 } = {}) {
   const c = Math.cos(roll);
   const s = Math.sin(roll);
   const dir = (a) => [Math.sin(a) * s, Math.cos(a), Math.sin(a) * c];
@@ -48,7 +48,7 @@ function needle(out, at, roll, ang, len, w, { bend = 0, tone = 1, accent = 0, bl
   const a1 = dir(ang - bend);
   const mid = at.map((v, i) => v + a0[i] * len * 0.5);
   const tip = mid.map((v, i) => v + a1[i] * len * 0.5);
-  out.push({ p: [at, mid, tip], w, tone, accent, blunt });
+  out.push({ p: [at, mid, tip], w, tone, accent, blunt, band });
 }
 
 const LAYOUT = {
@@ -89,7 +89,7 @@ const LAYOUT = {
       const ang = mix(s.angle * 1.25, s.angle * 0.45, t) * (0.8 + 0.4 * r());
       const len = s.needle * (0.78 + 0.3 * r()) * (1 - 0.12 * t);
       // Two or more needles share a sheath and part a little.
-      for (let k = 0; k < (s.bundle ?? 2); k++) needle(out, [0, y, 0], roll + (k - 0.5) * 0.22, ang + (r() - 0.5) * 0.14, len, s.width, { bend: (s.bend ?? 0.25) * (0.6 + 0.8 * r()), tone: 0.7 + 0.3 * r() });
+      for (let k = 0; k < (s.bundle ?? 2); k++) needle(out, [0, y, 0], roll + (k - 0.5) * 0.22, ang + (r() - 0.5) * 0.14, len, s.width, { bend: (s.bend ?? 0.25) * (0.6 + 0.8 * r()), tone: 0.7 + 0.3 * r(), band: s.bands ?? 0 });
     }
     if (s.candle) {
       for (let k = 0; k < 4; k++) out.push({ p: [[0, s.length * 0.96, 0], [Math.sin(k * 1.9) * (k ? 0.12 : 0), s.length + s.candle * 0.5, Math.cos(k * 1.9) * (k ? 0.12 : 0)], [Math.sin(k * 1.9) * (k ? 0.2 : 0), s.length + s.candle * (k ? 0.6 : 1), Math.cos(k * 1.9) * (k ? 0.2 : 0)]], w: 0.17, tone: 1, accent: 1, blunt: 1, front: 3 });
@@ -243,6 +243,8 @@ function paint(g, list, view, k, ox, oy, span, minW) {
       const grad = g.createLinearGradient(P[0][0], P[0][1], P[n][0], P[n][1]);
       grad.addColorStop(0, `rgb(${T(m * 0.55)}, ${v}, ${B})`);
       grad.addColorStop(0.75, `rgb(${T(m * 1.1)}, ${v}, ${B})`);
+      // A dragon's-eye needle: green, with a pale band across it.
+      if (q.band) for (const [d, a] of [[-0.2, v], [-0.13, 255], [0.13, 255], [0.2, v]]) grad.addColorStop(q.band + d, `rgb(${T(m * (0.6 + 0.6 * (q.band + d)))}, ${a}, ${B})`);
       return grad;
     };
     if (q.rim) {

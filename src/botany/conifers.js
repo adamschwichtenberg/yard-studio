@@ -1,5 +1,6 @@
 import { SPECIES_CONIFERS, STAND_IN } from './coniferSpecies.js';
 import { catalogConifers, SESTER_ALSO } from './coniferCatalog.js';
+import { ISELI_CONIFERS, ISELI_ALSO } from './iseliConifers.js';
 
 /*
  * Named conifers, one entry per variety.
@@ -244,6 +245,9 @@ const CATALOG = catalogConifers(CONIFERS);
 Object.assign(CONIFERS, CATALOG);
 /** Conifers Sester Farms grows. */
 export const SESTER = new Set([...Object.keys(CATALOG), ...SESTER_ALSO]);
+Object.assign(CONIFERS, ISELI_CONIFERS);
+/** Conifers Iseli Nursery grows. */
+export const ISELI = new Set([...Object.keys(ISELI_CONIFERS), ...ISELI_ALSO]);
 
 const BY_NAME = Object.fromEntries(Object.entries(CONIFERS).map(([k, c]) => [c.name.toLowerCase(), k]));
 

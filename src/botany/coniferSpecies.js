@@ -137,11 +137,12 @@ export const SPECIES_CONIFERS = {
     shoot: bough(9, { ...SPRUCE, length: 4.5, needle: 0.9, width: 0.1, angle: 1.05 }), foliage: { ...SPRUCE_DRESS, hang: 0, up: 0.3, reach: 0.9, wood: true },
     color: green(0x86a68c, { tip: 0xb0ccb8, under: 0x8aa8a8 }),
   },
+  // A dense globe of thin needles on fans of stiff twigs (Iseli, ACS).
   motala: {
-    name: 'Motala Norway Spruce', species: 'norway', growth: 'species',
-    frame: { ...COLUMN_TIERS, whorl: 0.4, top: 1.4, core: 0.3 },
-    shoot: { kind: 'brush', length: 4.5, needle: 0.55, width: 0.07, angle: 1, count: 100, bud: true }, foliage: { ...SPRUCE_DRESS, hang: 0, up: 0.5, reach: 0.7, flat: 0.3, wood: true },
-    color: green(0x466c36, { tip: 0x86a84a }),
+    name: 'Motala Norway Spruce', species: 'norway',
+    frame: { kind: 'mound', tip: 0.28, lump: 0.18, shell: 1.9, rise: 0.35, arch: 0.05, trunk: 0.15, core: 0.58 },
+    shoot: { kind: 'brush', length: 3.4, needle: 0.5, width: 0.075, angle: 1, count: 70, bud: true }, foliage: { gap: 0.6, splay: 0.65, tuft: 3, up: 0.2 },
+    color: green(0x4c7838, { tip: 0x90b04c, under: 0x6a8e50 }),
   },
 
   // ---- Firs

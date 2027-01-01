@@ -37,7 +37,7 @@ function lumps(r) {
   return (a, u) => w.reduce((s, [k, p, m, q]) => s + Math.sin(a * k + p) * Math.sin(u * m + q), 0) / 2.6;
 }
 
-/** Everything a frame needs, and the dresser that clothes its limbs. */
+/** Everything a frame needs, and the dresser that clothes its limbs. Any frame may set coneAt: how far past a limb's tip its cone sits, in shoot lengths. */
 function workshop(p) {
   const { H, R, cb, fn, frame, foliage, art, variant, dens } = p;
   const r = rng(hash(`${p.key}|${H.toFixed(1)}|${R.toFixed(1)}|${variant}`));
@@ -56,6 +56,7 @@ function workshop(p) {
     return { outer, high };
   };
   const outward = (q, a) => V(q.x, 0, q.z).setLength(Math.abs(a.y) + 1e-3).addScaledVector(UP, 1.05 - Math.abs(a.y));
+  const fine = (y) => (frame.taper ? clamp(env(y) / (L * 1.1), 0.5, 1) : 1);
   const put = (pos, axis, k = 1, lie = null) => {
     const a = axis.clone().addScaledVector(randUnit(r), foliage.loose ?? 0.15).normalize();
     // Flat sprays face the light: up when level, out from the plant when hanging. Round shoots roll freely.
@@ -63,7 +64,7 @@ function workshop(p) {
     f.addScaledVector(a, -f.dot(a));
     if (f.lengthSq() < 1e-3) f.copy(perp(a));
     f.normalize();
-    const s = size * k * (0.82 + 0.34 * r());
+    const s = size * k * (0.82 + 0.34 * r()) * fine(pos.y);
     const y0 = ground(pos.x, pos.z) + 0.02;
     const q = pos.clone();
     q.y = Math.max(q.y, y0);
@@ -134,7 +135,7 @@ function workshop(p) {
       const side = perp(along).applyAxisAngle(along, phase + (j / o.tuft) * 6.28);
       put(tip.clone().addScaledVector(along, -L * (0.15 + 0.3 * r())), turn(along.clone().multiplyScalar(0.75).addScaledVector(side, o.splay * 1.1)), 0.92);
     }
-    if (p.cones && r() < p.cones) cones.push({ pos: tip.clone().addScaledVector(along, L * 0.35), dir: turn(along.clone()).lerp(UP, 0.35).normalize(), rand: r(), outer: 1 });
+    if (p.cones && r() < p.cones) cones.push({ pos: tip.clone().addScaledVector(along, L * (frame.coneAt ?? 0.35) * fine(tip.y)), dir: turn(along.clone()).lerp(UP, 0.35).normalize(), rand: r(), outer: 1 });
   };
   return { r, ground, crownH, env, L, size, shoots, chains, cones, clothe, put, shade };
 }
@@ -171,7 +172,7 @@ function connect(nodes, far, target, step, bow, r) {
  * mound – tip: spacing of branch tips, ft;  lump: how uneven the surface is;
  *   shell: foliage depth, in shoot lengths;  rise: 0 tips point straight out → 1 up;
  *   coreTop: how far up the plant its dark heart reaches, as a share of its height;
- *   inset: most of the radius the shoots may take up;  droop: tips nod;  wander: crooked limbs;  arch: limbs bow upward;  trunk: bare stem share
+ *   spiral: clipped into a screw of this many turns;  inset: most of the radius the shoots may take up;  droop: tips nod;  wander: crooked limbs;  arch: limbs bow upward;  trunk: bare stem share
  */
 function mound(w, p) {
   const f = { tip: 0.35, lump: 0.1, shell: 2, rise: 0.3, droop: 0, wander: 0.2, arch: 0.1, trunk: 0.1, ...p.frame };
@@ -188,7 +189,8 @@ function mound(w, p) {
   const bump = lumps(r);
   const inset = Math.min(L * 1.15, R * (f.inset ?? 0.45));
   const shellAt = (u, a, k) => {
-    const b = 1 - f.lump * (0.5 + 0.5 * bump(a, u));
+    let b = 1 - f.lump * (0.5 + 0.5 * bump(a, u));
+    if (f.spiral) b *= 1 - 0.8 * smoothstep(Math.cos(u * f.spiral * Math.PI * 2 - a), -0.2, 0.5);
     const y = cb + u * crownH;
     const out = Math.max(0, env(y) - inset) * b * k;
     const top = cb + Math.max(0.1, crownH - inset * 0.8) * u * (0.6 + 0.4 * b) * lerp(0.75, 1, k);
@@ -265,7 +267,7 @@ function radii(nodes, trunkR, tip, e = 2.3) {
  *   steeply limbs rise at the bottom and top (rise over run);  sag: belly of a
  *   limb;  lift: upturned tip;  uneven: spread of limb lengths;  between: odd
  *   limbs between whorls;  sway: how far the leader wanders;
- *   limb: thickness of the limbs;  point: how wide the last of the crown is for its height;  stepped: pulls
+ *   taper: true draws shoots smaller where the crown narrows, for a fine point;  limb: thickness of the limbs;  point: how wide the last of the crown is for its height;  stepped: pulls
  *   whorls into this many separate tiers
  */
 function tier(w, p) {

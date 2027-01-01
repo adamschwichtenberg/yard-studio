@@ -58,3 +58,13 @@ The list is every named conifer in [Sester Farms](https://www.sesterfarms.com/)'
 - On Sester's lists without a size, and sized from elsewhere: Montrose Charm, Montrose Spire, Riverside and the Engelmann spruce zones from [Utah State](https://extension.usu.edu/botanicalcenter/); Green Giant growth from Iseli's "up to 3 ft in a year"; Leyland Cypress and Western Red Cedar from [NC State](https://plants.ces.ncsu.edu/); Skybound from [Monrovia](https://www.monrovia.com/); Brandon from NetPS and NVK; Paul's Select from NVK; Excelsa from the City of Seattle's tree list; Taylor from the American Conifer Society.
 - Mature size estimated from ten-year sizes or close relatives: Golden Atlas, Golden Deodar and Karl Fuchs cedars, Wells Special, Fairview, Engelmann Spruce, Sester Slender, Frank's Columnar, Densiformis and Dark Green American Arborvitae.
 - A spreading plant's inches a year are counted from each side, so a Blue Rug juniper widens by twice its listed rate.
+
+## Iseli Nursery's conifers
+
+The list is every plant on [Iseli](https://iselinursery.com/colorful-conifers/)'s pine, spruce, juniper, fir, false cypress and cedar pages on January 1, 2027: 298, of which 47 were already here. Iseli's photos were the reference for habit and color. They are not in this repository, and the notes are in our own words.
+
+- Garden size, inches a year and coldest zone are Iseli's. A range such as 6 to 12 inches is entered as its middle, and "15+" as 15. Warmest zones are typical for the species.
+- Pearly Swirls is 6 x 4 ft, as on Iseli's printed sign; the page text says inches. Blue Tears is 25 x 15 ft, also from its sign.
+- Iseli gives no fixed size for plants whose shape depends on training, so these are estimates: Weeping Spanish Fir (12 x 8 ft), Cobra (8 x 8), Frohburg (12 x 6), Mont Tremblant (15 x 8), Weeping Blue Spruce (12 x 8), Angel Falls (12 x 8) and the Spiral Dwarf Alberta Spruce (5 x 2). Pimoko has no size on its page and is entered at 3 x 3.
+- Iseli gives no growth rate for Blue Tears, Bonna, Cheyenne and Ground Hugger. Theirs are estimates from similar plants.
+- Motala was a narrow spire here. Iseli and the American Conifer Society both describe a dwarf globe, so it was rebuilt as one, 4 x 4 ft. Fat Albert, Tannenbaum, Columnar Mugo, Compact Gem and Ice Breaker moved to Iseli's sizes.
