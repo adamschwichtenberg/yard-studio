@@ -60,9 +60,15 @@ export function bedFill(outline, fill, edging, clear){
   return {at:(x, y)=>x < x0 || x > x1 || y < y0 || y > y1 || !inside(outline, x, y) ? 0 : at(x, y), surface:at, max:level + rise, box:{x0, x1, y0, y1}};
 }
 
+/* stands in for a fill where there is none: a sheet lying right on the land */
+export function flatSheet(outline){
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for(const p of outline){ x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  return {surface:()=>0, box:{x0, x1, y0, y1}};
+}
 /* the outline cut into squares small enough to bend, each at its own height */
-export function fillGeometry(outline, F, ground, y){
-  const {x0, x1, y0, y1} = F.box, span = Math.max(x1 - x0, y1 - y0), g = Math.max(.35, Math.min(1.2, span/60));
+export function fillGeometry(outline, F, ground, y, size){
+  const {x0, x1, y0, y1} = F.box, span = Math.max(x1 - x0, y1 - y0), g = size || Math.max(.35, Math.min(1.2, span/60));
   const nx = Math.ceil((x1 - x0)/g), ny = Math.ceil((y1 - y0)/g), pos = [], uv = [], idx = [], ids = new Map();
   const vert = (px, py)=>{
     const key = Math.round(px*2000)+"|"+Math.round(py*2000);

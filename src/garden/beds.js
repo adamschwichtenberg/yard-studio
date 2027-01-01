@@ -19,7 +19,7 @@ import { plantByKey, plantPhase, phaseKey, symbolColor, flowerColors } from "./p
 import { plantProto, symbolGeometry, seeded } from "./models.js";
 import { plantTexture } from "./plantTextures.js";
 import { buildEdging } from "./edging.js";
-import { bedFill, fillGeometry } from "./fill.js";
+import { bedFill, fillGeometry, flatSheet } from "./fill.js";
 
 export const MULCHES = {
   bark:      {label:"Mulch, dark brown",  color:0x6b4a34, simple:0x3b2d22},
@@ -148,6 +148,15 @@ function fillMesh(bed, outline, F, ground, groundKey){
     k.geo = fillGeometry(outline, F, ground, BED_Y); k.groundKey = groundKey;
   }
   return k.geo.clone();
+}
+/* a level-topped bed on sloping ground lies along it */
+const sheets = new Map();
+function landSheet(bed, outline, land, landKey){
+  const key = JSON.stringify([bed.smooth, bed.poly, landKey]), have = sheets.get(bed.id);
+  if(have?.key === key) return have.geo.clone();
+  const geo = fillGeometry(outline, flatSheet(outline), land, BED_Y);
+  sheets.set(bed.id, {key, geo});
+  return geo.clone();
 }
 export function starterOutline(w, h){
   const pts = [[-.5,-.12],[-.3,-.46],[.12,-.5],[.46,-.3],[.5,.12],[.28,.46],[-.1,.36],[-.42,.3]];
@@ -348,8 +357,9 @@ export function buildPlantingBed(bed, ctx){
       }
       return m;
     });
-    const ground = new THREE.Mesh(F ? fillMesh(bed, outline, F, land, ctx.edging?.groundKey) : geo, mat);
-    if(!F) ground.position.y = BED_Y; else geo.dispose();
+    const sloped = !!ctx.edging?.groundKey;
+    const ground = new THREE.Mesh(F ? fillMesh(bed, outline, F, land, ctx.edging?.groundKey) : sloped ? landSheet(bed, outline, land, ctx.edging.groundKey) : geo, mat);
+    if(!F && !sloped) ground.position.y = BED_Y; else geo.dispose();
     ground.receiveShadow = true;
     grp.add(ground);
 
@@ -357,7 +367,10 @@ export function buildPlantingBed(bed, ctx){
     if(edging) grp.add(edging);
 
     const pts = [];
-    for(const q of outline) pts.push(q.x, BED_Y + .012, q.y);
+    outline.forEach((q, i)=>{
+      const e = outline[(i + 1)%outline.length], n = sloped ? Math.max(1, Math.ceil(Math.hypot(e.x - q.x, e.y - q.y)/1.5)) : 1;
+      for(let k = 0; k < n; k++){ const x = q.x + (e.x - q.x)*k/n, y = q.y + (e.y - q.y)*k/n; pts.push(x, BED_Y + .012 + land(x, y), y); }
+    });
     const lg = new THREE.BufferGeometry();
     lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
     const edge = new THREE.LineLoop(lg, cached("edge"+(ctx.simple ? 1 : 0), ()=>new THREE.LineBasicMaterial(

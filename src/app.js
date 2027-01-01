@@ -22,7 +22,8 @@ import { plantThumb } from "./garden/thumbs.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
 import { MULCHES, bedOutline, starterOutline, plantRadius, plantAt, bedSeasonKey, buildPlantingBed, fillOf } from "./garden/beds.js";
-import { FILL_MAX, crownHeight, crownShape } from "./garden/fill.js";
+import { FILL_MAX, crownHeight, crownShape, fillGeometry, flatSheet } from "./garden/fill.js";
+import { makeTerrain, cleanSlope, slopeFull, lineShare, contours, SLOPE_MAX, REACH } from "./terrain.js";
 import { EDGINGS, EDGING_SIZES, edgingSpec, buildEdging, forgetEdging, scaleEdging } from "./garden/edging.js";
 
 const DEG = Math.PI/180;
@@ -1346,6 +1347,7 @@ function baseState(){
     boundary: rectPoly(120, 90),
     boundaryLabels:[], boundaryImage:null, boundaryImageDraft:null,
     fence:{on:true, style:"picket", height:5, density:.5, sides:[true,true,true,true]},
+    slope:{on:false, lines:[], pins:[]},
     heat:false, leafSeason:true, fullSun:6,
     leafOut:"04-21", leafDrop:"10-12",
     objects:[],
@@ -1882,11 +1884,11 @@ function treeDiscs(t, u, cot){
   for(let i=0;i<=N;i++){
     const f = i/N, z = cb + (top-cb)*f;
     const r = Math.max(0.4, R*fn(f));
-    out.push({x: t.x + u.x*z*cot, y: t.y + u.y*z*cot, r2: r*r});
+    out.push({x: t.x + u.x*z*cot, y: t.y + u.y*z*cot, r2: r*r, z});
   }
   for(let i=0;i<3;i++){
     const z = cb*i/3;
-    out.push({x:t.x + u.x*z*cot, y:t.y + u.y*z*cot, r2: Math.pow(Math.max(.4, t.height*.012),2)});
+    out.push({x:t.x + u.x*z*cot, y:t.y + u.y*z*cot, r2: Math.pow(Math.max(.4, t.height*.012),2), z});
   }
   return out;
 }
@@ -1904,7 +1906,7 @@ function plantDiscs(bed, pl, p, u, cot){
   const q = rot2(pl.x, pl.y, (bed.rot||0)*DEG), cx = bed.x + q.x, cy = bed.y + q.y, out = [];
   for(const [f, k] of [[.2, .8], [.5, 1], [.8, .7]]){
     const z = y0 + ch*f, r = R*k;
-    out.push({x:cx + u.x*z*cot, y:cy + u.y*z*cot, r2:r*r});
+    out.push({x:cx + u.x*z*cot, y:cy + u.y*z*cot, r2:r*r, z});
   }
   return out;
 }
@@ -1913,9 +1915,12 @@ function sweptRect(cx, cy, w, h, rotDeg, height, u, cot){
   const d = rot2(u.x*L, u.y*L, a);
   return {ox:cx, oy:cy, a, dx:d.x, dy:d.y, hw:w/2, hh:h/2};
 }
-function inSwept(sh, px, py){
+/* In the three tests below, `from` is the share of the caster's height that
+   stands below the spot asking, which cannot shade it. */
+function inSwept(sh, px, py, from = 0){
   const q = rot2(px-sh.ox, py-sh.oy, sh.a);
-  let lo = 0, hi = 1;
+  let lo = Math.max(0, from), hi = 1;
+  if(lo > hi) return false;
   const axes = [[q.x, sh.dx, sh.hw],[q.y, sh.dy, sh.hh]];
   for(const [v,dv,half] of axes){
     if(Math.abs(dv) < 1e-9){ if(Math.abs(v) > half) return false; }
@@ -1935,17 +1940,17 @@ function polyShadow(o, u, cot, hgt){
   const L = Math.min(800, (hgt ?? o.height) * cot);
   const b = bbox(world);
   const step = Math.max(1.2, Math.min(b.w, b.h)*0.42);
-  return {poly:world, dx:u.x*L, dy:u.y*L, n:clamp(Math.ceil(L/step), 6, 90)};
+  return {poly:world, dx:u.x*L, dy:u.y*L, n:clamp(Math.ceil(L/step), 6, 90), z0:0, z1:hgt ?? o.height};
 }
 /* The roof's shadow: the footprint drawn in toward the ridge (gable) or the
    flat top (hip) as it rises from the eave to the peak. */
 function roofShadow(o, F, u, cot){
   const L0 = Math.min(800, F.eave*cot), L1 = Math.min(800, F.H*cot), a = (o.rot||0)*DEG;
   return {roof:true, poly:F.poly, ox:o.x, oy:o.y, cos:Math.cos(a), sin:Math.sin(a), c:F.c, ax:F.ax, gable:F.gable,
-          x0:u.x*L0, y0:u.y*L0, x1:u.x*L1, y1:u.y*L1, n:clamp(Math.ceil((L1 - L0)/1.5), 4, 40)};
+          x0:u.x*L0, y0:u.y*L0, x1:u.x*L1, y1:u.y*L1, n:clamp(Math.ceil((L1 - L0)/1.5), 4, 40), z0:F.eave, z1:F.H};
 }
-function inRoofShadow(ps, px, py){
-  for(let i=0;i<=ps.n;i++){
+function inRoofShadow(ps, px, py, from = 0){
+  for(let i=Math.max(0, Math.ceil(from*ps.n));i<=ps.n;i++){
     const t = i/ps.n, wx = px - (ps.x0 + (ps.x1 - ps.x0)*t) - ps.ox, wy = py - (ps.y0 + (ps.y1 - ps.y0)*t) - ps.oy;
     /* into the building's own frame, then undo the roof's taper at this height */
     let lx = wx*ps.cos + wy*ps.sin - ps.c.x, ly = -wx*ps.sin + wy*ps.cos - ps.c.y;
@@ -1957,9 +1962,9 @@ function inRoofShadow(ps, px, py){
   }
   return false;
 }
-function inPolyShadow(ps, px, py){
-  if(ps.roof) return inRoofShadow(ps, px, py);
-  for(let i=0;i<=ps.n;i++){
+function inPolyShadow(ps, px, py, from = 0){
+  if(ps.roof) return inRoofShadow(ps, px, py, from);
+  for(let i=Math.max(0, Math.ceil(from*ps.n));i<=ps.n;i++){
     const t = i/ps.n;
     if(pointInPoly(ps.poly, px - ps.dx*t, py - ps.dy*t)) return true;
   }
@@ -1968,10 +1973,23 @@ function inPolyShadow(ps, px, py){
 function fenceCasters(u, cot){
   if(!S.fence.on || S.fence.height <= 0) return [];
   const H = S.fence.height, out = [];
-  for(const e of fenceSegments()){
+  for(const e of fenceRuns(fenceSegments())){
     out.push({sh: sweptRect(e.mx, e.my, e.len, .35,
                             Math.atan2(e.B.y-e.A.y, e.B.x-e.A.x)/DEG, H, u, cot),
-              dens:S.fence.density});
+              dens:S.fence.density, base:groundHeight(e.mx, e.my), H});
+  }
+  return out;
+}
+/* On a slope a fence climbs with the land, so its shadow is worked out in short lengths. */
+function fenceRuns(segs){
+  if(!TERR) return segs;
+  const out = [];
+  for(const e of segs){
+    const n = Math.ceil(e.len/10), at = f=>({x:e.A.x + (e.B.x - e.A.x)*f, y:e.A.y + (e.B.y - e.A.y)*f});
+    for(let i = 0; i < n; i++){
+      const A = at(i/n), B = at((i + 1)/n);
+      out.push({A, B, len:e.len/n, mx:(A.x + B.x)/2, my:(A.y + B.y)/2});
+    }
   }
   return out;
 }
@@ -1987,24 +2005,24 @@ function casters(minutes){
       const g = grown(o);
       const dens = o.evergreen ? (g.density ?? .9) : (leafOn(o) ? (g.density ?? .85) : .12);
       if(dens <= .02) continue;
-      trees.push({discs: treeDiscs(g, u, cot), dens});
+      trees.push({discs: treeDiscs(g, u, cot), dens, base:groundHeight(o.x, o.y)});
     } else if(o.type === "planting"){
       for(const pl of o.plants || []){
         const p = plantByKey(pl.k);
         if(p.h*(pl.s || 1) < PLANT_SHADE_MIN) continue;
         const dens = plantShadeDensity(p, leafOn());
-        if(dens > .02) trees.push({discs: plantDiscs(o, pl, p, u, cot), dens, bed:o.id});
+        if(dens > .02){ const w = TERR ? plantWorld(o, pl) : o; trees.push({discs: plantDiscs(o, pl, p, u, cot), dens, bed:o.id, base:groundHeight(w.x, w.y)}); }
       }
     } else if((o.type === "structure" || o.type === "deck") && o.poly && o.poly.length > 2){
       /* a raised deck throws real shade; a ground-level patio does not */
       if(o.type === "deck"){
         const H = deckHeight(o);
-        if(H > 1) polys.push({ps: polyShadow(o, u, cot, H), dens:1});
+        if(H > 1) polys.push({ps: polyShadow(o, u, cot, H), dens:1, base:standHeight(o)});
       } else {
         /* a house shades as its walls to the eave, then its roof narrowing to the ridge */
         const F = houseFrame(o);
-        polys.push({ps: polyShadow(o, u, cot, F.eave), dens:1});
-        polys.push({ps: roofShadow(o, F, u, cot), dens:1});
+        polys.push({ps: polyShadow(o, u, cot, F.eave), dens:1, base:standHeight(o)});
+        polys.push({ps: roofShadow(o, F, u, cot), dens:1, base:standHeight(o)});
       }
     }
   }
@@ -2013,27 +2031,50 @@ function casters(minutes){
     if(o.type !== "fence") continue;
     const H = Math.max(.5, o.height ?? 5), dens = clamp(o.density ?? (FENCE_STYLES[o.style]||FENCE_STYLES.picket).dens, 0, 1);
     if(dens <= .02) continue;
-    for(const e of fenceObjSegs(o, true))
-      rects.push({sh: sweptRect(e.mx, e.my, e.len, .35, Math.atan2(e.B.y-e.A.y, e.B.x-e.A.x)/DEG, H, u, cot), dens});
+    for(const e of fenceRuns(fenceObjSegs(o, true)))
+      rects.push({sh: sweptRect(e.mx, e.my, e.len, .35, Math.atan2(e.B.y-e.A.y, e.B.x-e.A.x)/DEG, H, u, cot), dens, base:groundHeight(e.mx, e.my), H});
   }
   return {sp, u, cot, trees, rects, polys};
 }
+/* Is the sun behind the land itself, seen from a spot `gr` feet up? Only a low
+   sun and a real hill can do that. */
+function behindHill(c, px, py, gr){
+  const climb = 1/c.cot;
+  if(climb >= TERR.steep) return false;
+  for(let d = TERR.g*2; d < 600; d += Math.max(TERR.g, d*.08)){
+    const ray = gr + d*climb;
+    if(ray > TERR.max) return false;
+    if(groundHeight(px - c.u.x*d, py - c.u.y*d) > ray + .1) return true;
+  }
+  return false;
+}
 /* `ownBed`: a bed's sun reading ignores its own plants, so a spot is not
-   called shady because of the plant that is meant to grow there. */
+   called shady because of the plant that is meant to grow there.
+   Every shadow is laid out on level ground at its caster's foot. A spot that
+   lies lower meets the same shadow further out, and a higher one nearer in,
+   so on a slope the spot is moved along the sun's line instead. */
 function sunFraction(c, px, py, ownBed){
-  let f = 1;
+  let f = 1, x = px, y = py, up = 0;
+  const gr = TERR ? groundHeight(px, py) : 0;
+  if(TERR && behindHill(c, px, py, gr)) return 0;
+  const from = base=>{ up = base - gr; x = px - c.u.x*up*c.cot; y = py - c.u.y*up*c.cot; };
   for(let i=0;i<c.polys.length;i++){
-    if(inPolyShadow(c.polys[i].ps, px, py)){ f *= (1 - c.polys[i].dens); if(f < .01) return 0; }
+    const P = c.polys[i], ps = P.ps;
+    if(TERR) from(P.base);
+    if(inPolyShadow(ps, x, y, up < 0 ? (-up - ps.z0)/(ps.z1 - ps.z0) : 0)){ f *= (1 - P.dens); if(f < .01) return 0; }
   }
   for(let i=0;i<c.rects.length;i++){
-    if(inSwept(c.rects[i].sh, px, py)){ f *= (1 - c.rects[i].dens); if(f < .01) return 0; }
+    const R = c.rects[i];
+    if(TERR) from(R.base);
+    if(inSwept(R.sh, x, y, up < 0 ? -up/R.H : 0)){ f *= (1 - R.dens); if(f < .01) return 0; }
   }
   for(let i=0;i<c.trees.length;i++){
     const T = c.trees[i], ds = T.discs;
     if(ownBed != null && T.bed === ownBed) continue;
+    if(TERR) from(T.base);
     for(let j=0;j<ds.length;j++){
-      const d = ds[j], dx = px-d.x, dy = py-d.y;
-      if(dx*dx + dy*dy <= d.r2){ f *= (1 - T.dens); break; }
+      const d = ds[j], dx = x-d.x, dy = y-d.y;
+      if(dx*dx + dy*dy <= d.r2 && d.z + up >= 0){ f *= (1 - T.dens); break; }
     }
     if(f < .01) return 0;
   }
@@ -2375,13 +2416,13 @@ function canopyRadius({R, fn}){
 }
 
 /* Schematic trees have only a ground-level canopy perimeter; picking is planar. */
-function buildTreeSimple(grp, t, crown){
+function buildTreeSimple(grp, t, crown, land){
   const col = t.evergreen ? WIRE.evergreen : WIRE.leafy;
   const Rw = canopyRadius(crown), pts = [], N = 64;
   grp.userData.canopyRadius = Rw;
   for(let i=0;i<N;i++){
     const a = i/N*Math.PI*2;
-    pts.push(Math.cos(a)*Rw, .07, Math.sin(a)*Rw);
+    pts.push(Math.cos(a)*Rw, .07 + land(Math.cos(a)*Rw, Math.sin(a)*Rw), Math.sin(a)*Rw);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pts,3));
@@ -2432,11 +2473,85 @@ function ringOutline(o){
   return Array.from({length:n}, (_, i)=>({x:Math.cos(i/n*Math.PI*2)*r, y:Math.sin(i/n*Math.PI*2)*r}));
 }
 /* ---------- bed edging ---------- */
-/* Height of the lawn, in feet, at a point in the yard. The yard is level
-   for now; when it can slope, answer here and give each change of terrain a
-   new `terrainKey`, and the edging follows (see garden/edging.js). */
-const groundHeight = (x, y)=>0;
-const terrainKey = 0;
+/* Height of the lawn, in feet, at a point in the yard: 0 everywhere until the
+   yard is given a slope (see terrain.js). */
+let TERR = null, terrKey = "";
+const groundHeight = (x, y)=>TERR ? TERR.at(x, y) : 0;
+/* Buildings stay level, and so do patios. A deck or patio against a building
+   shares its level; a raised deck standing free is left to straddle the slope. */
+function levelClusters(){
+  const list = S.objects.filter(o=>(o.type === "structure" || o.type === "deck") && o.poly?.length > 2).map(o=>({o, poly:worldPoly(o)}));
+  const low = o=>o.type === "structure" || deckHeight(o) <= 1, group = list.map((_, i)=>i);
+  const near = (a, b)=>a.some(p=>pointInPoly(b, p.x, p.y) || b.some((q, i)=>{ const n = b[(i + 1)%b.length]; return distToSeg(p.x, p.y, q.x, q.y, n.x, n.y).d < 1.5; }));
+  for(let i = 0; i < list.length; i++) for(let j = 0; j < i; j++)
+    if(near(list[i].poly, list[j].poly) || near(list[j].poly, list[i].poly)){ const from = group[i], to = group[j]; group.forEach((g, k)=>{ if(g === from) group[k] = to; }); }
+  return [...new Set(group)].map(g=>{
+    const all = list.filter((_, i)=>group[i] === g), houses = all.filter(m=>m.o.type === "structure");
+    return {ids:all.map(m=>m.o.id), pads:all.filter(m=>low(m.o)).map(m=>m.poly), feet:(houses.length ? houses : all).map(m=>m.poly)};
+  });
+}
+/* work the land out again if the slope, the lot or a level pad changed */
+function refreshTerrain(){
+  const clusters = S.slope?.on ? levelClusters() : null;
+  const key = clusters ? JSON.stringify([S.slope, S.boundary, clusters]) : "";
+  if(key === terrKey) return false;
+  terrKey = key;
+  TERR = clusters ? makeTerrain(S.slope, S.boundary, clusters) : null;
+  return true;
+}
+/* the land under an item, in the item's own axes and measured from where it stands */
+const landOf = o=>{
+  const a = (o.rot||0)*DEG, c = Math.cos(a), s = Math.sin(a), y0 = groundHeight(o.x, o.y);
+  return (x, y)=>groundHeight(o.x + x*c - y*s, o.y + x*s + y*c) - y0;
+};
+/* "" where the land under an item is level, else something that changes with
+   the land's shape there, so only what sits on changed ground is rebuilt */
+function landKey(o){
+  if(!TERR || o.type === "structure" || (o.type === "tree" && !S.simple && !o.mulchRing)) return "";
+  const pts = o.type === "tree" ? ringOutline(S.simple ? {mulchDia:grown(o).spread} : o) : o.type === "bed" ? rectPoly(o.w, o.h) : o.type === "planting" ? bedOutline(o) : o.poly || [];
+  if(!pts.length) return "";
+  const land = o.type === "deck" ? (f=>{ const d = groundHeight(o.x, o.y) - standHeight(o); return (x, y)=>f(x, y) + d; })(landOf(o)) : landOf(o), b = bbox(pts), out = [];
+  const mark = (x, y)=>out.push(Math.round(land(x, y)*100));
+  pts.forEach((p, i)=>{ const q = pts[(i + 1)%pts.length], n = Math.min(24, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y)/4)); for(let k = 0; k < n; k++) mark(p.x + (q.x - p.x)*k/n, p.y + (q.y - p.y)*k/n); });
+  for(let i = 1; i < 8; i++) for(let j = 1; j < 8; j++) mark(b.x0 + b.w*i/8, b.y0 + b.h*j/8);
+  return out.some(v=>v) ? out.join() : "";
+}
+/* Bends finished pieces to the land: everything keeps its height above the
+   lawn, so posts stay upright and rails climb with the slope. */
+function drape(grp, land){
+  for(const n of [...grp.children]){
+    if(n.isInstancedMesh){
+      for(let i = 0; i < n.count; i++){ n.getMatrixAt(i, _m4); _m4.elements[13] += land(_m4.elements[12], _m4.elements[14]); n.setMatrixAt(i, _m4); }
+      n.instanceMatrix.needsUpdate = true;
+      continue;
+    }
+    n.updateMatrix();
+    n.geometry.applyMatrix4(n.matrix);
+    n.position.set(0, 0, 0); n.rotation.set(0, 0, 0);
+    const q = n.geometry.attributes.position;
+    for(let i = 0; i < q.count; i++) q.setY(i, q.getY(i) + land(q.getX(i), q.getZ(i)));
+    if(n.isMesh) n.geometry.computeVertexNormals();
+  }
+}
+/* line segments [x,y,z, x,y,z, …] in yard feet, laid along the land */
+function laid(pts, step = 2){
+  if(!TERR) return pts;
+  const out = [];
+  for(let i = 0; i < pts.length; i += 6){
+    const [x0, y0, z0, x1, y1, z1] = pts.slice(i, i + 6), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0)/step));
+    const put = t=>{ const x = x0 + (x1 - x0)*t, z = z0 + (z1 - z0)*t; out.push(x, y0 + (y1 - y0)*t + groundHeight(x, z), z); };
+    for(let k = 0; k < n; k++){ put(k/n); put((k + 1)/n); }
+  }
+  return out;
+}
+/* the same for a flat mesh placed at (x, y) */
+function laidMesh(m){
+  if(!TERR) return m;
+  const q = m.geometry.attributes.position, y0 = groundHeight(m.position.x, m.position.z);
+  for(let i = 0; i < q.count; i++) q.setY(i, q.getY(i) + groundHeight(m.position.x + q.getX(i), m.position.z + q.getZ(i)) - y0);
+  m.position.y += y0;
+  return m;
+}
 /* A bed that runs under a building, deck or paving has no edging there. */
 function edgingBlocks(o){
   const reach = isPlanting(o) ? objReach(o) + 2 : mulchRingDia(o)/2 + 1;
@@ -2448,8 +2563,7 @@ function edgingCtx(o){
   const blocks = edgingBlocks(o), a = (o.rot||0)*DEG;
   const world = (x, y)=>{ const q = rot2(x, y, a); return [o.x + q.x, o.y + q.y]; };
   return {
-    id:o.id, simple:!!S.simple, groundKey:terrainKey,
-    ground:(x, y)=>{ const w = world(x, y); return groundHeight(w[0], w[1]) - groundHeight(o.x, o.y); },
+    id:o.id, simple:!!S.simple, groundKey:landKey(o), ground:landOf(o),
     blockKey:edgingBlockKey(o, blocks),
     blocked:blocks.length ? (x, y)=>{
       const w = world(x, y);
@@ -2483,15 +2597,19 @@ function surfaceHeight(x, y){
   }
   return groundHeight(x, y) + up;
 }
-const standHeight = o=>o.type === "tree" ? surfaceHeight(o.x, o.y) : groundHeight(o.x, o.y);
+const standHeight = o=>o.type === "tree" ? surfaceHeight(o.x, o.y) : TERR?.level.get(o.id) ?? groundHeight(o.x, o.y);
 const edgingBlockKey = (o, blocks = edgingBlocks(o))=>blocks.length
   ? JSON.stringify([o.x, o.y, o.rot||0, blocks.map(b=>b.poly.map(p=>[rnd(p.x, 2), rnd(p.y, 2)]))]) : "";
 const hasEdging = o=>!!o.edging && edgingSpec(o.edging).style !== "none" && (isPlanting(o) || (o.type === "tree" && o.mulchRing));
 /* after things have moved: re-lay any edging whose buildings or paving changed */
 function syncEdging(){
+  /* a building that moved took its level pad with it */
+  if(refreshTerrain()){ buildGround(); buildFence(); updateSelection(); scheduleCompute(); }
   for(const o of S.objects){
     if(!meshes.has(o.id)) continue;
-    if(o.type === "tree"){ const m = meshes.get(o.id), y = standHeight(o); if(Math.abs(m.position.y - y) > .001){ m.position.y = y; markShadows(); } }
+    const m = meshes.get(o.id), y = standHeight(o);
+    if(Math.abs(m.position.y - y) > .001){ m.position.y = y; markShadows(); }
+    if((m.userData.landKey || "") !== landKey(o)){ rebuildObject(o); continue; }
     if(!hasEdging(o) && !(isPlanting(o) && o.fill > 0)) continue;
     if(meshes.get(o.id).userData.edgingBlocks !== edgingBlockKey(o)) rebuildObject(o);
   }
@@ -2506,11 +2624,12 @@ function buildTree(o, draft = false){
   const bare = !t.evergreen && !leafOn(t);
   const trunkR = Math.max(.16, t.height*.0135);
 
-  if(S.simple){ buildTreeSimple(grp, t, {cb, top, R, fn}); return grp; }
+  if(S.simple){ buildTreeSimple(grp, t, {cb, top, R, fn}, landOf(o)); return grp; }
   if(o.mulchRing){
     /* a circle of mulch round the trunk, as wide as its panel says */
-    const ring = new THREE.Mesh(new THREE.CircleGeometry(mulchRingDia(o)/2, 48), mulchRingMaterial());
+    const r = mulchRingDia(o)/2, ring = new THREE.Mesh(landKey(o) ? new THREE.RingGeometry(0, r, 48, Math.ceil(r)) : new THREE.CircleGeometry(r, 48), mulchRingMaterial());
     ring.rotation.x = -Math.PI/2; ring.position.y = .045;
+    if(landKey(o)) drape({children:[ring]}, landOf(o));
     ring.receiveShadow = true;
     ring.raycast = ()=>{};
     grp.add(ring);
@@ -2679,7 +2798,11 @@ function buildDeck(o){
   const poly = o.poly && o.poly.length > 2 ? o.poly : rectPoly(16,12);
   const H = deckHeight(o);
   const mat = S.simple ? MAT_SIMPLE.deck : deckMaterial(deckSurface(o));
-  const m = new THREE.Mesh(extrudePoly(poly, H), mat);
+  /* level on top; on a slope its sides reach down to the lowest ground */
+  const land = landOf(o), d0 = groundHeight(o.x, o.y) - standHeight(o);
+  const drop = landKey(o) ? Math.max(0, -Math.min(...poly.map(p=>land(p.x, p.y) + d0))) + .2 : 0;
+  const m = new THREE.Mesh(extrudePoly(poly, H + drop), mat);
+  if(drop) m.geometry.translate(0, -drop, 0);
   m.castShadow = m.receiveShadow = true;
   const grp = new THREE.Group();
   grp.add(m);
@@ -2710,10 +2833,28 @@ function buildDeck(o){
   }
   return grp;
 }
+/* paving that follows the land: a thin sheet with its edges turned down */
+function laidSlab(poly, thick, land){
+  const top = fillGeometry(poly, flatSheet(poly), land, thick).toNonIndexed();
+  const pos = [], uv = [], out = poly.reduce((a, p, i)=>{ const q = poly[(i + 1)%poly.length]; return a + p.x*q.y - q.x*p.y; }, 0) > 0;
+  poly.forEach((p, i)=>{
+    const q = poly[(i + 1)%poly.length], L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L/1.5));
+    for(let k = 0; k < n; k++){
+      const at = t=>{ const x = p.x + (q.x - p.x)*t, y = p.y + (q.y - p.y)*t, h = land(x, y); return [[x, h + thick, y, L*t, thick], [x, h - .1, y, L*t, 0]]; };
+      const [A, a] = at(k/n), [B, b] = at((k + 1)/n);
+      for(const v of out ? [A, B, a, B, b, a] : [A, a, B, B, a, b]){ pos.push(v[0], v[1], v[2]); uv.push(v[3], v[4]); }
+    }
+  });
+  const side = new THREE.BufferGeometry();
+  side.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  side.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  side.computeVertexNormals();
+  return mergeGeometries([top, side], false);
+}
 function buildPaved(o){
   const preset = PAVING[o.type], grp = new THREE.Group();
   const poly = o.poly?.length > 2 ? o.poly : rectPoly(preset.w,preset.h);
-  const slab = new THREE.Mesh(extrudePoly(poly,.12),S.simple ? MAT_SIMPLE[o.type] : MAT_PAVING[o.type]);
+  const slab = new THREE.Mesh(landKey(o) ? laidSlab(poly, .12, landOf(o)) : extrudePoly(poly,.12),S.simple ? MAT_SIMPLE[o.type] : MAT_PAVING[o.type]);
   slab.receiveShadow = true;
   grp.add(slab);
   if(S.simple) addWire(grp,slab,preset.wire);
@@ -2724,9 +2865,12 @@ function buildBed(b){
   const wall = .55;
   /* four boards round an open middle */
   const t = Math.min(.25, b.w/4, b.h/4), full = fillAmount(b);
+  /* on a slope the box stays level: clear of the high side, its boards reaching down on the low one */
+  const land = landOf(b), corners = landKey(b) ? rectPoly(b.w, b.h).map(p=>land(p.x, p.y)) : [0];
+  const up = Math.max(...corners), drop = up - Math.min(...corners) + (landKey(b) ? .1 : 0);
   for(const [w, d, x, z] of [[b.w, t, 0, -b.h/2 + t/2], [b.w, t, 0, b.h/2 - t/2], [t, b.h - 2*t, -b.w/2 + t/2, 0], [t, b.h - 2*t, b.w/2 - t/2, 0]]){
-    const board = new THREE.Mesh(new THREE.BoxGeometry(w, wall, d), S.simple ? MAT_SIMPLE.bed : MAT_TIMBER);
-    board.position.set(x, wall/2, z);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, wall + drop, d), S.simple ? MAT_SIMPLE.bed : MAT_TIMBER);
+    board.position.set(x, up + (wall - drop)/2, z);
     board.castShadow = board.receiveShadow = true;
     grp.add(board);
     if(S.simple) addWire(grp, board, WIRE.bed);
@@ -2747,7 +2891,7 @@ function buildBed(b){
   }
   sg.computeVertexNormals();
   const soil = new THREE.Mesh(sg, soilMat);
-  soil.position.y = .06 + (wall - .09)*Math.min(1, full);
+  soil.position.y = up + .06 + (wall - .09)*Math.min(1, full);
   soil.receiveShadow = true;
   grp.add(soil);
   return grp;
@@ -2761,14 +2905,20 @@ function buildFence(){
   if(!S.fence.on || S.fence.height <= 0 || !sides.some(Boolean)) return;
   const segs = fenceSegments();
   if(!segs.length) return;
-  fenceGroup = fenceMeshGroup(segs, S.fence.style, S.fence.height);
+  fenceGroup = fenceMeshGroup(segs, S.fence.style, S.fence.height, TERR ? groundHeight : null);
   scene.add(fenceGroup);
   markShadows();
 }
 /* Fence runs as meshes, by style. segs: [{A, B, len, mx, my, i}] in the
    group's own coordinates. Shared by the property-line fence and by fences
    drawn anywhere in the yard. */
-function fenceMeshGroup(segs, style, H){
+function fenceMeshGroup(segs, style, H, land){
+  const g = fenceParts(segs, style, H, !!land);
+  if(land) drape(g, land);
+  return g;
+}
+function fenceParts(segs, style, H, bend){
+  const cuts = s=>bend ? Math.ceil(s.len/2) : 1;       // joints for long pieces to bend at
   const st = FENCE_STYLES[style] || FENCE_STYLES.picket;
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({color:st.color, roughness:st.rough, metalness:st.metal});
@@ -2778,7 +2928,7 @@ function fenceMeshGroup(segs, style, H){
     const smat = new THREE.MeshStandardMaterial({color:0x2b3a33, roughness:1, metalness:0,
       transparent:true, opacity:.5});
     for(const s of segs){
-      const box = new THREE.BoxGeometry(s.len, H, .18);
+      const box = new THREE.BoxGeometry(s.len, H, .18, cuts(s));
       const m = new THREE.Mesh(box, smat);
       m.position.set(s.mx, H/2, s.my);
       m.rotation.y = -Math.atan2(s.B.y-s.A.y, s.B.x-s.A.x);
@@ -2818,10 +2968,10 @@ function fenceMeshGroup(segs, style, H){
     const ang = -Math.atan2(s.B.y-s.A.y, s.B.x-s.A.x);
     const mx = s.mx, mz = s.my;
     if(st.kind === "panel"){
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(s.len, H, .16), mat);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(s.len, H, .16, cuts(s)), mat);
       panel.position.set(mx, H/2, mz); panel.rotation.y = ang;
       panel.castShadow = panel.receiveShadow = true; g.add(panel);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(s.len, .12, .3), mat);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(s.len, .12, .3, cuts(s)), mat);
       cap.position.set(mx, H+.06, mz); cap.rotation.y = ang;
       cap.castShadow = true; g.add(cap);
     } else if(st.kind === "hedge"){
@@ -2838,7 +2988,7 @@ function fenceMeshGroup(segs, style, H){
       const rails = st.kind === "rail" ? [H*.35, H*.75] : [H*.14, H*.93];
       for(const ry of rails){
         const rail = new THREE.Mesh(new THREE.BoxGeometry(s.len, st.kind === "rail" ? .22 : .14,
-                                                          st.kind === "rail" ? .16 : .085), mat);
+                                                          st.kind === "rail" ? .16 : .085, cuts(s)), mat);
         rail.position.set(mx, ry, mz); rail.rotation.y = ang;
         rail.castShadow = true; g.add(rail);
       }
@@ -2869,14 +3019,16 @@ function fenceObjSegs(o, world = false){
 function fenceLength(o){ return fenceObjSegs(o).reduce((t,s)=>t+s.len, 0); }
 function buildFenceObj(o){
   const segs = fenceObjSegs(o), H = Math.max(.5, o.height ?? 5);
-  const g = segs.length ? fenceMeshGroup(segs, o.style, H) : new THREE.Group();
+  const land = landKey(o) ? landOf(o) : null, g = segs.length ? fenceMeshGroup(segs, o.style, H, land) : new THREE.Group(), picks = new THREE.Group();
   /* thin pickets are hard to click: an invisible slab per run picks the fence */
   for(const s of segs){
-    const pick = new THREE.Mesh(new THREE.BoxGeometry(s.len, H, 1.6), new THREE.MeshBasicMaterial({visible:false}));
+    const pick = new THREE.Mesh(new THREE.BoxGeometry(s.len, H, 1.6, land ? Math.ceil(s.len/2) : 1), new THREE.MeshBasicMaterial({visible:false}));
     pick.position.set(s.mx, H/2, s.my);
     pick.rotation.y = -Math.atan2(s.B.y-s.A.y, s.B.x-s.A.x);
-    g.add(pick);
+    picks.add(pick);
   }
+  if(land) drape(picks, land);
+  g.add(...picks.children);
   return g;
 }
 
@@ -2919,26 +3071,55 @@ function lawnMaterial(repeat, stripes){
   };
   return mat;
 }
+/* the lawn on a slope: the same triangles the heights are read from */
+function laidLawn(){ return fillGeometry(S.boundary, flatSheet(S.boundary), groundHeight, 0, TERR.g); }
+/* open country round a sloping lot: it meets the property line and eases back to level */
+function laidApron(){
+  const c = polyCentroid(S.boundary), ring = [], out = [0, 3, 8, 16, 30, 50, 80, 120, 170, 1300], pos = [], uv = [], nor = [], idx = [];
+  S.boundary.forEach((p, i)=>{ const q = S.boundary[(i + 1)%S.boundary.length], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y)/3)); for(let k = 0; k < n; k++) ring.push({x:p.x + (q.x - p.x)*k/n, y:p.y + (q.y - p.y)*k/n}); });
+  for(const p of ring){
+    const dx = p.x - c.x, dy = p.y - c.y, L = Math.hypot(dx, dy) || 1;
+    for(const d of out){ const x = p.x + dx/L*d, y = p.y + dy/L*d; pos.push(x, groundHeight(x, y) - .09, y); uv.push(x/2600 + .5, .5 - y/2600); nor.push(0, 1, 0); }
+  }
+  const n = ring.length, m = out.length, flip = ring.reduce((a, p, i)=>{ const q = ring[(i + 1)%n]; return a + p.x*q.y - q.x*p.y; }, 0) > 0;
+  for(let i = 0; i < n; i++) for(let k = 0; k < m - 1; k++){
+    const a = i*m + k, b = ((i + 1)%n)*m + k;
+    idx.push(...flip ? [a, b, a + 1, b, b + 1, a + 1] : [a, a + 1, b, b, a + 1, b + 1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
 function buildGround(){
+  refreshTerrain();
   if(groundMesh){ scene.remove(groundMesh); groundMesh.geometry.dispose(); }
   if(!lawnMat){ lawnMat = lawnMaterial(1/6.5, true); apronMat = lawnMaterial(2600/6.5, false); apronMat.color.setRGB(.9,.92,.86); }
   const mat = S.simple
     ? new THREE.MeshStandardMaterial({color:0x1d2731, roughness:1, metalness:0})
     : lawnMat;
-  groundMesh = new THREE.Mesh(flatPoly(S.boundary), mat);
+  groundMesh = new THREE.Mesh(TERR ? laidLawn() : flatPoly(S.boundary), mat);
   groundMesh.receiveShadow = true;
   groundMesh.name = "ground";
   scene.add(groundMesh);
   let apron = scene.getObjectByName("apron");
   if(!apron){
-    apron = new THREE.Mesh(new THREE.PlaneGeometry(2600,2600), apronMat);
-    apron.rotateX(-Math.PI/2); apron.position.y = -.09; apron.name = "apron";
+    apron = new THREE.Mesh(new THREE.BufferGeometry(), apronMat);
+    apron.name = "apron";
     apron.receiveShadow = true;
     scene.add(apron);
+  }
+  if(TERR || apron.userData.laid !== false){
+    apron.geometry.dispose();
+    apron.geometry = TERR ? laidApron() : new THREE.PlaneGeometry(2600,2600).rotateX(-Math.PI/2).translate(0, -.09, 0);
+    apron.userData.laid = !!TERR;
   }
   apron.material = S.simple ? new THREE.MeshStandardMaterial({color:0x11171d, roughness:1}) : apronMat;
   buildEdgeLine();
   buildGrid();
+  buildContours();
   applyStage();
   markShadows();
 }
@@ -2949,7 +3130,7 @@ function applyStage(){
   if(!diorama) return;
   const on = stageOn();
   diorama.setVisible(on);
-  if(on) diorama.build(S.boundary);
+  if(on) diorama.build(S.boundary, TERR && {at:groundHeight, min:TERR.min});
   sky.setStage(on ? backdrop : null);
   const apron = scene.getObjectByName("apron");
   if(apron) apron.visible = !on;
@@ -2982,7 +3163,7 @@ function buildEdgeLine(){
   const pts = [], p = S.boundary;
   for(let i=0,j=p.length-1;i<p.length;j=i++) pts.push(p[j].x,0,p[j].y, p[i].x,0,p[i].y);
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pts,3));
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(laid(pts),3));
   edgeLine = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
     color:0xffd79a, transparent:true, opacity:S.simple ? .9 : .55, depthWrite:false}));
   edgeLine.position.y = OVER + .01;
@@ -3013,7 +3194,7 @@ function buildGrid(){
   const mk = (arr, opacity, color)=>{
     if(!arr.length) return null;
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(arr,3));
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(laid(arr),3));
     const m = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color, transparent:true, opacity, depthWrite:false}));
     m.position.y = OVER;
@@ -3101,13 +3282,13 @@ function refreshHeat(){
   document.getElementById("legend").style.display = (S.heat && heat) ? "block" : "none";
   if(!S.heat || !heat) return;
   const mx = heat.x0 + (heat.cols-1)*heat.cell/2, my = heat.y0 + (heat.rows-1)*heat.cell/2;
-  const heaped = S.objects.some(o=>isPlanting(o) && o.fill > 0), fine = heaped ? 2 : 0;
+  const heaped = S.objects.some(o=>isPlanting(o) && o.fill > 0), fine = heaped || TERR ? 2 : 0;
   const geo = new THREE.PlaneGeometry(heat.cols*heat.cell, heat.rows*heat.cell, heat.cols*fine || 1, heat.rows*fine || 1);
   geo.rotateX(-Math.PI/2);
-  if(heaped){
+  if(heaped || TERR){
     /* drape it over the beds, a little proud so no stone or slope hides it */
     const q = geo.attributes.position;
-    for(let i = 0; i < q.count; i++){ const h = surfaceHeight(q.getX(i) + mx, q.getZ(i) + my); q.setY(i, h > .01 ? h + .1 : 0); }
+    for(let i = 0; i < q.count; i++){ const x = q.getX(i) + mx, y = q.getZ(i) + my, h = surfaceHeight(x, y); q.setY(i, TERR || h > .01 ? h + .1 : 0); }
   }
   heatMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
     map:heatTexture(), color:new THREE.Color(HEAT_GAIN, HEAT_GAIN, HEAT_GAIN), transparent:true, opacity:.82, depthWrite:false}));
@@ -3170,6 +3351,7 @@ function rebuildObject(o, draft = false){
   m.rotation.y = -(o.rot||0)*DEG;
   m.traverse(n=>{ n.userData.id = o.id; });
   if(hasEdging(o) || (isPlanting(o) && o.fill > 0)) m.userData.edgingBlocks = edgingBlockKey(o);
+  m.userData.landKey = landKey(o);
   objGroup.add(m);
   meshes.set(o.id, m);
   shadowStamp++;
@@ -3214,17 +3396,18 @@ function queueRebuild(o){
 }
 
 /* ============================================================ selection ---- */
-const BOUNDARY = "boundary";
+const BOUNDARY = "boundary", SLOPE = "slope";
 function selected(){
   if(S.sel === BOUNDARY) return {id:BOUNDARY, type:"boundary", name:"Property line",
                                  x:0, y:0, rot:0, poly:S.boundary};
+  if(S.sel === SLOPE && S.slope.on) return {id:SLOPE, type:"slope", name:"Yard slope", x:0, y:0, rot:0};
   return S.objects.find(o=>o.id === S.sel) || null;
 }
 let selRing = null, activeNode = null;
 function updateSelection(){
   if(selRing){ helperGroup.remove(selRing); selRing.geometry.dispose(); selRing = null; }
   const o = selected();
-  if(o && o.type !== "boundary"){
+  if(o && o.type !== "boundary" && o.type !== "slope"){
     if(o.type === "tree"){
       const sp = grown(o).spread;
       const geo = new THREE.RingGeometry(sp/2, sp/2 + .55, 64);
@@ -3232,6 +3415,7 @@ function updateSelection(){
       selRing = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xffb43f,
         transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false}));
       selRing.position.set(o.x, OVER + .1, o.y);
+      laidMesh(selRing);
     } else {
       const pts = [];
       if(o.poly){
@@ -3249,7 +3433,7 @@ function updateSelection(){
         for(let i=0;i<4;i++){ const j=(i+1)%4; pts.push(c[i][0],0,c[i][1], c[j][0],0,c[j][1]); }
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pts,3));
+      g.setAttribute("position", new THREE.Float32BufferAttribute(laid(pts),3));
       selRing = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0xffb43f}));
       selRing.position.y = OVER + .11;
     }
@@ -3465,7 +3649,7 @@ function applyCamera(){
     orbit.el = 90; orbit.ty = 0;
     updateCameraProjection();
     // Distance controls scale, not clearance above tall objects when zooming in.
-    const height = S.objects.reduce((h,o)=>Math.max(h, (o.height||0)+10), (S.fence.height||0)+10);
+    const height = S.objects.reduce((h,o)=>Math.max(h, (o.height||0)+10), (S.fence.height||0)+10) + Math.max(0, TERR?.max || 0);
     const a = orbit.az*DEG;
     camera.position.set(orbit.tx, Math.max(Math.min(orbit.dist, 1200), height), orbit.tz);
     camera.up.set(-Math.sin(a), 0, -Math.cos(a));
@@ -3480,6 +3664,7 @@ function applyCamera(){
     orbit.ty + Math.sin(e)*d,
     orbit.tz + Math.cos(a)*Math.cos(e)*d
   );
+  if(TERR) camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 1.5);   // never inside the hill
   // straight down puts the view direction parallel to world up, which is undefined:
   // roll "up" onto the ground plane as we approach nadir
   const blend = clamp((el - 76)/12, 0, 1);
@@ -3521,7 +3706,7 @@ function setView(v, recenter){
   const base = recenter ? {tx:center.x, tz:center.y, az:-gridFrame().angle} : {tx:orbit.tx, tz:orbit.tz};
   if(v === "vplan") flyTo(Object.assign({el:90, az:orbit.az, dist:recenter?planFitDistance(b):orbit.dist, ty:0}, base), 600);
   if(v === "v3d")   flyTo(Object.assign({el:46, az:orbit.az, dist:recenter?span*1.55:orbit.dist, ty:0}, base), 600);
-  if(v === "veye")  flyTo(Object.assign({el:1.6, az:orbit.az, dist:recenter?span*.62:orbit.dist, ty:5}, base), 850);
+  if(v === "veye")  flyTo(Object.assign({el:1.6, az:orbit.az, dist:recenter?span*.62:orbit.dist, ty:5 + groundHeight(base.tx, base.tz)}, base), 850);
 }
 function fitYard(){
   if(activeView === "vplan"){ setView("vplan", true); return; }
@@ -3532,13 +3717,13 @@ function fitYard(){
 }
 function focusSelection(){
   const o = selected();
-  if(!o || o.type === "boundary"){ fitYard(); return; }
+  if(!o || o.type === "boundary" || o.type === "slope"){ fitYard(); return; }
   const reach = o.type === "boundary" ? Math.max(yardBounds().w, yardBounds().h) : objReach(o)*2.6 + 16;
-  flyTo({tx:o.x, tz:o.y, dist:clamp(reach*1.5, 22, 900), ty:0}, 550);
+  flyTo({tx:o.x, tz:o.y, dist:clamp(reach*1.5, 22, 900), ty:groundHeight(o.x, o.y)}, 550);
 }
 /* slide the pivot to a point on the ground */
 function recenterOn(x, z, ms){
-  flyTo({tx:x, ty:0, tz:z}, ms || 420);
+  flyTo({tx:x, ty:groundHeight(x, z), tz:z}, ms || 420);
 }
 function nudge(dx, dz){
   camAnim = null;
@@ -3558,19 +3743,19 @@ function flying(){ return obsMode === "walk" || obsMode === "drone"; }
 /* What a walker bumps into: buildings, decks, fences, trunks (and low
    evergreen skirts); the property line keeps walkers in the yard. */
 function obsWorld(){
-  const obstacles = [];
+  const obstacles = [], foot = (...pts)=>TERR ? Math.max(...pts.map(p=>groundHeight(p.x, p.y))) : 0;
   for(const o of S.objects){
-    if(o.type === "structure" && o.poly) obstacles.push({kind:"poly", pts:worldPoly(o), h:o.height || 10});
-    else if(o.type === "deck" && o.poly) obstacles.push({kind:"poly", pts:worldPoly(o), h:deckHeight(o)});
-    else if(o.type === "fence") for(const e of fenceObjSegs(o, true)) obstacles.push({kind:"seg", a:e.A, b:e.B, h:o.height ?? 5});
+    if(o.type === "structure" && o.poly) obstacles.push({kind:"poly", pts:worldPoly(o), h:standHeight(o) + (o.height || 10)});
+    else if(o.type === "deck" && o.poly) obstacles.push({kind:"poly", pts:worldPoly(o), h:standHeight(o) + deckHeight(o)});
+    else if(o.type === "fence") for(const e of fenceObjSegs(o, true)) obstacles.push({kind:"seg", a:e.A, b:e.B, h:foot(e.A, e.B) + (o.height ?? 5)});
     else if(o.type === "tree"){
       const g = grown(o);
       const skirt = g.evergreen && crownBaseFt(g) < 3;
-      obstacles.push({kind:"circle", x:o.x, y:o.y, h:g.height,
+      obstacles.push({kind:"circle", x:o.x, y:o.y, h:groundHeight(o.x, o.y) + g.height,
         r: skirt ? Math.max(.6, g.spread/2*.7) : Math.max(.45, g.height*.016)});
     }
   }
-  if(S.fence.on && S.fence.height > 0) for(const e of fenceSegments()) obstacles.push({kind:"seg", a:e.A, b:e.B, h:S.fence.height});
+  if(S.fence.on && S.fence.height > 0) for(const e of fenceSegments()) obstacles.push({kind:"seg", a:e.A, b:e.B, h:foot(e.A, e.B) + S.fence.height});
   const b = yardBounds(), m = 120;
   return {lot:S.boundary, obstacles, bounds:{x0:b.x0-m, y0:b.y0-m, x1:b.x1+m, y1:b.y1+m}};
 }
@@ -3658,7 +3843,7 @@ function setObsMode(m){
     if(p){
       /* hand back to the orbit camera, looking where you were */
       const fx = -Math.sin(p.yaw), fy = -Math.cos(p.yaw), d = 30;
-      Object.assign(orbit, {tx:p.x + fx*d, tz:p.y + fy*d, ty:0, az:p.yaw/DEG, el:clamp(20 + p.alt*.3, 8, 70), dist:Math.max(d, p.alt*1.4)});
+      Object.assign(orbit, {tx:p.x + fx*d, tz:p.y + fy*d, ty:groundHeight(p.x + fx*d, p.y + fy*d), az:p.yaw/DEG, el:clamp(20 + p.alt*.3, 8, 70), dist:Math.max(d, p.alt*1.4)});
       activeView = "v3d";
       ["vplan","v3d","veye"].forEach(id=>$(id).setAttribute("aria-pressed", id === "v3d"));
     }
@@ -3759,6 +3944,7 @@ function loop(){
   post.render();
   updateLabels();
   updateShapeEditor();
+  updateSlopeEditor();
   updateReadout(sp);
   updateCompass();
 }
@@ -3787,7 +3973,7 @@ function updateLabels(){
     if(o.type === "planting" && !S.heat) continue;
     const st = bedStats.get(o.id);
     if(!st) continue;
-    const p = project(o.x, 1.2, o.y);
+    const p = project(o.x, 1.2 + groundHeight(o.x, o.y), o.y);
     if(p.z > 1) continue;
     const el = take(st.avg >= S.fullSun ? "sun" : "low");
     el.textContent = st.avg.toFixed(1)+" h";
@@ -3796,11 +3982,13 @@ function updateLabels(){
   if(measure.a && (measure.b || measure.live)){
     const b = measure.b || measure.live;
     const d = Math.hypot(b.x-measure.a.x, b.y-measure.a.y);
-    const p = project((measure.a.x+b.x)/2, .8, (measure.a.y+b.y)/2);
+    const mid = {x:(measure.a.x+b.x)/2, y:(measure.a.y+b.y)/2}, p = project(mid.x, .8 + groundHeight(mid.x, mid.y), mid.y);
     if(p.z <= 1){
       const el = take("meas");
       const ft = Math.floor(d), inch = Math.round((d-ft)*12);
       el.textContent = metric() ? (d*.3048).toFixed(2)+" m" : d.toFixed(1)+" ft · "+ft+"' "+inch+'"';
+      const up = groundHeight(b.x, b.y) - groundHeight(measure.a.x, measure.a.y);
+      if(Math.abs(up) >= .05) el.textContent += " · "+uL(Math.abs(up), metric() ? 2 : 1)+(up > 0 ? " higher" : " lower");
       el.style.left = p.x+"px"; el.style.top = (p.y-14)+"px";
     }
   }
@@ -3815,9 +4003,9 @@ function updateLabels(){
     for(const pl of bed.plants){
       const q = rot2(pl.x, pl.y, a), r = plantRadius(pl), wx = bed.x+q.x, wz = bed.y+q.y;
       const y = flat ? .1 + (F?.max || 0) : plantByKey(pl.k).h*(pl.s||1) + (F ? F.at(pl.x, pl.y) : 0);
-      const p = project(wx, y, wz);
+      const up = groundHeight(wx, wz), p = project(wx, y + up, wz);
       if(p.z > 1 || p.z < -1 || p.x < -20 || p.y < -20 || p.x > innerWidth+20 || p.y > innerHeight+20) continue;
-      const e = project(wx + camRight.x*r, y, wz + camRight.z*r);
+      const e = project(wx + camRight.x*r, y + up, wz + camRight.z*r);
       if(Math.hypot(e.x-p.x, e.y-p.y) < 9) continue;
       const el = take("pno" + (designing && design.sel === pl.id ? " on" : ""));
       el.textContent = nos.get(pl.k);
@@ -3826,7 +4014,7 @@ function updateLabels(){
   }
   for(let i=n;i<labelPool.length;i++) labelPool[i].style.display = "none";
   const o = selected();
-  const center = S.simple && o?.type === "tree" ? project(o.x, 0, o.y) : null;
+  const center = S.simple && o?.type === "tree" ? project(o.x, groundHeight(o.x, o.y), o.y) : null;
   treeCenter.hidden = !center || center.z < -1 || center.z > 1;
   if(!treeCenter.hidden){
     treeCenter.style.left = center.x+"px";
@@ -4007,7 +4195,7 @@ function updateShapeEditor(){
     element.style.visibility = clipped || panels.some(p=>r.right>p.left && r.left<p.right && r.bottom>p.top && r.top<p.bottom)
       ? "hidden" : "visible";
   };
-  const P = w.map(p=>project(p.x, .35, p.y));
+  const P = w.map(p=>project(p.x, .35 + groundHeight(p.x, p.y), p.y));
   shapeSvg.innerHTML = `<defs><mask id="shape-panel-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${innerWidth}" height="${innerHeight}">
     <rect width="${innerWidth}" height="${innerHeight}" fill="white"/>
     ${panels.map(p=>`<rect x="${p.left}" y="${p.top}" width="${p.width}" height="${p.height}" fill="black"/>`).join("")}
@@ -4181,8 +4369,25 @@ function ndc(x,y){
   const r = canvas.getBoundingClientRect();
   return {x:(x-r.left)/r.width*2-1, y:-(y-r.top)/r.height*2+1};
 }
+/* where a ray first meets sloping land, with `over` feet of fill on it */
+function landHit(ray, over){
+  const {origin:o, direction:d} = ray;
+  if(d.y >= -1e-6) return null;
+  const top = Math.max(0, TERR.max) + (over ? 4 : 0), t0 = Math.max(0, (top - o.y)/d.y), t1 = (Math.min(0, TERR.min) - o.y)/d.y;
+  if(t1 <= 0) return null;
+  const gap = t=>{ const x = o.x + d.x*t, z = o.z + d.z*t; return o.y + d.y*t - groundHeight(x, z) - (over ? over(x, z) : 0); };
+  const n = clamp(Math.ceil(Math.hypot(d.x, d.z)*(t1 - t0)/TERR.g), 4, 300);
+  let a = t0, b = t1;
+  for(let i = 1; i <= n; i++){ const t = t0 + (t1 - t0)*i/n; if(gap(t) <= 0){ b = t; break; } a = t; }
+  for(let i = 0; i < 24; i++){ const m = (a + b)/2; if(gap(m) > 0) a = m; else b = m; }
+  return {x:o.x + d.x*b, y:o.z + d.z*b};
+}
 function groundAt(sx, sy){
   raycaster.setFromCamera(ndc(sx,sy), camera);
+  if(TERR){
+    const bed = design && designBed(), F = bed && bedFillOf(bed);
+    return landHit(raycaster.ray, F ? (x, y)=>{ const l = localOf(bed, x, y); return F.at(l.x, l.y); } : null);
+  }
   const hit = new THREE.Vector3();
   if(!raycaster.ray.intersectPlane(GROUND, hit)) return null;
   const F = design && designBed() && bedFillOf(designBed());
@@ -4203,7 +4408,8 @@ function pickObject(sx, sy){
   objGroup.updateMatrixWorld(true);
   const hits = raycaster.intersectObjects(objGroup.children, true);
   if(S.simple){
-    const p = raycaster.ray.intersectPlane(CANOPY_PLANE, new THREE.Vector3());
+    let p = raycaster.ray.intersectPlane(CANOPY_PLANE, new THREE.Vector3());
+    if(TERR){ const g = landHit(raycaster.ray); p = g && new THREE.Vector3(g.x, groundHeight(g.x, g.y) + .07, g.y); }
     if(p){
       for(const o of S.objects){
         if(o.type !== "tree") continue;
@@ -4273,7 +4479,7 @@ canvas.addEventListener("pointerdown", e=>{
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if(pointers.size === 2){
-    mode = "pinch"; dragObj = null;
+    mode = "pinch"; dragObj = null; slopeUI.down = null; if(slopeUI.draw && !slopeUI.draw.waiting) slopeUI.draw = null;
     const p = [...pointers.values()];
     pinch = {d0:Math.max(1, Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y)), s0:orbit.dist,
              mx:(p[0].x+p[1].x)/2, my:(p[0].y+p[1].y)/2};
@@ -4301,6 +4507,7 @@ canvas.addEventListener("pointerdown", e=>{
     mode = "measure";
     return;
   }
+  if(S.sel === SLOPE && !obsMode){ slopePointerDown(e); return; }
   if(design){
     /* Designing a bed: the pointer works on its plants, never on the yard. */
     const bed = designBed(), g = groundAt(e.clientX, e.clientY);
@@ -4366,6 +4573,11 @@ canvas.addEventListener("pointermove", e=>{
     if(g){ measure.live = snapPt(g); drawMeasureLine(); }
     return;
   }
+  if(mode === "slopeline" && slopeUI.draw){
+    const g = groundAt(e.clientX, e.clientY);
+    if(g){ slopeUI.draw.b = g; markDirty(); }
+    return;
+  }
   if(mode === "plant" && dragPlant){
     const bed = designBed(), g = groundAt(e.clientX, e.clientY);
     if(bed && g){
@@ -4411,6 +4623,7 @@ function endPointer(e){
     mode = "pan";
   }
   if(mode === "drag") scheduleCompute();
+  slopePointerUp(e);
   if(mode === "plant"){
     if(plantMoved){ scheduleCompute(); syncProject(); }
     dragPlant = null; panelFor = null; drawPanel();
@@ -4462,8 +4675,8 @@ function drawMeasureLine(){
   const b = measure.b || measure.live;
   if(!measure.a || !b) return;
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute([measure.a.x,OVER+.2,measure.a.y, b.x,OVER+.2,b.y],3));
-  measureLine = new THREE.Line(geo, new THREE.LineBasicMaterial({color:0x7fd4e8}));
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(laid([measure.a.x,OVER+.2,measure.a.y, b.x,OVER+.2,b.y]),3));
+  measureLine = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color:0x7fd4e8}));
   measureLine.renderOrder = 5;
   helperGroup.add(measureLine);
   markDirty();
@@ -4517,6 +4730,7 @@ function addObject(kind, p){
 }
 function removeSelected(){
   if(S.sel === BOUNDARY) return;
+  if(S.sel === SLOPE){ removeSlopePick(); return; }
   const m = meshes.get(S.sel);
   if(m){ objGroup.remove(m); disposeTree(m); meshes.delete(S.sel); markShadows(); }
   S.objects = S.objects.filter(o=>o.id !== S.sel);
@@ -4531,8 +4745,11 @@ function select(id){
   document.body.classList.toggle("hassel", id != null);
   if(id == null && document.getElementById("inspector")?.classList.contains("open")) openSheet(false);
   const lbl = document.getElementById("sheetlbl");
-  if(lbl) lbl.textContent = id === BOUNDARY ? "Edit property line" : id != null ? "Edit " + (S.objects.find(o=>o.id === id)?.name || "item") : "Edit";
+  if(lbl) lbl.textContent = id === BOUNDARY ? "Edit property line" : id === SLOPE ? "Edit yard slope" : id != null ? "Edit " + (S.objects.find(o=>o.id === id)?.name || "item") : "Edit";
   if(id !== BOUNDARY && !S.objects.find(o=>o.id===id)){ nodeEdit = false; activeNode = null; }
+  if(id !== SLOPE){ slopeUI.pick = slopeUI.adding = slopeUI.draw = null; syncSlopeBar(); }
+  document.body.classList.toggle("sloping", id === SLOPE);
+  buildContours();
   updateSelection();
   drawPanel();
   drawList();
@@ -4562,7 +4779,7 @@ function updatePlantRing(){
   if(pl){
     const w = plantWorld(bed, pl), r = plantRadius(pl);
     plantRing = ringMesh(r, Math.max(.07, r*.07), 0xffb43f, .95);
-    plantRing.position.set(w.x, OVER + .14 + (bedFillOf(bed)?.max || 0), w.y);
+    plantRing.position.set(w.x, OVER + .14 + (bedFillOf(bed)?.max || 0) + groundHeight(w.x, w.y), w.y);
     helperGroup.add(plantRing);
   }
   markDirty();
@@ -5483,7 +5700,7 @@ function inspectorHeader(o){
   const tag = $("seltag"), sub = $("selsub"), tags = $("seltags");
   if(!o){ tag.textContent = ""; sub.textContent = ""; tags.innerHTML = ""; return; }
   const p = presetFor(o);
-  const kind = {tree:"Tree", bed:"Garden bed", planting:design ? "Planting bed · Designing" : "Planting bed", structure:"Building", deck:"Deck", driveway:"Driveway", sidewalk:"Sidewalk", boundary:"Property"}[o.type] || o.type;
+  const kind = {tree:"Tree", bed:"Garden bed", planting:design ? "Planting bed · Designing" : "Planting bed", structure:"Building", deck:"Deck", driveway:"Driveway", sidewalk:"Sidewalk", boundary:"Property", slope:"Advanced"}[o.type] || o.type;
   tag.textContent = o.type === "tree" ? [kind, o.evergreen ? "Evergreen" : "Deciduous", p ? p.gn : "Custom"].join(" · ") : kind;
   sub.textContent = p?.sci || "";
   let t = "";
@@ -5649,6 +5866,7 @@ function drawPanel(){
   }
   title.textContent = o.type === "boundary" ? "Property line" : o.name;
   inspectorHeader(o);
+  if(o.type === "slope"){ drawSlopePanel(); return; }
   if(design && (design.bedId !== o.id || !isPlanting(o))) exitDesign(true);
   if(design && design.sel != null && !designPlant()) design.sel = null;
   const key = [o.id, nodeEdit, activeNode, o.poly?o.poly.length:0, o.type === "tree" ? o.name + (o.planted ? "|p" : "") : "",
@@ -6095,6 +6313,365 @@ props.addEventListener("change", e=>{
   scheduleHist();
   panelFor = "init"; drawPanel(); drawList(); markDirty();
 });
+
+/* ============================================================ yard slope ---
+   An advanced option, off until its switch in the Lot panel is on. Shaping
+   the slope is a mode, like a selection of its own (S.sel === SLOPE): the
+   inspector holds the settings, level lines are drawn over the lawn, and
+   each slope line and height pin has handles on the yard. Every handle has
+   a dot, which moves it, and a label, which is pulled up or down to change
+   the height. */
+const slopeUI = {pick:null, adding:null, draw:null, down:null, drag:null};
+const PULL = .04;                          // feet of height per pixel of drag
+const slopeItem = (pick = slopeUI.pick)=>pick && S.slope[pick.kind === "line" ? "lines" : "pins"].find(i=>i.id === pick.id) || null;
+const slopeId = ()=>1 + Math.max(0, ...S.slope.lines.map(l=>l.id), ...S.slope.pins.map(p=>p.id));
+const hUnit = v=>uL(v, metric() ? 2 : 1);
+const signed = v=>Math.abs(v) < .05 ? "level" : (v > 0 ? "+" : "−") + hUnit(Math.abs(v));
+const lineLength = l=>Math.hypot(l.x1 - l.x0, l.y1 - l.y0);
+
+/* Redraw the yard after the slope changed. While something is being dragged
+   only the lawn and what shows its shape keep up; the rest follows. */
+let landTimer = 0, landFrame = 0;
+function landChanged(live){
+  clearTimeout(landTimer);
+  if(live){
+    landTimer = setTimeout(()=>landChanged(false), 250);
+    landFrame ||= requestAnimationFrame(()=>{
+      landFrame = 0;
+      if(!refreshTerrain() || !groundMesh) return;
+      groundMesh.geometry.dispose(); groundMesh.geometry = TERR ? laidLawn() : flatPoly(S.boundary);
+      buildEdgeLine(); buildContours();
+      for(const o of S.objects){ const m = meshes.get(o.id); if(m) m.position.y = standHeight(o); }
+      markShadows();
+    });
+    return;
+  }
+  cancelAnimationFrame(landFrame); landFrame = 0;
+  buildGround(); buildFence(); syncEdging(); updateSelection();
+  scheduleCompute(); syncSlopeUI(); markDirty();
+}
+/* level lines, so a gentle slope can be read at all */
+let contourLines = null;
+function buildContours(){
+  contourLines = dropHelper(contourLines);
+  if(!TERR || S.sel !== SLOPE) return;
+  const range = TERR.max - TERR.min, step = range <= 1.5 ? .25 : range <= 4 ? .5 : range <= 9 ? 1 : 2;
+  const c = contours(TERR, step, (x, y)=>pointInPoly(S.boundary, x, y)), pts = [];
+  for(let i = 0; i < c.length; i += 3) pts.push(c[i], c[i + 2], c[i + 1]);
+  if(!pts.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  contourLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color:0xfff3cf, transparent:true, opacity:.6, depthWrite:false}));
+  contourLines.position.y = OVER + .05; contourLines.renderOrder = 3;
+  contourLines.userData.step = step;
+  helperGroup.add(contourLines);
+}
+
+function enterSlope(){
+  if(obsMode) exitObserve();
+  select(SLOPE); setTool("select");
+  setNavCollapsed(true);
+  if(activeView !== "v3d") setView("v3d");
+  if(!isPhone()) return;
+  openSheet(true);
+  /* aim below the yard, so all of it shows above the sheet */
+  const b = gridBounds(), c = gridToWorld({x:b.cx, y:b.cy}), span = Math.max(b.w, b.h);
+  flyTo({tx:c.x, tz:c.y, ty:-span*.75, dist:span*3.1, el:46}, 600);
+}
+function slopePick(kind, id){
+  slopeUI.pick = kind ? {kind, id} : null;
+  drawPanel(); markDirty();
+}
+function slopeAdd(kind){
+  if(kind && slopeFull(S.slope, kind)){ toast(kind === "line" ? "That's as many slope lines as a yard can have" : "That's as many pins as a yard can have"); return; }
+  slopeUI.adding = kind; slopeUI.draw = null;
+  if(kind){ slopeUI.pick = null; setTool("select"); if(isPhone()) openSheet(false); }
+  canvas.style.cursor = kind ? "crosshair" : "default";
+  drawPanel(); syncSlopeBar(); markDirty();
+}
+function removeSlopePick(){
+  const it = slopeItem();
+  if(!it) return;
+  const list = slopeUI.pick.kind === "line" ? "lines" : "pins";
+  S.slope[list] = S.slope[list].filter(i=>i !== it);
+  slopeUI.pick = null;
+  landChanged(); drawPanel();
+}
+/* a bar over the yard says what to do next while something is being added */
+function syncSlopeBar(){
+  let bar = $("slopebar");
+  if(!bar){
+    document.body.insertAdjacentHTML("beforeend", `<div id="slopebar" class="tipbar" hidden><span role="status"></span><button class="btn solid">Cancel</button></div>`);
+    bar = $("slopebar");
+    bar.querySelector("button").addEventListener("click", ()=>slopeAdd(null));
+  }
+  bar.hidden = !slopeUI.adding;
+  bar.querySelector("span").textContent = slopeUI.adding === "pin" ? "Tap the yard where you know the height"
+    : slopeUI.draw?.waiting ? "Now tap where the slope ends" : "Drag from where the slope starts to where it ends";
+}
+/* ---------- on the yard ---------- */
+function slopePointerDown(e){
+  const g = slopeUI.adding && e.button === 0 ? groundAt(e.clientX, e.clientY) : null;
+  slopeUI.down = {x:e.clientX, y:e.clientY};
+  if(g && slopeUI.adding === "line"){
+    slopeUI.draw = {a:slopeUI.draw?.waiting ? slopeUI.draw.a : g, b:g};
+    mode = "slopeline"; markDirty();
+    return;
+  }
+  mode = activeView === "vplan" ? "pan" : "orbit";
+  if(mode === "pan") panGrab = grabPan(e.clientX, e.clientY);
+}
+function slopePointerUp(e){
+  const down = slopeUI.down;
+  slopeUI.down = null;
+  if(S.sel !== SLOPE || !down || e.type !== "pointerup") return;
+  const tap = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6, one = v=>+v.toFixed(1);
+  if(mode === "slopeline" && slopeUI.draw){
+    const {a, b} = slopeUI.draw;
+    if(Math.hypot(b.x - a.x, b.y - a.y) < 4){ slopeUI.draw = {a, b:a, waiting:true}; syncSlopeBar(); markDirty(); return; }     // a tap: the next one is the far end
+    const l = {id:slopeId(), x0:one(a.x), y0:one(a.y), x1:one(b.x), y1:one(b.y), rise:-2, curve:.5};
+    S.slope.lines.push(l); slopeUI.adding = slopeUI.draw = null; slopeUI.pick = {kind:"line", id:l.id};
+  } else if(slopeUI.adding === "pin" && tap){
+    const g = groundAt(e.clientX, e.clientY);
+    if(!g) return;
+    /* a new pin holds the ground where it already is, until it is pulled */
+    const p = {id:slopeId(), x:one(g.x), y:one(g.y), h:one(groundHeight(g.x, g.y)), reach:REACH.def};
+    S.slope.pins.push(p); slopeUI.adding = null; slopeUI.pick = {kind:"pin", id:p.id};
+  } else if(tap && !slopeUI.adding && slopeUI.pick){ slopePick(null); return; }
+  else return;
+  canvas.style.cursor = "default";
+  syncSlopeBar(); landChanged(); drawPanel();
+}
+/* the handles: DOM over the canvas, so they stay big enough for a finger */
+const slopeEdit = document.createElement("div");
+slopeEdit.id = "slopeEdit";
+slopeEdit.innerHTML = `<svg aria-hidden="true"></svg>`;
+shapeEdit.after(slopeEdit);
+let slopeHandles = [], slopeHandleKey = "";
+function slopeHandleList(){
+  const out = [];
+  for(const l of S.slope.lines) out.push({kind:"line", id:l.id, end:0, label:false}, {kind:"line", id:l.id, end:1, label:true});
+  for(const p of S.slope.pins) out.push({kind:"pin", id:p.id, label:true});
+  return out;
+}
+const handleSpot = (h, it)=>h.kind === "pin" ? {x:it.x, y:it.y} : h.end ? {x:it.x1, y:it.y1} : {x:it.x0, y:it.y0};
+function buildSlopeHandles(){
+  slopeHandles.forEach(h=>{ h.dot.remove(); h.chip?.remove(); });
+  slopeHandles = slopeHandleList();
+  for(const h of slopeHandles){
+    const name = h.kind === "pin" ? "Height pin" : h.end ? "End of slope line" : "Start of slope line";
+    h.dot = document.createElement("button");
+    h.dot.className = "sl-dot "+h.kind; h.dot.title = name+": drag to move"; h.dot.setAttribute("aria-label", h.dot.title);
+    slopeEdit.append(h.dot);
+    dragHandle(h, h.dot, (it, e, d)=>{
+      const g = groundAt(e.clientX + d.ox, e.clientY + d.oy);
+      if(!g) return;
+      const x = +g.x.toFixed(1), y = +g.y.toFixed(1);
+      if(h.kind === "pin"){ it.x = x; it.y = y; return; }
+      const other = h.end ? {x:it.x0, y:it.y0} : {x:it.x1, y:it.y1};
+      if(Math.hypot(x - other.x, y - other.y) < 4) return;
+      if(h.end){ it.x1 = x; it.y1 = y; } else { it.x0 = x; it.y0 = y; }
+    });
+    if(!h.label) continue;
+    const key = h.kind === "pin" ? "h" : "rise";
+    h.chip = document.createElement("button");
+    h.chip.className = "sl-chip";
+    h.chip.innerHTML = `<i aria-hidden="true">↕</i><span></span>`;
+    h.chip.title = "Pull up or down to change the height (or use the arrow keys)";
+    slopeEdit.append(h.chip);
+    dragHandle(h, h.chip, (it, e, d)=>{ it[key] = tidyHeight(d.from[key] + (d.y - e.clientY)*PULL); });
+    h.chip.addEventListener("keydown", e=>{
+      const it = slopeItem(h), by = {ArrowUp:1, ArrowDown:-1}[e.key];
+      if(!it || !by) return;
+      e.preventDefault(); e.stopPropagation();
+      it[key] = tidyHeight(it[key] + by*(e.shiftKey ? 1 : .1));
+      slopeUI.pick = {kind:h.kind, id:h.id};
+      landChanged(true); drawPanel(); markDirty();
+    });
+  }
+}
+const tidyHeight = v=>rnd(clamp(v, -SLOPE_MAX, SLOPE_MAX), 1);
+function dragHandle(h, el, move){
+  let d = null;
+  el.addEventListener("pointerdown", e=>{
+    e.stopPropagation(); e.preventDefault();
+    el.focus({preventScroll:true, focusVisible:false});
+    const it = slopeItem(h);
+    if(!it || (e.pointerType === "mouse" && e.button !== 0)) return;
+    camAnim = null;
+    el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect();
+    d = {id:e.pointerId, y:e.clientY, x:e.clientX, from:{...it}, moved:false, ox:r.left + r.width/2 - e.clientX, oy:r.top + r.height/2 - e.clientY};
+    slopeUI.pick = {kind:h.kind, id:h.id};
+    drawPanel(); markDirty();
+  });
+  el.addEventListener("pointermove", e=>{
+    const it = d && d.id === e.pointerId ? slopeItem(h) : null;
+    if(!it) return;
+    if(!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 3) return;
+    d.moved = true;
+    move(it, e, d);
+    landChanged(true); syncSlopePanel(); markDirty();
+  });
+  const end = e=>{
+    if(!d || d.id !== e.pointerId) return;
+    const moved = d.moved; d = null;
+    if(moved){ landChanged(); drawPanel(); }
+    else if(isPhone() && e.type === "pointerup") openSheet(true);
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+function updateSlopeEditor(){
+  const on = S.sel === SLOPE && S.slope.on && !obsMode;
+  slopeEdit.classList.toggle("on", on);
+  if(!on) return;
+  const key = slopeHandleList().map(h=>h.kind + h.id + (h.end ?? "")).join();
+  if(key !== slopeHandleKey){ slopeHandleKey = key; buildSlopeHandles(); }
+  const at = (x, y, up = .2)=>project(x, groundHeight(x, y) + up, y), seen = p=>p.z < 1 && p.z > -1;
+  let svg = "";
+  const path = (a, b, cls)=>{
+    const n = 24, pts = [];
+    for(let i = 0; i <= n; i++){ const p = at(a.x + (b.x - a.x)*i/n, a.y + (b.y - a.y)*i/n); if(seen(p)) pts.push(p.x.toFixed(1)+","+p.y.toFixed(1)); }
+    svg += `<polyline class="${cls}" points="${pts.join(" ")}"/>`;
+  };
+  const picked = h=>slopeUI.pick?.kind === h.kind && slopeUI.pick.id === h.id;
+  for(const l of S.slope.lines) path({x:l.x0, y:l.y0}, {x:l.x1, y:l.y1}, picked({kind:"line", id:l.id}) ? "on" : "");
+  if(slopeUI.draw){
+    path(slopeUI.draw.a, slopeUI.draw.b, "new");
+    const p = at(slopeUI.draw.a.x, slopeUI.draw.a.y);
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="7"/>`;
+  }
+  for(const h of slopeHandles){
+    const it = slopeItem(h);
+    if(!it) continue;
+    const spot = handleSpot(h, it), p = at(spot.x, spot.y), vis = seen(p) ? "visible" : "hidden";
+    h.dot.style.left = p.x+"px"; h.dot.style.top = p.y+"px"; h.dot.style.visibility = vis;
+    h.dot.classList.toggle("on", !!picked(h));
+    if(!h.chip) continue;
+    h.chip.style.left = p.x+"px"; h.chip.style.top = (p.y - 40)+"px"; h.chip.style.visibility = vis;
+    h.chip.classList.toggle("on", !!picked(h));
+    const v = h.kind === "pin" ? it.h : it.rise, text = signed(v);
+    h.chip.lastElementChild.textContent = text;
+    h.chip.setAttribute("aria-label", (h.kind === "pin" ? "Height of pin: " : "Height at the end of the line: ") + text);
+    if(vis === "visible") svg += `<line x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="${p.y - 28}"/>`;
+  }
+  slopeEdit.firstElementChild.innerHTML = svg;
+}
+/* ---------- the panel ---------- */
+const slopeSlider = (label, key, lo, hi, step, value, unit, ends)=>`<div class="sl"><div class="slh"><label>${label}</label><span class="slv">`
+  + `<input type="number" data-slope="${key}" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${label}"><i>${unit}</i></span></div>`
+  + `<input type="range" data-slope="${key}" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${label}">`
+  + (ends ? `<div class="slends"><span>${ends[0]}</span><span>${ends[1]}</span></div>` : "") + `</div>`;
+/* what each setting shows, and how a typed value goes back into the plan */
+const SLOPE_KEYS = {
+  rise:{get:l=>dl(Math.abs(l.rise), metric() ? 2 : 1), set:(l, v)=>{ l.rise = tidyHeight(Math.abs(fromDl(v)))*(slopeDown(l) ? -1 : 1); }},
+  curve:{get:l=>Math.round(l.curve*100), set:(l, v)=>{ l.curve = clamp(v/100, 0, 1); }},
+  h:{get:p=>dl(p.h, metric() ? 2 : 1), set:(p, v)=>{ p.h = rnd(clamp(fromDl(v), -SLOPE_MAX, SLOPE_MAX), 2); }},
+  reach:{get:p=>dl(p.reach, metric() ? 1 : 0), set:(p, v)=>{ p.reach = clamp(fromDl(v), REACH.min, REACH.max); }}
+};
+/* a line set to zero remembers which way it was going */
+const slopeDown = l=>l.rise < 0 || (l.rise === 0 && slopeUI.down0 !== false);
+function slopeFacts(l){
+  const L = lineLength(l), last = (lineShare(l, 1) - lineShare(l, .9))/.1, pct = v=>Math.abs(l.rise/L*v*100).toFixed(1)+"%";
+  return l.curve < .03 ? `${uL(L)} long, an even ${pct(1)} grade.` : `${uL(L)} long. ${pct(1)} on average, ${pct(last)} by the end.`;
+}
+/* the land cut through along a line, or through a pin from front to back */
+function slopeProfile(){
+  const it = slopeItem();
+  if(!it) return "";
+  const pin = slopeUI.pick.kind === "pin", b = yardBounds();
+  const a = pin ? {x:it.x, y:it.y} : {x:it.x0, y:it.y0}, L = pin ? 1 : lineLength(it), d = pin ? {x:0, y:-1} : {x:(it.x1 - it.x0)/L, y:(it.y1 - it.y0)/L};
+  let t0 = Infinity, t1 = -Infinity;
+  const far = Math.hypot(b.w, b.h);
+  for(let t = -far; t <= far; t += 1) if(pointInPoly(S.boundary, a.x + d.x*t, a.y + d.y*t)){ t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+  if(!(t1 - t0 > 2)) return "";
+  const W = 300, H = 96, n = 90, hs = Array.from({length:n + 1}, (_, i)=>{ const t = t0 + (t1 - t0)*i/n; return groundHeight(a.x + d.x*t, a.y + d.y*t); });
+  const hi = Math.max(0, ...hs), lo = Math.min(0, ...hs), flat = (W - 20)/(t1 - t0), k = Math.min(58/Math.max(.5, hi - lo), flat*8), X = t=>10 + (t - t0)*flat, Y = h=>22 + (58 - (hi - lo)*k)/2 + (hi - h)*k;
+  const line = hs.map((h, i)=>(i ? "L" : "M") + X(t0 + (t1 - t0)*i/n).toFixed(1) + " " + Y(h).toFixed(1)).join("");
+  const mark = (t, cls)=>t < t0 || t > t1 ? "" : `<circle class="${cls}" cx="${X(t).toFixed(1)}" cy="${Y(groundHeight(a.x + d.x*t, a.y + d.y*t)).toFixed(1)}" r="4"/>`;
+  const times = k/flat;
+  return `<figure class="slprof"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of the ground">`
+    + `<path class="soil" d="${line}L${W - 10} ${H}L10 ${H}Z"/><path class="level" d="M10 ${Y(0).toFixed(1)}H${W - 10}"/><path class="turf" d="${line}"/>${mark(0, "a")}${pin ? "" : mark(L, "b")}</svg>`
+    + `<figcaption>Side view${times > 1.2 ? `, heights drawn ${Math.round(times)}× taller` : ""}. The dashed line is level.</figcaption></figure>`;
+}
+function drawSlopePanel(){
+  panelFor = SLOPE; lastPanelId = SLOPE;
+  const {lines, pins} = S.slope, it = slopeItem(), kind = it && slopeUI.pick.kind, u = lu(), fine = metric() ? .05 : .1;
+  if(!it) slopeUI.pick = null;
+  const row = (k, i, n, text)=>`<button data-slopepick="${k}:${i.id}" aria-pressed="${kind === k && it === i}"><svg class="ic"><use href="#${k === "line" ? "i-slope" : "i-pin"}"/></svg>`
+    + `<span class="tx"><span class="nm">${k === "line" ? "Slope line" : "Height pin"}${n > 1 || (k === "line" ? lines : pins).length > 1 ? " "+n : ""}</span><span class="mt">${text}</span></span></button>`;
+  let html = `<div class="btnrow"><button class="btn${lines.length || pins.length ? "" : " accent"}" data-slopeact="line" aria-pressed="${slopeUI.adding === "line"}">Add slope line</button>`
+    + `<button class="btn" data-slopeact="pin" aria-pressed="${slopeUI.adding === "pin"}">Add height pin</button></div>`;
+  if(!lines.length && !pins.length) html += `<p class="hint">Start with a slope line: draw it the way the ground runs, from where the slope starts to where it ends, then set how far it falls or rises.</p>`
+    + `<p class="hint">Use height pins for spots you've measured, or for a dip or a mound.</p>`;
+  else html += `<div class="objlist sllist">` + lines.map((l, i)=>row("line", l, i + 1, `<span data-slopeout="line:${l.id}">${lineText(l)}</span>`)).join("")
+    + pins.map((p, i)=>row("pin", p, i + 1, `<span data-slopeout="pin:${p.id}">${pinText(p)}</span>`)).join("") + `</div>`;
+  if(kind === "line"){
+    html += `<div class="slbox"><div class="seg tiny" role="group" aria-label="Which way the ground goes"><button data-slopeway="-1" aria-pressed="${slopeDown(it)}">Falls</button><button data-slopeway="1" aria-pressed="${!slopeDown(it)}">Rises</button></div>`
+      + slopeSlider("How far, in all", "rise", 0, dl(10, 1), fine, SLOPE_KEYS.rise.get(it), u)
+      + slopeSlider("Gets steeper", "curve", 0, 100, 5, SLOPE_KEYS.curve.get(it), "%", ["Even grade", "Starts gently"])
+      + `<p class="hint" data-slopefacts>${slopeFacts(it)}</p></div>`;
+  } else if(kind === "pin"){
+    html += `<div class="slbox">` + slopeSlider("Height", "h", dl(-10, 1), dl(10, 1), fine, SLOPE_KEYS.h.get(it), u, ["Lower", "Higher"])
+      + slopeSlider("Blends out over", "reach", dl(REACH.min, 1), dl(REACH.max, 1), metric() ? .5 : 1, SLOPE_KEYS.reach.get(it), u)
+      + `<p class="hint">Heights are measured from where the yard is level. Pins whose blends meet are joined smoothly.</p></div>`;
+  }
+  if(it) html += `<div data-slopeprofile>${slopeProfile()}</div>`;
+  if(TERR) html += `<p class="hint" data-slopelines>${contourText()}</p>`;
+  html += `<div class="btnrow">${it ? `<button class="btn danger" data-slopeact="remove">Remove this ${kind === "line" ? "line" : "pin"}</button>` : ""}<button class="btn solid" data-slopeact="done">Done</button></div>`;
+  props.innerHTML = html;
+  syncRanges(props);
+}
+const lineText = l=>Math.abs(l.rise) < .05 ? "Level" : `${l.rise < 0 ? "Falls" : "Rises"} ${hUnit(Math.abs(l.rise))} over ${uL(lineLength(l))}`;
+const pinText = p=>Math.abs(p.h) < .05 ? "Level" : `${hUnit(Math.abs(p.h))} ${p.h < 0 ? "below" : "above"} level`;
+const contourText = ()=>contourLines ? `Pale lines on the lawn are ${metric() ? dl(contourLines.userData.step, 2)+" m" : contourLines.userData.step+" ft"} of height apart. Buildings and patios stay level.` : "Buildings and patios stay level.";
+/* keep the open panel true while a handle or a slider moves, without redrawing it */
+function syncSlopePanel(){
+  const it = slopeItem();
+  if(!it || S.sel !== SLOPE) return;
+  props.querySelectorAll("input[data-slope]").forEach(i=>{ if(document.activeElement !== i) i.value = SLOPE_KEYS[i.dataset.slope].get(it); });
+  props.querySelectorAll("[data-slopeway]").forEach(b=>b.setAttribute("aria-pressed", (b.dataset.slopeway === "-1") === slopeDown(it)));
+  const out = props.querySelector(`[data-slopeout="${slopeUI.pick.kind}:${it.id}"]`);
+  if(out) out.textContent = slopeUI.pick.kind === "line" ? lineText(it) : pinText(it);
+  const facts = props.querySelector("[data-slopefacts]");
+  if(facts) facts.textContent = slopeFacts(it);
+  /* once the land itself has caught up */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const pr = props.querySelector("[data-slopeprofile]"), ln = props.querySelector("[data-slopelines]");
+    if(pr && slopeItem()) pr.innerHTML = slopeProfile();
+    if(ln) ln.textContent = contourText();
+  }));
+  syncRanges(props);
+}
+props.addEventListener("input", e=>{
+  const key = e.target.dataset.slope, it = key && slopeItem(), v = parseFloat(e.target.value);
+  if(!it || !Number.isFinite(v)) return;
+  SLOPE_KEYS[key].set(it, v);
+  landChanged(true); syncSlopePanel(); markDirty();
+});
+props.addEventListener("click", e=>{
+  const pick = e.target.closest("[data-slopepick]"), way = e.target.closest("[data-slopeway]"), act = e.target.closest("[data-slopeact]")?.dataset.slopeact;
+  if(pick){ const [kind, id] = pick.dataset.slopepick.split(":"); slopeUI.adding = slopeUI.draw = null; syncSlopeBar(); slopePick(kind, +id); }
+  else if(way){
+    const l = slopeItem(), sign = +way.dataset.slopeway;
+    if(!l) return;
+    slopeUI.down0 = sign < 0;
+    l.rise = Math.abs(l.rise)*sign || 0;
+    landChanged(); drawPanel();
+  }
+  else if(act === "line" || act === "pin") slopeAdd(slopeUI.adding === act ? null : act);
+  else if(act === "remove") removeSlopePick();
+  else if(act === "done"){ select(null); openSheet(false); markDirty(); }
+});
+/* ---------- the switch, in the Lot panel ---------- */
+function syncSlopeUI(){
+  const {on, lines, pins} = S.slope, n = [lines.length && `${lines.length} slope line${lines.length > 1 ? "s" : ""}`, pins.length && `${pins.length} height pin${pins.length > 1 ? "s" : ""}`].filter(Boolean).join(" and ");
+  $("slopeon").checked = on;
+  $("slopeshape").parentElement.hidden = !on;
+  $("slopehint").textContent = on ? (n ? `This yard has ${n}. Turn it off to see the yard level; your slope is kept.` : "Draw how the ground runs and the yard bends to match.")
+    : n ? `Off, so the yard is drawn level. Your ${n} ${lines.length + pins.length > 1 ? "are" : "is"} kept.` : "For yards that aren't level. Shade and sun hours follow the slope.";
+}
 
 /* ============================================================ dock lists --- */
 function drawList(){
@@ -7003,6 +7580,13 @@ $("editBoundary").addEventListener("click", ()=>{
   if(window.innerWidth <= 1020) openSheet(true);
   toast("Drag the corners, or tap a length to type it");
 });
+$("slopeon").addEventListener("change", e=>{
+  S.slope.on = e.target.checked;
+  if(!S.slope.on && S.sel === SLOPE) select(null);
+  landChanged();
+  if(S.slope.on && !S.slope.lines.length && !S.slope.pins.length) enterSlope();
+});
+$("slopeshape").addEventListener("click", enterSlope);
 $("gridReferenceButton").addEventListener("click", ()=>{
   select(BOUNDARY);
   if(window.innerWidth <= 1020) openSheet(true);
@@ -7071,6 +7655,8 @@ document.addEventListener("keydown", e=>{
       exitDesign(); return;
     }
     if(nodeEdit){ nodeEdit = false; activeNode = null; panelFor = null; drawPanel(); markDirty(); return; }
+    if(slopeUI.adding){ slopeAdd(null); return; }
+    if(slopeUI.pick){ slopePick(null); return; }
     if(tool !== "select"){ setTool("select"); return; }
     if(S.sel != null){ select(null); openSheet(false); markDirty(); return; }
   }
@@ -7420,6 +8006,7 @@ function loadState(data, frame){
       if(o.fill !== undefined){ if(Number.isFinite(o.fill)) o.fill = clamp(o.fill, 0, FILL_MAX); else delete o.fill; }
       if(o.edging !== undefined){ o.edging = edgingSpec(o.edging); if(o.edging.style === "none") delete o.edging; }
     }
+    S.slope = cleanSlope(S.slope);
     if(S.plantView !== "symbols") S.plantView = "plants";
     if(!Array.isArray(S.customPlants)) S.customPlants = [];
     setCustomPlants(S.customPlants);
@@ -7436,7 +8023,7 @@ function loadState(data, frame){
     applySimpleChrome();
     syncInputs(); buildGround(); rebuildAll(); buildArc(); drawMeasureLine();
     const keep = S.sel;
-    select(keep != null && (keep === BOUNDARY || S.objects.some(o=>o.id === keep)) ? keep : null);
+    select(keep != null && (keep === BOUNDARY || (keep === SLOPE && S.slope.on) || S.objects.some(o=>o.id === keep)) ? keep : null);
     scheduleCompute();
     if(frame) fitYard();
   } finally {
@@ -7479,6 +8066,7 @@ function stepHist(d){
   if(n < 0 || n >= hist.stack.length){ toast(d < 0 ? "Nothing left to undo" : "Nothing to redo"); return; }
   hist.i = n;
   loadState(JSON.parse(hist.stack[n]), false);
+  hist.stack[n] = JSON.stringify(S);      // as loaded, or the next step would take the tidying-up for a new edit
   histBtns();
   toast(d < 0 ? "Undone" : "Redone");
 }
@@ -7565,6 +8153,7 @@ function syncInputs(){
   $("heat").checked = S.heat; $("leaf").checked = S.leafSeason;
   $("mins").value = S.fullSun; $("mins2").value = S.fullSun;
   syncLotFields();
+  syncSlopeUI();
   drawFenceTiles(); drawNorthDial(); drawLotPlan(); syncLayers(); syncProject();
   syncRanges(document);
 }
@@ -7742,7 +8331,7 @@ function init(){
   renderer.toneMapping = THREE.NoToneMapping;      // ACES happens once, at the end of the post chain
   scene = new THREE.Scene();
   perspectiveCamera = new THREE.PerspectiveCamera(38, 1, .4, 5000);
-  observer = new Observer({camera:perspectiveCamera, canvas, world:obsWorld, onMove:obsMoved});
+  observer = new Observer({camera:perspectiveCamera, canvas, world:obsWorld, ground:groundHeight, onMove:obsMoved});
   planCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, .4, 5000);
   camera = perspectiveCamera;
   TEX.soil = soilTexture(); TEX.deck = deckTexture();
@@ -7925,6 +8514,7 @@ function maybeWelcome(){
 window.applyImportedBoundary = applyImportedBoundary;   // hook for the property-image importer
 /* development-only hook for automated screenshots */
 if(import.meta.env.DEV) window.__yardDebug = { get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
+  get terrain(){ return TERR; }, groundHeight, groundAt, casters, sunFraction, loadState, landChanged, get bedStats(){ return bedStats; }, get computing(){ return !!computeJob; },
   enterDesign, exitDesign, setStamp, setPlantView, get design(){ return design; }, afterDateChange };
 initLocationUI();
 initPrefsUI();

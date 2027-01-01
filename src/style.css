@@ -486,7 +486,7 @@ body.designing #insphead h2{font-size:28px}
 #photohud .btns{grid-column:2;grid-row:1/3;display:flex;gap:8px}
 @media (min-width:900px){ #photohud .t i{display:inline;font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
 body.photo #dock,body.photo #top,body.photo #sunpanel,body.photo #layers,body.photo #inspector,body.photo #legend,
-body.photo #projhead,body.photo #labels,body.photo #shapeEdit,body.photo #compass,body.photo #toast,body.photo #addmenu{display:none !important}
+body.photo #projhead,body.photo #labels,body.photo #shapeEdit,body.photo #slopeEdit,body.photo #slopebar,body.photo #compass,body.photo #toast,body.photo #addmenu{display:none !important}
 body.photo #gl{pointer-events:none}
 
 /* ---------- species library ---------- */
@@ -1106,11 +1106,52 @@ body.observe #coach{top:calc(var(--gut) + 150px)}
 }
 
 /* bed designer: the bar that says plants are being placed, and ends it */
-#stampbar{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;
+#stampbar,.tipbar{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;
   background:var(--panel-solid);border:1px solid var(--brass-line);border-radius:999px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:13px;color:var(--text-2);max-width:calc(100vw - 32px)}
-#stampbar[hidden]{display:none}
+#stampbar[hidden],.tipbar[hidden]{display:none}
 #stampbar b{color:var(--brass-2);font-weight:500}
-#stampbar .btn{min-height:32px;border-radius:999px;padding:0 14px;white-space:nowrap}
+#stampbar .btn,.tipbar .btn{min-height:32px;border-radius:999px;padding:0 14px;white-space:nowrap}
 .howto{margin:8px 0 10px;padding:10px 12px 10px 26px;border:1px solid var(--line-3);border-radius:10px;background:var(--well);font-size:12.5px;line-height:1.5;color:var(--text-2)}
 .howto li{margin:2px 0}
 .howto b{color:var(--text);font-weight:500}
+
+/* ---------- yard slope ---------- */
+.btnrow[hidden]{display:none}
+#slopeEdit{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;overflow:hidden}
+#slopeEdit.on{display:block}
+#slopeEdit svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--text);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#slopeEdit svg .on{stroke:var(--brass-2);stroke-width:3.5}
+#slopeEdit svg .new{stroke:var(--brass-2);stroke-dasharray:3 7}
+#slopeEdit svg line{stroke-width:1.5;opacity:.8}
+.sl-dot,.sl-chip{position:absolute;pointer-events:auto;touch-action:none;transform:translate(-50%,-50%);font:inherit}
+.sl-dot{width:20px;height:20px;padding:0;border-radius:50%;background:var(--panel-solid);border:2.5px solid var(--text);cursor:move;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sl-dot::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+.sl-dot.pin{width:16px;height:16px}
+.sl-dot.on{background:var(--brass);border-color:var(--brass-2)}
+.sl-chip{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:99px;border:1px solid var(--line-3);background:#1B2320;color:var(--text);
+  font-family:var(--mono);font-size:12.5px;white-space:nowrap;cursor:ns-resize;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.sl-chip::after{content:"";position:absolute;inset:-5px -6px -2px}
+.sl-chip i{font-style:normal;color:var(--brass-2)}
+.sl-chip.on{border-color:var(--brass);background:#2A2416}
+.sl-dot:focus-visible,.sl-chip:focus-visible{outline:2px solid var(--brass-2);outline-offset:3px}
+.sllist{margin-top:12px}
+.slbox{margin-top:14px}
+.slbox .seg{margin-bottom:12px}
+.slbox .seg button{flex:1}
+.slends{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:2px}
+.slprof{margin:14px 0 4px}
+.slprof svg{display:block;width:100%;border-radius:10px;background:var(--well)}
+.slprof .soil{fill:rgba(150,112,74,.38)}
+.slprof .turf{fill:none;stroke:#8DB36A;stroke-width:2.5;stroke-linejoin:round}
+.slprof .level{stroke:var(--dim);stroke-width:1;stroke-dasharray:4 4;fill:none}
+.slprof .a{fill:var(--panel-solid);stroke:var(--text);stroke-width:2}
+.slprof .b{fill:var(--brass);stroke:var(--brass-2);stroke-width:2}
+.slprof figcaption{font-size:11.5px;color:var(--dim);margin-top:6px}
+body.observe #slopeEdit,body.observe #slopebar{display:none !important}
+@media (max-width:1020px){
+  .tipbar{width:max-content;top:152px}
+  body.sloping #inspector{max-height:48vh}       /* leave the yard in view above the sheet */
+  .sl-dot{width:24px;height:24px}
+  .sl-dot.pin{width:20px;height:20px}
+  .sl-chip{height:34px}
+}

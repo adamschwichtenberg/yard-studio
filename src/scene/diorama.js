@@ -93,8 +93,8 @@ export class Diorama {
     // Turf band: grass and its root mat along the top of the cut face.
     this.soilMat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWorldP;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldP = (modelMatrix * vec4(position, 1.0)).xyz;');
+        .replace('#include <common>', '#include <common>\nattribute float lawnY;\nvarying vec3 vWorldP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldP = (modelMatrix * vec4(position, 1.0)).xyz;\nvWorldP.y -= lawnY;'); // depth below the lawn
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWorldP;')
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -134,8 +134,11 @@ export class Diorama {
     return mat;
   }
 
-  /** Rebuild around the lot outline (plan coordinates, feet). */
-  build(boundary) {
+  /**
+   * Rebuild around the lot outline (plan coordinates, feet). `land` gives the
+   * lawn's height on a sloping lot, {at(x, y), min}; leave it out for a level one.
+   */
+  build(boundary, land) {
     for (const c of [...this.group.children]) {
       this.group.remove(c);
       c.geometry?.dispose();
@@ -148,41 +151,52 @@ export class Diorama {
     }
     const span = Math.max(x1 - x0, y1 - y0);
     this.depth = THREE.MathUtils.clamp(span * 0.05, 3.5, 8);
-    const D = this.depth;
+    const D = this.depth - Math.min(0, land?.min ?? 0); // the slab stays as deep under its lowest corner
+    const top = land ? land.at : () => 0;
     const s = signedArea(boundary) > 0 ? 1 : -1;
 
     // Cut faces of the slab, one quad per lot side.
     const pos = [];
     const nor = [];
     const uv = [];
+    const lawn = [];
     let run = 0;
     for (let i = 0; i < boundary.length; i++) {
-      const a = boundary[i];
-      const b = boundary[(i + 1) % boundary.length];
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      if (len < 1e-3) continue;
-      const nx = ((b.y - a.y) / len) * -s;
-      const nz = (-(b.x - a.x) / len) * -s;
+      const p = boundary[i];
+      const q = boundary[(i + 1) % boundary.length];
+      const side = Math.hypot(q.x - p.x, q.y - p.y);
+      if (side < 1e-3) continue;
+      const nx = ((q.y - p.y) / side) * -s;
+      const nz = (-(q.x - p.x) / side) * -s;
       const T = 7; // texture tile, feet
-      const u0 = run / T;
-      const u1 = (run + len) / T;
-      run += len;
-      const quad = [
-        [a.x, 0, a.y, u0, 1], [b.x, 0, b.y, u1, 1], [b.x, -D, b.y, u1, 1 - D / T],
-        [a.x, 0, a.y, u0, 1], [b.x, -D, b.y, u1, 1 - D / T], [a.x, -D, a.y, u0, 1 - D / T],
-      ];
-      // Wind so the face points outward (the quad above is outward for s < 0).
-      if (s > 0) quad.reverse();
-      for (const [x, y, z, u, v] of quad) {
-        pos.push(x + nx * 0.02, y - 0.02, z + nz * 0.02);
-        nor.push(nx, 0, nz);
-        uv.push(u, v);
+      const n = land ? Math.ceil(side / 0.8) : 1;
+      for (let k = 0; k < n; k++) {
+        const a = { x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n };
+        const b = { x: p.x + ((q.x - p.x) * (k + 1)) / n, y: p.y + ((q.y - p.y) * (k + 1)) / n };
+        const ha = top(a.x, a.y);
+        const hb = top(b.x, b.y);
+        const u0 = (run + (side * k) / n) / T;
+        const u1 = (run + (side * (k + 1)) / n) / T;
+        const quad = [
+          [a.x, ha, a.y, u0, 1 + ha / T, ha], [b.x, hb, b.y, u1, 1 + hb / T, hb], [b.x, -D, b.y, u1, 1 - D / T, hb],
+          [a.x, ha, a.y, u0, 1 + ha / T, ha], [b.x, -D, b.y, u1, 1 - D / T, hb], [a.x, -D, a.y, u0, 1 - D / T, ha],
+        ];
+        // Wind so the face points outward (the quad above is outward for s < 0).
+        if (s > 0) quad.reverse();
+        for (const [x, y, z, u, v, h] of quad) {
+          pos.push(x + nx * 0.02, y - 0.02, z + nz * 0.02);
+          nor.push(nx, 0, nz);
+          uv.push(u, v);
+          lawn.push(h);
+        }
       }
+      run += side;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('lawnY', new THREE.Float32BufferAttribute(lawn, 1));
     const faces = new THREE.Mesh(g, this.soilMat);
     faces.receiveShadow = true;
     faces.castShadow = true;

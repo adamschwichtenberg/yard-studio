@@ -47,11 +47,14 @@ export class Observer {
    * camera: the perspective camera to drive.
    * world(): { lot: [{x,y}], bounds: {x0,y0,x1,y1},
    *            obstacles: [{kind:'poly', pts, h} | {kind:'seg', a, b, h} | {kind:'circle', x, y, r, h}] }
+   * ground(x, y): the lawn's height where it isn't level. Obstacle tops and
+   *            the camera are measured from the same zero.
    */
-  constructor({ camera, canvas, world, onMove }) {
+  constructor({ camera, canvas, world, ground, onMove }) {
     this.camera = camera;
     this.canvas = canvas;
     this.world = world;
+    this.ground = ground || (() => 0);
     this.onMove = onMove || (() => {});
     this.mode = null;
     this.pos = new THREE.Vector3();
@@ -78,6 +81,7 @@ export class Observer {
     this.keys.clear();
     if (mode === 'walk') this.#spawnInside();
     this.#resolve();
+    this.pos.y = mode === 'walk' ? EYE + this.#land() : Math.max(this.pos.y, 3 + this.#land());
     this.#applyCamera();
   }
   stop() {
@@ -88,7 +92,7 @@ export class Observer {
   }
   /** Plan position and heading, for handing back to the orbit camera. */
   pose() { return { x: this.pos.x, y: this.pos.z, alt: this.pos.y, yaw: this.yaw, pitch: this.pitch }; }
-  altitude() { return this.pos.y; }
+  altitude() { return this.pos.y - this.#land(); }
   speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
   /** Advance by dt seconds. Returns true if the view changed. */
@@ -120,8 +124,8 @@ export class Observer {
     if (walk) {
       const s = Math.hypot(this.vel.x, this.vel.z);
       this.bob += dt * s * 1.15;
-      this.pos.y = EYE + Math.sin(this.bob * 2) * 0.05 * Math.min(1, s / WALK);
-    } else this.pos.y = Math.max(1.5, Math.min(CEILING, this.pos.y));
+      this.pos.y = EYE + this.#land() + Math.sin(this.bob * 2) * 0.05 * Math.min(1, s / WALK);
+    } else this.pos.y = Math.max(1.5 + this.#land(), Math.min(CEILING + this.#land(), this.pos.y));
     this.#resolve();
     this.#applyCamera();
     this.onMove(this);
@@ -141,6 +145,7 @@ export class Observer {
   }
 
   // ---- internals
+  #land() { return this.ground(this.pos.x, this.pos.z); }
   #applyCamera() {
     const c = this.camera;
     c.position.copy(this.pos);
