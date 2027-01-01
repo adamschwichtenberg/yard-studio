@@ -527,8 +527,8 @@ body.photo #gl{pointer-events:none}
 #libfilters .grow,#plantfilters .grow{flex:1}
 #libkind{align-self:flex-start;background:var(--well)}
 #libkind button{height:30px;padding:0 12px}
-#pltype,#plheight{background:var(--well);flex-wrap:wrap}
-#pltype button,#plheight button{flex:1 1 auto;height:32px}
+#plheight{background:var(--well);flex-wrap:wrap}
+#plheight button{flex:1 1 auto;height:32px}
 #plsun{display:flex;flex-direction:column;gap:6px}
 #plcolor{display:flex;flex-wrap:wrap;gap:6px}
 #plcolor button{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--line-3);color:var(--text-2);font-size:12px;cursor:pointer}
@@ -563,23 +563,94 @@ body.photo #gl{pointer-events:none}
 .lcard .mt{display:flex;gap:12px;font-family:var(--mono);font-size:12px;color:var(--text-2);flex-wrap:wrap}
 .lcard .mt .sh{color:var(--sky)}
 .lcard .mt .bl{color:#E8A6BC}
-.lcard .btn{height:36px;min-height:36px}
+.lcard .btn{height:36px;min-height:36px;white-space:nowrap}
 .lcard .mt .zn{color:var(--faint)}
 .lcard .mt .wn{color:#E8A48A}
 .lcard.cold .mt .zn{color:#E8A48A}
-#libsize{flex:none;background:var(--well)}
-#libsize button{height:44px;padding:0 14px}
-/* Compact cards: about twice as many trees on screen. */
-#libgrid.compact .libcards{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px}
-#libgrid.compact .lcard{gap:6px;padding:10px 12px 12px;border-radius:12px}
-#libgrid.compact .lcard svg{height:58px}
-#libgrid.compact .lcard h4{font-size:15px}
-#libgrid.compact .lcard .la,#libgrid.compact .lcard .tg:empty{display:none}
-#libgrid.compact .lcard .nm{flex-direction:column;align-items:flex-start;gap:2px}
-#libgrid.compact .lcard .ft{flex-direction:column;align-items:stretch;gap:8px}
-#libgrid.compact .lcard .mt{gap:3px 8px;font-size:10.5px}
-#libgrid.compact .lcard .btn{height:30px;min-height:30px;font-size:12.5px}
-#libgrid.compact .libgenus{margin:10px 0 8px}
+/* browsing: where you are, how big things are drawn, folders */
+#libbody{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px}
+#libbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
+#libcrumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:14px}
+#libcrumbs button{padding:5px 8px;margin:0 -2px;border-radius:7px;color:var(--dim);font-size:14px;cursor:pointer}
+#libcrumbs button:first-child{margin-left:-8px}
+#libcrumbs button:hover{color:var(--text);background:var(--ghost)}
+#libcrumbs b{font-weight:500;color:var(--text)}
+#libcrumbs .ic{width:10px;height:10px;transform:rotate(-90deg);color:var(--faint)}
+#libcrumbs span{margin-left:6px;font-size:12px;color:var(--faint)}
+#libtools{display:flex;align-items:center;gap:18px}
+#libpicswitch,#libzoom{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-2);cursor:pointer}
+#libpicswitch[hidden]{display:none}
+#libzoom .ic{width:15px;height:15px;color:var(--faint)}
+#libzoom input{width:96px}
+#libzoom:has(:disabled){opacity:.4}
+#libpicswitch{white-space:nowrap}
+#libview{background:var(--well)}
+.libfolders{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:8px;margin-bottom:24px}
+.lfolder,.ltile{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;cursor:pointer;color:var(--text);
+  border:1px solid var(--line-2);border-radius:12px;background:#161C19;padding:8px 12px 8px 8px;transition:border-color .14s,background .14s}
+.lfolder{background:#1A211E}
+.lfolder:hover,.ltile:hover:enabled{border-color:var(--brass-line);background:#1E2622}
+.lfolder .tx,.ltile .tx,.libtable .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lfolder b,.ltile b,.libtable td b{font-weight:500;font-size:13px;line-height:1.25}
+.lfolder i,.ltile i,.libtable td i{font-style:normal;font-size:11.5px;color:var(--faint)}
+.libtable td i{font-family:var(--serif);font-style:italic;font-size:13px;color:var(--label)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.pic svg{display:block}
+.lfolder .pic,.ltile .pic,.libtable .pic{flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;background:linear-gradient(#222b30,#161c19)}
+.lfolder .pic svg,.ltile .pic svg,.libtable .pic svg{width:100%;height:100%}
+.libmore{display:block;margin:0 0 18px;padding:9px 13px;border-radius:10px;border:1px dashed var(--line-3);color:var(--text-2);font-size:13px;text-align:left;cursor:pointer}
+.libmore:hover{border-color:var(--brass-line);color:var(--text)}
+/* real pictures keep one shape, outline or not, so nothing jumps when one arrives */
+.pics .lcard .pic{aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:linear-gradient(#222b30,#161c19);display:grid;align-items:center}
+/* list and small icons: the whole tile places the plant */
+.ltile{position:relative}
+.ltile.cur{border-color:rgba(212,168,90,.65)}
+.ltile.cold i{color:#E8A48A}
+.ltile .tg{margin-left:auto;min-width:18px;padding:1px 5px;border-radius:9px;background:var(--brass-dim);color:var(--leaf-2);font-size:11px;text-align:center}
+.sz0 .libcards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px}
+.sz0 .ltile{border-color:transparent;background:none;padding:3px 8px 3px 3px;border-radius:8px}
+.sz0 .ltile .pic{width:32px;height:32px}
+.sz0 .ltile .tx{flex:1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
+.sz0 .ltile b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sz0 .ltile i{flex:none}
+.sz1 .libcards{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.sz1 .ltile{flex-direction:column;align-items:stretch;gap:7px;padding:8px}
+.sz1 .ltile .pic{width:100%;height:auto;aspect-ratio:4/3}
+.sz1 .ltile .tg{position:absolute;top:12px;right:12px;background:#1B2320}
+/* Compact cards: about twice as many on screen. */
+.sz2 .libcards{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px}
+.sz2 .lcard{gap:6px;padding:10px 12px 12px;border-radius:12px}
+.sz2 .lcard svg{height:58px}
+.sz2 .lcard h4{font-size:15px}
+.sz2 .lcard .la,.sz2 .lcard .nt,.sz2 .lcard .tg:empty{display:none}
+.sz2 .lcard .nm{flex-direction:column;align-items:flex-start;gap:2px}
+.sz2 .lcard .ft{flex-direction:column;align-items:stretch;gap:8px}
+.sz2 .lcard .mt{gap:3px 8px;font-size:10.5px}
+.sz2 .lcard .btn{height:30px;min-height:30px;font-size:12.5px}
+.sz0 .libgenus,.sz1 .libgenus,.sz2 .libgenus{margin:10px 0 8px}
+.sz4 .libcards{grid-template-columns:repeat(auto-fill,minmax(390px,1fr))}
+.sz4 .lcard svg{height:170px}
+.sz4 .lcard h4{font-size:25px}
+/* details: one row a plant, sorted by any column */
+.libtable{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.libtable th{position:sticky;top:0;z-index:2;padding:0;background:#121815;border-bottom:1px solid var(--line-3);text-align:left;white-space:nowrap}
+.libtable th button{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;color:var(--dim);font-size:12px;cursor:pointer}
+.libtable th button:hover,.libtable th[aria-sort] button{color:var(--text)}
+.libtable th .ic{width:10px;height:10px;opacity:0;color:var(--brass)}
+.libtable th button:focus-visible{outline-offset:-2px}
+.libtable th button:hover .ic{opacity:.4}
+.libtable th[aria-sort] .ic{opacity:1}
+.libtable th[aria-sort="ascending"] .ic{transform:rotate(180deg)}
+.libtable td{padding:5px 10px;border-bottom:1px solid var(--line-2);color:var(--text-2);white-space:nowrap}
+.libtable td.nm{white-space:normal;color:var(--text);padding-left:0}
+.libtable td.nm>div{display:flex;align-items:center;gap:10px}
+.libtable td.num{font-family:var(--mono);font-size:12px}
+.libtable tbody tr:hover td{background:#1A211E}
+.libtable tr.cur td{background:#1C211B}
+.libtable .wr{color:#E8A48A}
+.libtable .btn{height:30px;min-height:30px;font-size:12.5px}
+.libtable .go{text-align:right;padding-right:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .libempty{padding:40px 0;color:var(--faint);font-size:14px}
 
 /* ---------- overlays ---------- */
@@ -697,9 +768,20 @@ body.photo #gl{pointer-events:none}
   #libmain{flex-direction:column;gap:14px}
   #libfilters{width:auto;flex-direction:row;flex-wrap:wrap;gap:12px;overflow:visible}
   #libfilters .fgroup:nth-child(n+3),#libfilters .grow,.libnote{display:none}
-  .libcards{grid-template-columns:1fr}
-  #libgrid.compact .libcards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #libsize button{height:36px}
+  .libcards,.sz0 .libcards,.sz4 .libcards{grid-template-columns:1fr}
+  .sz2 .libcards,.libfolders{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sz1 .libcards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sz0 .ltile{min-height:44px}
+  #libbody{gap:10px}
+  #libtools{gap:12px;width:100%;justify-content:space-between}
+  #libview button{height:36px}
+  #libzoom .ic{display:none}
+  #libzoom input{width:72px}
+  .libfolders{margin-bottom:16px}
+  .lfolder{padding-right:8px;gap:8px}
+  #libgrid.details{overflow-x:auto}
+  .libtable td.nm{position:sticky;left:0;z-index:1;background:#121815;min-width:150px}
+  .libtable td.nm .pic{width:32px;height:32px}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
 /* PROPERTY_IMPORT_CSS_BEGIN */
