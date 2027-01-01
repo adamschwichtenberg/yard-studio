@@ -79,31 +79,6 @@ function floret(g, x, y, r, n, l, o = {}){
 }
 
 /* ---------- foliage ---------- */
-/* a leafy shoot: leaves up a stem, a few side shoots when `branches` */
-function sprig(o){
-  return (g, N, r)=>{
-    const {n = 9, len = .3, asp = .5, branches = 0, edge = false, lobes = 0, droop = 0} = o;
-    const shoot = (x0, y0, ang, L, count, scale)=>{
-      const x1 = x0 + Math.sin(ang)*L, y1 = y0 - Math.cos(ang)*L;
-      stemLine(g, x0, y0, x1, y1, N*.012*scale, .5);
-      for(let i = 0; i < count; i++){
-        const t = (i + .6)/count, side = i%2 ? 1 : -1;
-        const ll = N*len*scale*(.72 + .28*Math.sin(Math.PI*Math.min(1, t*1.15))) * (.9 + r()*.2);
-        const a = ang + side*(1.05 - t*.55 + droop) + (r() - .5)*.3;
-        leaf(g, x0 + (x1-x0)*t, y0 + (y1-y0)*t, ll, ll*asp, a, .62 + r()*.3, {edge, lobes});
-      }
-      const ll = N*len*scale;
-      leaf(g, x1, y1, ll, ll*asp, ang + (r() - .5)*.2, .8 + r()*.15, {edge, lobes});
-    };
-    if(branches){
-      for(let b = 0; b < branches; b++){
-        const a = (b/(branches - 1 || 1) - .5)*1.5 + (r() - .5)*.15;
-        shoot(N/2, N*.99, a, N*(.62 + r()*.2), Math.round(n/branches) + 2, .8);
-      }
-    }
-    shoot(N/2, N*.99, (r() - .5)*.08, N*(branches ? .7 : .66), branches ? Math.round(n/branches) + 2 : n, 1);
-  };
-}
 /* A woody shoot the way a shrub carries one: a leader with side shoots leaving
    it at intervals, leaves set along each in pairs (`opp`) or alternately, some
    turned edge-on, the ones behind in shade. Drawn in two passes, far leaves
@@ -158,6 +133,33 @@ function twig(o){
     leaves.slice(cut).forEach(f=>leaf(g, f.x, f.y, f.ll, f.ll*f.w, f.a, f.l, {edge, lobes, tip}));
   };
 }
+/* The end of a leafy shoot looked at from its tip: rings of leaves round the
+   bud, the oldest lowest and widest. `young` paints the innermost ring in the
+   second colour (a spirea's coppery new growth).
+     n      leaves in the outer ring       rings   how many rings
+     asp    leaf width / length            tip     where a leaf is widest
+     three  leaves in threes (Gro-Low)     lobes   three-lobed leaves */
+function whorl(o){
+  return (g, N, r)=>{
+    const {n = 6, rings = 3, asp = .5, tip = .75, lobes = 0, three = false, edge = false, young = false, teeth = 0} = o;
+    for(let k = 0; k < rings; k++){
+      const m = Math.max(3, Math.round(n*(1 - .16*k))), R = N*.485*(1 - .8*k/rings);
+      for(let i = 0; i < m; i++){
+        const a = (i + (k%2)*.5 + (r() - .5)*.35)/m*TAU, L = R*(.84 + .16*r()), l = .5 + .36*(k + 1)/rings + (r() - .5)*.18;
+        const x = N/2 + Math.sin(a)*R*.06, y = N/2 - Math.cos(a)*R*.06, w = asp*(r() < .25 ? .6 : 1);
+        /* each leaf throws shade on the ring below */
+        if(k) { g.save(); g.globalCompositeOperation = "source-atop"; leafShade(g, x, y, L*1.05, L*w*1.25, a + .1); g.restore(); }
+        const opt = {edge, tip, lobes, m:young && k === rings - 1 ? 1 : young && k === rings - 2 ? .45 : 0, vein:N > 128};
+        if(three){ for(const s of [-.95, .95, 0]) leaf(g, x + Math.sin(a)*L*.34, y - Math.cos(a)*L*.34, L*(s ? .5 : .64), L*.4, a + s, l*(s ? .9 : 1), opt); }
+        else leaf(g, x, y, L, L*w, a, l, opt);
+      }
+    }
+  };
+}
+function leafShade(g, x, y, len, wid, ang){
+  g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = "rgba(0,0,0,.28)";
+  g.beginPath(); g.ellipse(0, -len*.5, wid*.5, len*.52, 0, 0, TAU); g.fill(); g.restore();
+}
 /* a pinnate leaf: leaflets in pairs along a midrib; `sub` makes each one a small frond */
 function compound(o){
   return (g, N, r)=>{
@@ -180,21 +182,136 @@ function compound(o){
     else frond(N/2, N*.99, 0, N*.86, pairs, 1, 0);
   };
 }
-/* one broad, ribbed leaf on a short stalk */
-function broadLeaf(o){
-  return (g, N)=>{
-    const {variegation = "none", asp = .68} = o;
-    const len = N*.7, base = N*.72;
-    stemLine(g, N/2, N, N/2, base - 2, N*.035, .62);
-    leaf(g, N/2, base, len, len*asp, 0, .8, {edge:variegation === "edge", centre:variegation === "centre", tip:.5, vein:false});
-    /* parallel veins sweeping from stalk to tip, the hosta signature */
-    g.save(); g.translate(N/2, base);
-    for(let i = -5; i <= 5; i++){
-      const k = i/5.6;
-      g.strokeStyle = i ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.22)"; g.lineWidth = N*(i ? .006 : .01);
-      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(len*asp*k*1.25, -len*.3, len*asp*k*1.05, -len*.72, 0, -len*.97); g.stroke();
+/* A hosta's blade on its own, filling the card: heart-shaped at the stalk,
+   deeply ribbed, the variegation ragged where the two colours meet. */
+function hostaBlade(o){
+  return (g, N, r)=>{
+    const {variegation = "none"} = o, cx = N/2, W = N*.49, rag = Array.from({length:40}, ()=>r());
+    const half = t=>Math.pow(Math.sin(Math.PI*Math.pow(c01(t*.97 + .03), .6)), .72);
+    const shape = (k, ragged)=>{
+      g.beginPath(); g.moveTo(cx, N*(ragged ? .97 : .93));
+      for(const s of [1, -1]){
+        const pts = []; for(let i = 0; i <= 39; i++){ const t = i/39, j = ragged ? 1 - .16*rag[(i*7 + (s > 0 ? 0 : 11))%40] : 1; pts.push([cx + s*W*half(t)*k*j, N*(.985 - t*.975*(ragged ? .93 : 1))]); }
+        if(s < 0) pts.reverse(); for(const q of pts) g.lineTo(...q);
+      }
+      g.closePath();
+    };
+    shape(1); g.fillStyle = ink(.78, variegation === "edge" ? 1 : 0); g.fill();
+    if(variegation === "edge"){ shape(.8, true); g.fillStyle = ink(.76, 0); g.fill(); }
+    if(variegation === "centre"){ shape(.6, true); g.fillStyle = ink(.86, 1); g.fill(); }
+    g.save(); shape(1); g.clip();
+    /* ribs: each bay between two sunken veins is lit along its crest */
+    for(let i = -7; i <= 7; i++){
+      const path = k=>{ g.beginPath(); g.moveTo(cx, N*.97); g.bezierCurveTo(cx + W*k*1.45, N*.72, cx + W*k*1.15, N*.3, cx, N*.01); g.stroke(); };
+      g.strokeStyle = "rgba(255,255,255,.13)"; g.lineWidth = N*.024; path((i + .5)/7.4);
+      g.strokeStyle = i ? "rgba(0,0,0,.26)" : "rgba(255,255,255,.28)"; g.lineWidth = N*(i ? .01 : .016); path(i/7.4);
     }
+    const gr = g.createLinearGradient(0, N, 0, 0); gr.addColorStop(0, "rgba(0,0,0,.22)"); gr.addColorStop(.35, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N);
     g.restore();
+  };
+}
+/* one flower hanging from a hosta's scape: a slim funnel with a flared, split lip */
+function bell(){
+  return (g, N)=>{
+    g.fillStyle = ink(.8); g.beginPath(); g.moveTo(N*.44, N); g.bezierCurveTo(N*.4, N*.7, N*.2, N*.55, N*.1, N*.06);
+    g.lineTo(N*.27, N*.16); g.lineTo(N*.5, N*.01); g.lineTo(N*.73, N*.16); g.lineTo(N*.9, N*.06); g.bezierCurveTo(N*.8, N*.55, N*.6, N*.7, N*.56, N); g.fill();
+    g.strokeStyle = "rgba(0,0,0,.16)"; g.lineWidth = N*.03; for(const k of [-1, 1]){ g.beginPath(); g.moveTo(N*.5, N*.9); g.quadraticCurveTo(N*(.5 + k*.1), N*.5, N*(.5 + k*.22), N*.16); g.stroke(); }
+  };
+}
+/* grass flowers. finger: one slim silky raceme; spray: a soft tuft of spikelets;
+   haze: hair-fine branches beaded with seed (switchgrass) */
+function spikelets(o){
+  return (g, N, r)=>{
+    const {kind = "spray"} = o;
+    if(kind === "haze"){
+      for(let i = 0; i < 9; i++){
+        const a = (i/8 - .5)*1.5 + (r() - .5)*.15, L = N*(.6 + .36*r()), x = N/2 + Math.sin(a)*L*.75, y = N - Math.cos(a)*L;
+        g.strokeStyle = ink(.55); g.lineWidth = N*.01; g.beginPath(); g.moveTo(N/2, N); g.quadraticCurveTo(N/2, N - L*.5, x, y); g.stroke();
+        for(let j = 0; j < 11; j++){ const t = .35 + .65*j/10, px = (1-t)*(1-t)*N/2 + 2*(1-t)*t*N/2 + t*t*x, py = (1-t)*(1-t)*N + 2*(1-t)*t*(N - L*.5) + t*t*y; g.fillStyle = ink(.65 + .35*r()); g.beginPath(); g.ellipse(px + (r() - .5)*N*.1, py + (r() - .5)*N*.06, N*.013, N*.024, a, 0, TAU); g.fill(); }
+      }
+      return;
+    }
+    const n = kind === "finger" ? 70 : 90;
+    stemLine(g, N/2, N, N/2, N*.05, N*.03, .6);
+    for(let i = 0; i < n; i++){
+      const t = i/n, w = N*(kind === "finger" ? .3 : .42)*Math.pow(Math.sin(Math.PI*Math.min(1, t*.9 + .08)), .6), y = N*(1 - t*.95), s = i%2 ? 1 : -1, a = s*(.3 + .35*r());
+      g.strokeStyle = ink(.58 + .42*r()); g.lineWidth = N*.035; g.lineCap = "round"; g.beginPath(); g.moveTo(N/2, y); g.lineTo(N/2 + s*w*(.5 + .5*r()), y - Math.abs(w)*(.7 + .5*r())); g.stroke();
+    }
+  };
+}
+/* a lily's tepal: pointed, widest past the middle, the throat in the second
+   colour. edge: the second colour runs up the margin instead (Stargazer) */
+function tepal(o = {}){
+  return (g, N, r)=>{
+    const {edge = false, throat = .3, freckles = false} = o, cx = N/2, W = N*.48;
+    const shape = k=>{ g.beginPath(); g.moveTo(cx - W*.2*k, N); g.bezierCurveTo(cx - W*.75*k, N*.8, cx - W*1.12*k, N*.34, cx, N*(.01 + (1 - k)*.2)); g.bezierCurveTo(cx + W*1.12*k, N*.34, cx + W*.75*k, N*.8, cx + W*.2*k, N); g.closePath(); };
+    shape(1); g.fillStyle = ink(.9, edge ? 1 : 0); g.fill();
+    if(edge){ g.save(); g.filter = `blur(${N*.03}px)`; shape(.74); g.fillStyle = ink(.82, 0); g.fill(); g.restore(); }
+    g.save(); g.globalCompositeOperation = "source-atop";
+    if(!edge){ const gr = g.createLinearGradient(0, N, 0, 0); gr.addColorStop(0, ink(.82, 1)); gr.addColorStop(Math.min(1, throat*.7), ink(.86, 1)); if(throat < .7) gr.addColorStop(throat*1.4, "rgba(220,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N); }
+    if(freckles) for(let i = 0; i < 26; i++){ g.fillStyle = "rgba(90,0,0,.6)"; g.beginPath(); g.arc(cx + (r() - .5)*W*.9, N*(.45 + .5*r()), N*.014, 0, TAU); g.fill(); }
+    g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = N*.05; g.beginPath(); g.moveTo(cx, N); g.lineTo(cx, N*.12); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = N*.018;
+    for(const k of [-.62, -.3, .3, .62]){ g.beginPath(); g.moveTo(cx + W*k*.2, N); g.quadraticCurveTo(cx + W*k*1.1, N*.5, cx + W*k*.35, N*.1); g.stroke(); }
+    g.restore();
+  };
+}
+/* an open five-pointed flower seen face on (balloon flower, stonecrop, gas plant);
+   point: how sharply the lobes end, join: how far they are fused into a cup */
+function star5({n = 5, point = .8, join = .45, eye = .1, veins = true} = {}){
+  return (g, N)=>{
+    const c = N/2, R = N*.48;
+    g.fillStyle = ink(.86); g.beginPath();
+    for(let i = 0; i < n; i++){
+      const a = i/n*TAU - Math.PI/2, h = Math.PI/n, at = (t, k)=>[c + Math.cos(a + t*h)*R*k, c + Math.sin(a + t*h)*R*k];
+      if(!i) g.moveTo(...at(-1, join));
+      g.bezierCurveTo(...at(-.95, join + .3*(1 - point) + .12), ...at(-.5*(1 - point) - .2, .9), ...at(0, 1)); g.bezierCurveTo(...at(.5*(1 - point) + .2, .9), ...at(.95, join + .3*(1 - point) + .12), ...at(1, join));
+    }
+    g.fill(); g.save(); g.globalCompositeOperation = "source-atop";
+    const gr = g.createRadialGradient(c, c, 0, c, c, R); gr.addColorStop(0, "rgba(0,0,0,.3)"); gr.addColorStop(.5, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    if(veins){ g.strokeStyle = "rgba(0,0,0,.2)"; g.lineWidth = N*.012; for(let i = 0; i < n*3; i++){ const a = i/(n*3)*TAU - Math.PI/2; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a)*R*.85, c + Math.sin(a)*R*.85); g.stroke(); } }
+    g.restore(); g.fillStyle = ink(.9, 1); g.beginPath(); g.arc(c, c, R*eye, 0, TAU); g.fill();
+  };
+}
+/* hair-fine branching stems ending in scattered specks of flower */
+function mist(){
+  return (g, N, r)=>{
+    const tw = (x, y, a, L, d)=>{ const ex = x + Math.sin(a)*L, ey = y - Math.cos(a)*L; g.strokeStyle = ink(.5); g.lineWidth = N*.005*(d + 1); g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke();
+      if(!d){ g.fillStyle = ink(.8 + .2*r()); g.beginPath(); g.arc(ex, ey, N*(.014 + .009*r()), 0, TAU); g.fill(); return; } for(const k of [-1, .1, 1]) tw(ex, ey, a + k*(.45 + .35*r()), L*(.62 + .25*r()), d - 1); };
+    tw(N/2, N, 0, N*.25, 4);
+  };
+}
+/* a stonecrop's shoot: plump needles packed round a short stem */
+function sedumShoot(){
+  return (g, N, r)=>{
+    for(let i = 0; i < 46; i++){ const t = i/45, s = i%2 ? 1 : -1, y = N*(1 - t*.78), a = s*(1.15 - .95*t*r() - .2*t), L = N*(.36 - .14*t);
+      g.save(); g.translate(N/2, y); g.rotate(a*(.5 + .5*r())); g.fillStyle = ink(.5 + .42*t + .12*r()); g.beginPath(); g.ellipse(0, -L/2, N*.042, L/2, 0, 0, TAU); g.fill(); g.restore(); }
+  };
+}
+/* a single hanging heart with its two-coloured drop */
+function heart(){
+  return (g, N)=>{
+    g.fillStyle = ink(.86); g.beginPath(); g.moveTo(N*.5, N*.84); g.bezierCurveTo(N*.3, N*.62, N*.02, N*.52, N*.06, N*.24); g.bezierCurveTo(N*.1, N*.02, N*.42, N*.02, N*.5, N*.14); g.bezierCurveTo(N*.58, N*.02, N*.9, N*.02, N*.94, N*.24); g.bezierCurveTo(N*.98, N*.52, N*.7, N*.62, N*.5, N*.84); g.fill();
+    g.fillStyle = ink(.95, 1); g.beginPath(); g.ellipse(N*.5, N*.84, N*.07, N*.15, 0, 0, TAU); g.fill(); g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = N*.03; g.beginPath(); g.moveTo(N*.5, N*.14); g.lineTo(N*.5, N*.74); g.stroke();
+  };
+}
+/* one leaflet, wedge-shaped with rounded lobes (columbine) or cut into fingers (bleeding heart) */
+function lobeLeaf({cut = false}){
+  return (g, N)=>{
+    const lobes = cut ? [[-.85, .62], [-.42, .8], [0, .96], [.42, .8], [.85, .62]] : [[-.62, .78], [0, .92], [.62, .78]];
+    for(const [a, L] of lobes){ g.save(); g.translate(N/2, N*(cut ? .8 : .97)); g.rotate(a); g.fillStyle = ink(.78); g.beginPath(); g.ellipse(0, -N*L*.5, N*(cut ? .085 : .2), N*L*.5, 0, 0, TAU); g.fill(); g.restore(); }
+    g.save(); g.globalCompositeOperation = "source-atop"; for(const [a, L] of lobes){ g.strokeStyle = "rgba(0,0,0,.2)"; g.lineWidth = N*.018; g.beginPath(); g.moveTo(N/2, N*.95); g.lineTo(N/2 + Math.sin(a)*N*L*.8, N*.95 - Math.cos(a)*N*L*.85); g.stroke(); } g.restore();
+  };
+}
+function stamen(){ return (g, N)=>{ stemLine(g, N/2, N, N/2, N*.1, N*.3, .9); g.fillStyle = ink(.3, 1); g.beginPath(); g.ellipse(N/2, N*.1, N*.46, N*.09, 0, 0, TAU); g.fill(); }; }
+/* a ribbon leaf's surface: keeled, finely veined, filling the card */
+function bladeFill({stripe = false}){
+  return (g, N)=>{
+    g.fillStyle = ink(.8); g.fillRect(0, 0, N, N);
+    g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(N/2, 0, N/2, N);
+    if(stripe){ g.fillStyle = ink(.9, 1); g.fillRect(0, 0, N*.3, N); g.fillRect(N*.62, 0, N*.16, N); }
+    g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(N*.46, 0, N*.08, N);
+    g.fillStyle = "rgba(0,0,0,.1)"; for(const x of [.2, .34, .7, .84]) g.fillRect(N*x, 0, N*.03, N);
   };
 }
 /* one long blade, base at the bottom */
@@ -316,6 +433,17 @@ function conifer(o){
    Needles that point at the viewer are drawn short, so the shoot has roundness.
      needle  needle length as a share of the card     fwd  how far they sweep toward the tip (rad)
      tuft    long needles crowding the tip, a candle standing out of it (pine) */
+/* a needled shoot seen end-on: needles ray out from the bud, the near ones shorter and paler */
+function needleStar({n, width}){
+  return (g, N, r)=>{
+    const c = N/2; g.lineCap = "round";
+    for(const [m, len, lum] of [[n, .48, .46], [n*.7, .36, .64], [n*.35, .2, .84]]) for(let i = 0; i < m; i++){
+      const a = (i + r()*.7)/m*TAU, L = N*len*(.72 + .28*r()); g.strokeStyle = ink(lum + .16*r()); g.lineWidth = N*width;
+      g.beginPath(); g.moveTo(c + Math.cos(a)*N*.03, c + Math.sin(a)*N*.03); g.lineTo(c + Math.cos(a)*L, c + Math.sin(a)*L); g.stroke();
+    }
+    g.fillStyle = ink(.8); g.beginPath(); g.arc(c, c, N*.035, 0, TAU); g.fill();
+  };
+}
 function shoot(o){
   return (g, N, r)=>{
     const {needle = .13, fwd = .95, per = 46, width = .011, tuft = false} = o;
@@ -345,16 +473,6 @@ function shoot(o){
       stemLine(g, x0, y1, x0, N*.04, N*.022, .8);
       for(let i = 0; i < 16; i++){ const y = y1 - (y1 - N*.05)*r(), s = r() > .5 ? 1 : -1; draw({y, a:s*.35, len:N*.05, l:.85, z:0}); }
     } else { g.fillStyle = ink(.78); g.beginPath(); g.ellipse(x0, y1 - N*.012, N*.016, N*.026, 0, 0, TAU); g.fill(); }
-  };
-}
-/* a carpet of tiny leaves seen from above */
-function carpet(o){
-  return (g, N, r)=>{
-    const {n = 420, size = .05, asp = .5} = o;
-    for(let i = 0; i < n; i++){
-      const a = r()*TAU, d = Math.sqrt(r())*N*.47, ll = N*size*(.7 + r()*.6);
-      leaf(g, N/2 + Math.cos(a)*d, N/2 + Math.sin(a)*d, ll, ll*asp, r()*TAU, .5 + r()*.45, {vein:false});
-    }
   };
 }
 
@@ -423,18 +541,6 @@ function trumpet(o){
       stemLine(g, N/2, N/2, N/2 + Math.cos(a)*N*.13, N/2 + Math.sin(a)*N*.13, N*.008, .95);
       g.fillStyle = ink(.4, 1); g.beginPath(); g.arc(N/2 + Math.cos(a)*N*.13, N/2 + Math.sin(a)*N*.13, N*.016, 0, TAU); g.fill();
     }
-  };
-}
-/* a shaggy whorl of tubular petals (bee balm) */
-function shag(){
-  return (g, N, r)=>{
-    for(let j = 0; j < 2; j++) for(let i = 0; i < 30; i++){
-      const a = i/30*TAU + r()*.2, L = N*(.3 + r()*.17)*(j ? .65 : 1), bend = (r() - .5)*.9;
-      g.strokeStyle = ink(.65 + r()*.35, 0); g.lineWidth = N*.022; g.lineCap = "round";
-      g.beginPath(); g.moveTo(N/2 + Math.cos(a)*N*.07, N/2 + Math.sin(a)*N*.07);
-      g.quadraticCurveTo(N/2 + Math.cos(a + bend*.4)*L*.6, N/2 + Math.sin(a + bend*.4)*L*.6, N/2 + Math.cos(a + bend)*L, N/2 + Math.sin(a + bend)*L); g.stroke();
-    }
-    g.fillStyle = ink(.5, 1); g.beginPath(); g.arc(N/2, N/2, N*.1, 0, TAU); g.fill();
   };
 }
 /* half-width of a panicle at distance d (0 tip … 1 base) down its length */
@@ -796,6 +902,10 @@ function single(o){
     }
   };
 }
+/* a small double flower: three rings of blunt petals (mock orange) */
+function double5(){
+  return (g, N)=>{ for(const [k, n, l, rot] of [[1, 6, .8, 0], [.74, 6, .9, .5], [.46, 5, 1, .2]]) floret(g, N/2, N/2, N*.48*k, n, l, {eye:k < .5 ? .3 : 0, eyeL:.85, rot, pw:.66, notch:true}); };
+}
 /* berries in a loose bunch, seen from above */
 function berries(){
   return (g, N, r)=>{
@@ -813,32 +923,35 @@ const KINDS = {
   /* foliage sprigs */
   "leaf:ovate":      [512, twig({len:.17, asp:.56, gap:.62, sides:4, opp:true})],
   "leaf:ovate+edge": [512, twig({len:.17, asp:.56, gap:.62, sides:4, opp:true, edge:true})],
-  "leaf:heart":      [512, twig({len:.16, asp:.8, gap:.66, sides:4, opp:true, tip:.6})],
-  "leaf:lance":      [512, sprig({n:11, len:.3, asp:.24})],
-  "leaf:lance+edge": [512, sprig({n:11, len:.3, asp:.24, edge:true})],
-  "leaf:lobed":      [512, twig({len:.16, asp:.5, gap:.7, sides:4, lobes:1})],
-  "leaf:lobed-small":[512, twig({len:.15, asp:.52, gap:.55, sides:2, lobes:1, lean:.5})],
   "leaf:small":      [512, twig({len:.085, asp:.6, gap:.5, sides:6, sub:true})],
-  "leaf:small+edge": [512, twig({len:.085, asp:.6, gap:.5, sides:6, sub:true, edge:true})],
-  "leaf:box":        [512, twig({len:.07, asp:.7, gap:.42, sides:7, sub:true, opp:true, lean:.6})],
-  "leaf:willow":     [512, twig({len:.17, asp:.24, gap:.34, sides:5, angle:.7})],
-  "leaf:fine":       [512, twig({len:.055, asp:.55, gap:.5, sides:8, sub:true})],
-  "leaf:needle":     [512, sprig({n:110, len:.1, asp:.13, branches:5})],
-  "leaf:carpet":     [256, carpet({})],
+  /* shoot tips seen end-on */
+  "leaf:whorl":        [256, whorl({n:5, rings:3, asp:.5})],
+  "leaf:whorl+edge":   [256, whorl({n:5, rings:3, asp:.5, edge:true})],
+  "leaf:whorl-round":  [256, whorl({n:5, rings:3, asp:.74, tip:.85})],
+  "leaf:whorl-lobed":  [256, whorl({n:5, rings:2, asp:.5, lobes:1})],
+  "leaf:whorl-spirea": [256, whorl({n:8, rings:4, asp:.42, young:true})],
+  "leaf:whorl-birch":  [256, whorl({n:7, rings:4, asp:.58, tip:.85, young:true})],
+  "leaf:whorl-spoon":  [256, whorl({n:8, rings:4, asp:.42, tip:1, young:true})],
+  "leaf:whorl-spoon+edge": [256, whorl({n:8, rings:3, asp:.54, tip:1, edge:true})],
+  "leaf:whorl-box":    [256, whorl({n:8, rings:4, asp:.46, tip:.85, young:true})],
+  "leaf:whorl-fine":   [256, whorl({n:17, rings:4, asp:.22})],
+  "leaf:whorl-three":  [256, whorl({n:5, rings:3, three:true})],
   /* conifers */
   "leaf:spruce":     [512, conifer({shoots:10, needle:.042, spread:.95, step:.009, fan:.8, reach:.46, fork:true, width:.007})],
   "leaf:pine":       [512, conifer({shoots:5, needle:.17, tufts:true, fan:.7, reach:.42, width:.005})],
   "leaf:arborvitae": [512, conifer({shoots:9, scales:true, fan:.75, reach:.5})],
   "leaf:juniper":    [512, conifer({shoots:11, needle:.03, spread:.55, step:.014, fan:.5, reach:.5, fork:true, width:.007})],
   "leaf:shoot-spruce":[256, shoot({needle:.2, fwd:1.0, per:60, width:.02})],
+  "leaf:shoot-yew":   [256, shoot({needle:.3, fwd:1.15, per:26, width:.03})],
+  "leaf:star-pine":   [128, needleStar({n:46, width:.016})],
+  "leaf:star-spruce": [128, needleStar({n:30, width:.034})],
   "leaf:shoot-pine":  [256, shoot({needle:.4, fwd:.5, per:40, width:.014, tuft:true})],
   "leaf:yew":        [512, conifer({shoots:7, needle:.06, spread:1.2, step:.012, flat:true, fan:.8, reach:.5, width:.008})],
-  "leaf:succulent":  [256, carpet({n:260, size:.075, asp:.62})],
   /* compound and cut leaves */
-  "leaf:pinnate":    [512, compound({pairs:10, asp:.24, len:.28})],
-  "leaf:lacy":       [512, compound({pairs:8, asp:.2, len:.3, sub:1, taper:.45})],
   "leaf:fern":       [512, compound({pairs:17, asp:.13, len:.3, lance:true})],
-  "leaf:ferny":      [512, compound({pairs:5, asp:.42, len:.16, three:true, taper:.4})],
+  "leaf:cutleaf":    [512, compound({pairs:8, asp:.2, len:.34, sub:1, taper:.5})],
+  "leaf:pinnate-one":[256, compound({pairs:9, asp:.24, len:.42, lance:true})],
+  "leaf:frond-fine": [256, compound({pairs:8, asp:.13, len:.5, lance:true})],
   /* single leaves */
   "leaf:hydrangea":    [256, oneLeaf()],
   "leaf:one-cone":     [256, oneLeaf({wide:.4, peak:.66, full:1.05, teeth:.05, veins:6, quilt:.07})],
@@ -851,18 +964,14 @@ const KINDS = {
   "leaf:one-oval+edge":[256, oneLeaf({wide:.44, peak:.86, full:.9, teeth:.04, veins:7, quilt:.05, vein:.14, edge:true})],
   "leaf:one-round":    [128, oneLeaf({wide:.42, peak:1.45, full:.8, teeth:0, veins:5, quilt:.03, vein:.1})],
   "leaf:one-fleshy":   [256, oneLeaf({wide:.44, peak:1.05, full:.75, teeth:.05, veins:4, quilt:.03, vein:.07})],
-  "leaf:hosta":        [512, broadLeaf({})],
-  "leaf:hosta+edge":   [512, broadLeaf({variegation:"edge"})],
-  "leaf:hosta+centre": [512, broadLeaf({variegation:"centre"})],
+  "leaf:ribbon":             [64, bladeFill({})],
+  "leaf:ribbon+stripe":      [64, bladeFill({stripe:true})],
+  "leaf:hosta-blade":        [256, hostaBlade({})],
+  "leaf:hosta-blade+edge":   [256, hostaBlade({variegation:"edge"})],
+  "leaf:hosta-blade+centre": [256, hostaBlade({variegation:"centre"})],
   "leaf:round":        [512, ruffled({})],
   "leaf:round+silver": [512, ruffled({overlay:true})],
-  "leaf:strap":        [256, strap({})],
-  "leaf:strap+stripe": [256, strap({variegation:"stripe"})],
-  "leaf:sword":        [256, strap({wide:.17})],
   "leaf:blades":        [512, blades({})],
-  "leaf:blades+stripe": [512, blades({stripe:true})],
-  "leaf:blades-arch":   [512, blades({fan:.95, arch:.6, n:54})],
-  "leaf:blades-arch+stripe": [512, blades({fan:.95, arch:.6, n:54, stripe:true})],
   /* single petals, and the parts of a flower head */
   "petal:ray":        [128, petal()],
   "petal:quill":      [128, petal({tip:"round", from:.3, ridges:2})],
@@ -883,18 +992,13 @@ const KINDS = {
   "flower:pink":      [128, pink()],
   /* flowers */
   "flower:daisy":        [256, daisy({n:15})],
+  "flower:daisy8":       [128, daisy({n:8, pw:.5, eye:.2})],
   "flower:daisy-fine":   [256, daisy({n:24, pw:.26, eye:.24})],
-  "flower:daisy-double": [256, daisy({n:18, double:true, pw:.42})],
-  "flower:daisy-tip":    [256, daisy({n:14, tips:true, eye:.24, pw:.4})],
   "flower:spike":        [256, spike({})],
-  "flower:spike-loose":  [256, spike({loose:true})],
   "flower:trumpet":      [256, trumpet({})],
-  "flower:lily":         [256, trumpet({recurved:true, eye:.2})],
-  "flower:shag":         [256, shag()],
   "flower:dome":         [256, cluster({shape:"dome", size:.085, n:130})],
   "flower:umbel":        [256, cluster({shape:"flat", size:.04, n:330, eye:.3})],
   "flower:umbel-lace":   [256, cluster({shape:"flat", size:.05, n:200, eye:.3, gaps:.35})],
-  "flower:mop":          [256, cluster({shape:"round", size:.1, petals:4, n:120, gradient:true, eye:.15})],
   "flower:panicle":      [256, cluster({shape:"cone", size:.08, petals:4, n:170, gradient:true, eye:.15})],
   "flower:florets":      [256, fill({size:.11})],
   "flower:florets-fine": [256, fill({size:.07})],
@@ -902,18 +1006,34 @@ const KINDS = {
   "flower:cluster-m":    [256, florets4({age:.45})],
   "flower:cluster-b":    [256, florets4({age:.82})],
   "flower:core":         [128, fill({size:.09, plain:true})],     // under a head of florets: first colour only
-  "flower:ruffles":      [256, fill({size:.12, ruffle:true})],
   "flower:plume":        [256, plume({})],
-  "flower:plume-wide":   [256, plume({width:.34, dense:1.3})],
-  "flower:plume-arch":   [256, plume({arch:.8, width:.16})],
   "flower:globe":        [256, globe()],
   "flower:smoke":        [512, smoke()],
   "flower:bells":        [256, wand({kind:"bells"})],
-  "flower:columbine":    [256, wand({kind:"columbine"})],
-  "flower:hearts":       [256, wand({kind:"hearts"})],
   "flower:flag":         [256, flag()],
   "flower:single":       [128, single({})],
-  "flower:single6":      [128, single({n:6, pw:.5})],
+  "flower:bell":         [64, bell()],
+  "flower:spray":        [64, spikelets({})],
+  "flower:finger":       [64, spikelets({kind:"finger"})],
+  "flower:haze":         [128, spikelets({kind:"haze"})],
+  "petal:lily":          [128, tepal()],
+  "petal:lily-edge":     [128, tepal({edge:true, freckles:true})],
+  "petal:plain":         [128, tepal({throat:.02})],
+  "petal:second":        [64, tepal({throat:1.6})],
+  "petal:fall":          [128, tepal({throat:.34})],
+  "flower:star":         [128, star5({join:.3, eye:.12})],
+  "flower:cranesbill":   [128, star5({point:.15, join:.34, eye:.3})],
+  "flower:balloon":      [128, star5({point:.55, join:.62, eye:.09})],
+  "flower:cup":          [128, star5({point:.2, join:.72, eye:.1})],
+  "flower:mist":         [256, mist()],
+  "flower:heart":        [64, heart()],
+  "leaf:sedum-shoot":    [128, sedumShoot()],
+  "leaf:one-fan":        [64, lobeLeaf({})],
+  "leaf:one-cut":        [64, lobeLeaf({cut:true})],
+  "leaf:sword-full":     [64, strap({wide:.48})],
+  "petal:stamen":        [32, stamen()],
+  "flower:rosette":      [128, double5()],
+  "flower:buttercup":    [128, single({n:5, pw:.98, eye:.2})],
   "flower:berries":      [256, berries()]
 };
 export const TEXTURE_KINDS = Object.keys(KINDS);
