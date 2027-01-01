@@ -6,7 +6,7 @@
  */
 import {
   green, bough, SPRUCE, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, foxtail, plume,
-  fans, ARB, ARB_DRESS, plumes, JUN, JUN_DRESS, CEDAR, UPRIGHT, ANY,
+  fans, ARB, ARB_DRESS, plumes, sheaf, SHEAF_DRESS, JUN, JUN_DRESS, CEDAR, UPRIGHT, ANY,
 } from './coniferSpecies.js';
 
 const BLUE = { ...SPRUCE, needle: 1.05, width: 0.12, angle: 1.05 };
@@ -21,7 +21,7 @@ const SPREAD_DRESS = { gap: 0.5, splay: 0.45, tuft: 3, up: 0.2, loose: 0.3, tumb
 const CARPET = (more) => ({ kind: 'mound', tip: 0.3, lump: 0.35, shell: 3, rise: 0.1, arch: 0.02, trunk: 0.02, inset: 0.15, wander: 0.6, core: 0.62, coreTop: 0.35, most: 9000, ...more });
 const CARPET_DRESS = { wood: false, gap: 0.5, splay: 0.6, tuft: 3, up: 0.25, flat: 0.6, loose: 0.25, tumble: 0.5 };
 const juniper = (name, frame, shoot, color, foliage = SPREAD_DRESS) => ({ name, species: 'juniper', frame, shoot: plumes(shoot), foliage, color });
-const upright = (name, tip, lump, length, color, more = {}) => ({ name, species: 'juniper', frame: JUN({ tip, lump }), shoot: plumes({ length }), foliage: JUN_DRESS, color, ...more });
+const upright = (name, tip, lump, length, color, more = {}) => ({ name, species: 'juniper', frame: JUN({ tip, lump, most: 3800 }), shoot: sheaf(Math.round(length * 1.6) / 2), foliage: SHEAF_DRESS, color, ...more });
 const thuja = (name, tip, lump, shoot, color, more = {}) => ({ name, species: 'arborvitae', frame: ARB({ tip, lump }), shoot: fans(shoot), foliage: ARB_DRESS, color, ...more });
 
 /* Hinoki: cupped shells of short, blunt sprays. */

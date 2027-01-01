@@ -22,8 +22,11 @@ import { maskTexture } from './mapleLeaf.js';
  *   spur     rosettes on short spurs: cedar, larch
  *   feather  flat, soft, two-ranked leaves: dawn redwood, bald cypress, hemlock (pairs: 0 for a single strand)
  *   cord     scale leaves on forking cords: false cypresses, arborvitae, junipers
+ *   frond    a juniper's plume: short, fat cords of scale leaves pressed forward all round a twig
  *   bough    a forked branch end made of any of the round kinds (`of`), so a 50-foot
- *            spruce can wear life-size needles without a hundred thousand shoots
+ *            spruce can wear life-size needles without a hundred thousand shoots. Brushes and
+ *            fronds are modelled: one shoot is painted, and the branch is built of round copies
+ *            of it, so it has depth from every side. The rest are painted whole
  */
 
 function rng(seed) {
@@ -198,6 +201,24 @@ const LAYOUT = {
       for (const q of out) for (const c of spots) if (Math.hypot(q.p[2][0] - c[0], q.p[2][1] - c[1]) < s.length * 0.1) q.accent = 1;
     }
   },
+  frond(s, r, out) {
+    const n = s.count ?? Math.round(s.length * 15);
+    for (let i = 0; i < n; i++) {
+      const t = (i + r()) / n;
+      const roll = i * 2.399963;
+      const ang = mix(s.angle, 0.2, t ** 2) * (0.8 + 0.4 * r());
+      const len = s.needle * Math.min(1, 0.6 + t * 2) * (1 - 0.45 * t) * (0.75 + 0.4 * r());
+      const at = [0, t * s.length * 0.94, 0];
+      const tone = (0.62 + 0.36 * t) * (0.8 + 0.35 * r());
+      needle(out, at, roll, ang, len, s.width, { bend: 0.3, tone, blunt: 0.7 });
+      // Each cord forks a little way out.
+      for (const d of [-1, 1]) {
+        const k = 0.35 + 0.25 * r();
+        const a = ang - 0.1;
+        needle(out, [Math.sin(a) * Math.sin(roll) * len * k, at[1] + Math.cos(a) * len * k, Math.sin(a) * Math.cos(roll) * len * k], roll + d * 0.9, a + 0.12, len * 0.5, s.width * 0.85, { bend: 0.3, tone: tone * 1.1, blunt: 0.7 });
+      }
+    }
+  },
   bough(s, r, out) {
     // One shoot, stood along `d` from `at`; `u` is its level side.
     const set = (at, d, len) => {
@@ -369,6 +390,62 @@ function plumeGeometry(hw, len, stem, curve) {
   g.userData.brush = true;
   return g;
 }
+/*
+ * A branch end built of round shoots that all share one painted texture: a leader and
+ * side shoots forking off it, level for the most part, each lifting toward the sky (z).
+ * `hw`, `len`: the painted shoot's half width and length;  the rest are the bough's own settings.
+ */
+function branchGeometry(s, hw, len, r) {
+  const P = [];
+  const N = [];
+  const U = [];
+  const I = [];
+  const shoot = (at, dir, L, wide, planes, star = true) => {
+    const d = new THREE.Vector3(...dir).normalize();
+    const u = new THREE.Vector3(d.y, -d.x, 0).normalize();
+    const v = new THREE.Vector3().crossVectors(d, u);
+    const put = (x, y, z, n, tu, tv) => {
+      P.push(at[0] + u.x * x + d.x * y + v.x * z, at[1] + u.y * x + d.y * y + v.y * z, at[2] + u.z * x + d.z * y + v.z * z);
+      const q = new THREE.Vector3().addScaledVector(u, n[0]).addScaledVector(d, n[1]).addScaledVector(v, n[2]).normalize();
+      N.push(q.x, q.y, q.z);
+      U.push(tu, tv);
+    };
+    const turn = r() * Math.PI;
+    for (let k = 0; k < planes; k++) {
+      const a = turn + (k / planes) * Math.PI;
+      const c = Math.cos(a);
+      const e = Math.sin(a);
+      const b = P.length / 3;
+      for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) put(c * wide * x, y * L, e * wide * x, [c * x, 0.25 + 0.7 * y, e * x], ((x + 1) / 2) * 0.5, y);
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    if (!star) return;
+    // The star of needles seen end-on.
+    const b = P.length / 3;
+    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x * wide * 0.85, L * 0.74, z * wide * 0.85, [x * 0.6, 1, z * 0.6], 0.75 + x * 0.25, 0.5 - z * 0.5);
+    I.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  };
+  const T = s.length / 12;
+  const lead = (s.lead ?? s.length * 0.5) / 12;
+  // Shoots fill the same share of any branch end: a few on a big tree stand in for the many short-needled ones it has.
+  const fat = s.fat ?? THREE.MathUtils.clamp((0.095 * T) / hw, 1, 2.6);
+  const lift = s.lift ?? 0.3;
+  const n = Math.min(s.forks ?? 6, (s.pairs ?? 5) * 2);
+  // The leader wears needles down its whole length.
+  shoot([0, T - lead, 0], [0, 1, 0.12], lead, hw * fat, 3);
+  if (T - lead > lead * 0.4) shoot([0, 0, 0], [0, 1, 0], (T - lead) * 1.1, hw * fat, 2, false);
+  for (let i = 0; i < n; i++) {
+    const t = 0.06 + 0.62 * ((i + 0.4 * r()) / n);
+    const a = (s.splay ?? 0.85) * (1.1 - 0.3 * t) * (0.85 + 0.3 * r()) * (i % 2 ? 1 : -1);
+    const roll = (r() - 0.5) * (s.round ?? 0.5) * 2.4 * (i % 2 ? 1 : -1);
+    const d = [Math.sin(a) * Math.cos(roll), Math.cos(a), Math.abs(Math.sin(a)) * Math.sin(roll) + lift * (0.6 + 0.8 * r())];
+    const L = Math.max(len * 0.45, T * (s.side ?? 0.5) * (1 - 0.45 * t) * (0.8 + 0.4 * r()));
+    shoot([0, t * T, 0], d, L, hw * fat * (0.85 + 0.25 * r()), 2);
+  }
+  const g = geo(P, N, U, I);
+  g.userData.brush = true;
+  return g;
+}
 /** A flat spray: arched along its length, its sides falling a little. */
 function sprayGeometry(hw, len, arch) {
   const P = [];
@@ -400,13 +477,32 @@ function geo(P, N, U, I) {
 }
 
 const cache = new Map();
+/** Boughs of these are modelled shoot by shoot rather than painted whole. */
+const modelled = (s) => s.kind === 'bough' && (s.of.kind === 'brush' || s.of.kind === 'frond');
+/** A bough as a plant this size would carry it: a young spruce forks as often as an old one, on shorter branch ends. */
+export function fitShoot(s, H, R) {
+  if (!modelled(s)) return s;
+  const most = Math.max(3.5, Math.min(3 + 0.55 * H, s.of.kind === 'frond' ? 2.6 + 3 * R : 3 + 5 * R));
+  if (s.length <= most) return s;
+  const k = Math.round(most * 2) / 2 / s.length;
+  return { ...s, length: s.length * k, ...(s.lead ? { lead: s.lead * k } : {}) };
+}
 /**
  * A variety's shoot: { map, luma, geometry(), length, width, flat }, sizes in
  * feet, life size. `length` is twig to needle tip, `width` across the needles.
  */
 export function shootArt(key, s, high = false) {
-  const ck = key + (high ? '@hi' : '');
+  const ck = key + '|' + s.length + (high ? '@hi' : '');
   if (cache.has(ck)) return cache.get(ck);
+  if (modelled(s)) {
+    const count = Math.round(Math.max(s.of.count ?? 0, s.of.length * (s.of.kind === 'frond' ? 15 : 25)));
+    const one = shootArt(key + '/shoot', { ...s.of, count, star: Math.max(1, Math.round(count / 34)) }, high);
+    const T = s.length / 12;
+    const seed = key.length * 31 + key.charCodeAt(0);
+    const out = { ...one, length: T, width: one.width + T * 0.8, rises: true, branch: true, geometry: () => branchGeometry(s, one.width / 2, one.length, rng(seed)) };
+    cache.set(ck, out);
+    return out;
+  }
   const r = rng(key.length * 7919 + key.charCodeAt(0) * 31 + key.charCodeAt(1));
   const flat = s.kind === 'feather' || s.kind === 'cord';
   const stalk = s.length * (s.kind === 'cord' ? 0.3 : 0.97);
@@ -443,7 +539,9 @@ export function shootArt(key, s, high = false) {
   cell(0, S / (2 * hw) / k, 1, () => paint(g, list, (p) => p, k, 0, H, 2.2 * Math.max(0.2, deep), S / 190));
   if (!flat) {
     const k2 = S / (2 * hw);
-    cell(S, 1, 1, () => paint(g, list, (p) => [p[0], -p[2], p[1]], k2, 0, H / 2, top * 1.6, S / 190));
+    // Thinned on a branch's shoots, so a tip reads as a star and not a button.
+    const star = s.star ? list.filter((q, i) => !q.twig && i % s.star === 0) : list;
+    cell(S, 1, 1, () => paint(g, star, (p) => [p[0], -p[2], p[1]], k2, 0, H / 2, top * 1.6, S / 190));
   }
   const { map, mean } = maskTexture(c);
   const out = {

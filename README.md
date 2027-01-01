@@ -8,9 +8,12 @@ Inspired by three pieces of web work: Lusion's *Of the Oak* (a procedurally grow
 
 - **Botanical trees.** Every tree is grown, not modelled:
   - **Broadleaves** grow by space colonization (branches reach toward light points filling the species' crown), then fan into fine twigs, and taper by the pipe model.
-  - **Conifers** are built from five branch frames (mound, tiers, upright arms, draping, weeping) and seven kinds of shoot, drawn needle by needle at life size; big trees wear whole forked branch ends. The everyday spruces, firs, pines, arborvitae, junipers and weeping Alaska cedars are in `src/botany/coniferSpecies.js`.
+  - **Conifers** are built from five branch frames (mound, tiers, upright arms, draping, weeping) and a handful of kinds of shoot, drawn needle by needle at life size; big trees wear whole forked branch ends. The everyday spruces, firs, pines, arborvitae, junipers and weeping Alaska cedars are in `src/botany/coniferSpecies.js`.
 
     ![The spruces, firs, pines, arborvitae, junipers and weeping Alaska cedars](docs/trees-conifers.jpg)
+  - **Spruces, firs and upright junipers** carry modelled branch ends: round, needled shoots forking off a leader, packed close enough that only glimpses of the trunk show. Young trees branch finer than old ones, so a five-foot spruce is as full as a fifty-foot one. Upright mugo pines grow as a full teardrop.
+
+    ![Spruces, junipers and a mugo pine before and after, newly planted and grown](docs/trees-spruces-junipers.jpg)
   - **Training.** Weeping conifers have a Training section in the inspector. Turn on "Shape it myself" to stake one straight, wind it up in a serpentine, arch it over or let it run as a ground cover, and set its bend, limb spread, weep and direction. Arches and ground covers change the tree's height and width, so the shade follows, and turning the switch off puts it back.
 
     ![Four weeping conifers, each trained in different ways](docs/trees-weeping-training.jpg)

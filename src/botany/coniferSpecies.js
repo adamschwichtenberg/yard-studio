@@ -17,7 +17,7 @@ export const green = (leaf, { tip = null, amount = 0.45, winter = null, under = 
   under, stem, uneven, ...more,
 });
 export const bough = (length, of, more = {}) => ({ kind: 'bough', length, of, ...more });
-export const SPRUCE = { kind: 'brush', length: 6, needle: 0.75, width: 0.1, angle: 0.95, count: 74 };
+export const SPRUCE = { kind: 'brush', length: 6, needle: 0.85, width: 0.085, angle: 0.95, count: 150 };
 export const FIR = { kind: 'brush', length: 6, needle: 1, width: 0.12, angle: 1.15, count: 60 };
 export const spruceCones = (size, amount = 0.1) => ({ amount, size, ripe: [0x8a6444, 0x75523a] });
 
@@ -37,6 +37,12 @@ export const fans = (more) => ({ kind: 'cord', length: 8, width: 0.12, scale: 0.
 export const ARB = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.14, shell: 2, rise: 0.85, trunk: 0.86, arch: 0, core: 0.55, inset: 0.6, most: 7000, ...more });
 export const ARB_DRESS = { gap: 0.55, splay: 0.4, tuft: 4, up: 0.4, loose: 0.3, tumble: 0.9 };
 /* Junipers: fine, whippy plumes that break the outline. */
+/* Modelled plumes for the big upright junipers: sheaves of fat little cords, swept up and packed close. */
+export const sheaf = (length, more = {}, of = {}) => bough(length, { kind: 'frond', length: 5, needle: 1.5, width: 0.13, angle: 0.62, ...of }, { pairs: 3, side: 0.55, splay: 0.42, round: 1.6, lift: 0.1, ...more });
+/* Junipers with a tidy outline: short limbs swept up round a trunk. */
+export const NEAT_JUN = (more) => ({ kind: 'tier', whorl: 0.42, per: 9, low: 0.3, top: 1.8, sag: 0.06, lift: 0.14, uneven: 0.1, between: 0.6, sway: 0.01, lump: 0.05, point: 0.5, ...more });
+export const NEAT_DRESS = { bare: 0.08, gap: 0.46, pitch: 0.42, fan: 0.42, reach: 0.9, splay: 0.5, up: 0.8, tuft: 3, loose: 0.12 };
+export const SHEAF_DRESS = { gap: 0.5, splay: 0.36, tuft: 3, up: 0.8, loose: 0.12 };
 export const plumes = (more) => ({ kind: 'cord', length: 9, width: 0.11, scale: 0.29, every: 3, fork: 0.36, side: 0.3, crinkle: 0.07, stems: 1, arch: 0.05, ...more });
 export const JUN = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.3, shell: 2.3, rise: 0.88, trunk: 0.86, arch: 0, core: 0.42, inset: 0.6, most: 7000, ...more });
 export const JUN_DRESS = { gap: 0.5, splay: 0.34, tuft: 4, up: 0.8, loose: 0.22, tumble: 1.1 };
@@ -258,21 +264,22 @@ export const SPECIES_CONIFERS = {
   },
 
   // ---- Junipers
+  // A tidy, feathery cone, clothed to the ground (ACS).
   spartan: {
-    name: 'Spartan Juniper', species: 'juniper', growth: 'species', frame: JUN({ tip: 0.53, lump: 0.16, core: 0.5 }), shoot: plumes(), foliage: JUN_DRESS,
+    name: 'Spartan Juniper', species: 'juniper', growth: 'species', frame: NEAT_JUN(), shoot: sheaf(8), foliage: NEAT_DRESS,
     color: green(0x4c7440, { under: 0x648a5c }),
   },
   // Silver-blue flames, loose at the tips (Monrovia, ACS).
   moonglow: {
-    name: 'Moonglow Juniper', species: 'juniper', growth: 'species', frame: JUN({ tip: 0.75, lump: 0.36 }), shoot: plumes({ length: 12.3, width: 0.13, scale: 0.34 }), foliage: JUN_DRESS,
+    name: 'Moonglow Juniper', species: 'juniper', growth: 'species', frame: JUN({ tip: 0.6, lump: 0.26, most: 3800 }), shoot: sheaf(10), foliage: SHEAF_DRESS,
     color: green(0x96ae98, { under: 0x9cb4ae }),
   },
   medora: {
-    name: 'Medora Juniper', species: 'juniper', growth: 'species', frame: JUN({ tip: 0.43, lump: 0.2 }), shoot: plumes({ length: 6.2 }), foliage: JUN_DRESS,
+    name: 'Medora Juniper', species: 'juniper', growth: 'species', frame: NEAT_JUN({ whorl: 0.32, lump: 0.1, uneven: 0.16 }), shoot: sheaf(5.5), foliage: NEAT_DRESS,
     color: green(0x789880, { under: 0x88a49c }),
   },
   skyrocket: {
-    name: 'Skyrocket Juniper', species: 'juniper', growth: 'species', frame: JUN({ tip: 0.45, lump: 0.28 }), shoot: plumes({ length: 7.8 }), foliage: JUN_DRESS,
+    name: 'Skyrocket Juniper', species: 'juniper', growth: 'species', frame: NEAT_JUN({ whorl: 0.36, low: 1, top: 2.4, lump: 0.14, uneven: 0.22 }), shoot: sheaf(6.5), foliage: NEAT_DRESS,
     color: green(0x84a28c, { under: 0x90aca6 }),
   },
 };
