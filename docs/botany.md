@@ -78,3 +78,11 @@ The list is every plant on [Iseli](https://iselinursery.com/colorful-conifers/)'
 - Iseli gives no fixed size for plants whose shape depends on training, so these are estimates: Weeping Spanish Fir (12 x 8 ft), Cobra (8 x 8), Frohburg (12 x 6), Mont Tremblant (15 x 8), Weeping Blue Spruce (12 x 8), Angel Falls (12 x 8) and the Spiral Dwarf Alberta Spruce (5 x 2). Pimoko has no size on its page and is entered at 3 x 3.
 - Iseli gives no growth rate for Blue Tears, Bonna, Cheyenne and Ground Hugger. Theirs are estimates from similar plants.
 - Motala was a narrow spire here. Iseli and the American Conifer Society both describe a dwarf globe, so it was rebuilt as one, 4 x 4 ft. Fat Albert, Tannenbaum, Columnar Mugo, Compact Gem and Ice Breaker moved to Iseli's sizes.
+
+## Conifer Kingdom's most popular conifers
+
+The list is the first 25 conifers in the store's [sort by popularity](https://www.coniferkingdom.com/our-plants/conifers/?orderby=popularity) on December 31, 2026, leaving out Japanese maples. Seventeen were already here. Photos from Conifer Kingdom and the American Conifer Society were the reference for habit and color; they are not in this repository.
+
+- Size, inches a year and coldest zone from [Iseli](https://iselinursery.com/colorful-conifers/): Compressa (3 x 1 ft), Whipcord (4 x 4) and Weeping Giant Sequoia (25 x 6). Conifer Kingdom rates Compressa to zone 2 and the sequoia to zone 6, against Iseli's 4 and 7.
+- Iseli does not list the other five. Zones are Conifer Kingdom's (Wintergold's is MrMaple's). Sizes are estimates, carried on from the ten-year sizes the sources give: Van den Akker (12 x 1.5 ft at Conifer Kingdom, 10 x 2 at the [American Conifer Society](https://conifersociety.org/conifers/cupressus-nootkatensis-van-den-akker/)) at 20 x 3; Blue Cloak (8 x 2.5 and [7 x 4](https://conifersociety.org/conifers/abies-concolor-blue-cloak/)) at 15 x 8; Wintergold (5 x 3, and 8 to 10 ft tall in 15 years at MrMaple) at 8 x 6; Blue Compact Subalpine Fir (3 x 1.5, against 5 to 10 ft for the [Society's 'Compacta'](https://conifersociety.org/conifers/abies-lasiocarpa-compacta/)) at 8 x 5; Amber Glow (1 x 1) at 2 x 2.
+- Growth rates for those five come from the same pages; Blue Compact's 6 inches a year sits between Conifer Kingdom's 2 to 4 and the Society's 6 to 12.

@@ -45,8 +45,8 @@ export const JUN_DRESS = { gap: 0.5, splay: 0.34, tuft: 4, up: 0.8, loose: 0.22,
 export const SPRAY = { kind: 'cord', length: 15, width: 0.13, scale: 0.3, every: 3, fork: 0.5, side: 0.3, crinkle: 0.05, arch: 0.1 };
 export const CEDAR_DRESS = { bare: 0.02, gap: 0.42, pitch: 0.6, fan: 0.1, reach: 0.4, splay: 0.24, hang: 0.9, tuft: 1, tumble: 0.9, flat: 0.5, loose: 0.1 };
 export const CEDAR = (more) => ({ kind: 'weep', step: 0.9, reach: 0.98, uneven: 0.45, over: 0.5, rise: 0.06, fall: 0.5, lift: 0.14, curtain: [0.7, 2.3], gap: 0.2, nod: 1.1, sway: 0.03, skirt: 0.1, full: 22, lump: 0.16, ...more });
-const cedarGreen = (leaf, under) => green(leaf, { tip: 0x86a462, amount: 0.25, under, stem: 0x8a5a40, uneven: 0.4 });
-const cedarCones = { amount: 0.02, size: 0.4, ripe: [0x8a8a5a, 0x7a5a3a] };
+export const cedarGreen = (leaf, under) => green(leaf, { tip: 0x86a462, amount: 0.25, under, stem: 0x8a5a40, uneven: 0.4 });
+export const cedarCones = { amount: 0.02, size: 0.4, ripe: [0x8a8a5a, 0x7a5a3a] };
 export const UPRIGHT = ['staked', 'serpentine', 'arch'];
 export const ANY = ['staked', 'serpentine', 'arch', 'sprawl'];
 
