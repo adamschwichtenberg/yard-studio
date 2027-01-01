@@ -288,6 +288,7 @@ body.inspoff #layers{max-width:calc(100vw - var(--leftX) - var(--sunW) - 40px)}
 .tagp.warn{background:rgba(214,120,90,.16);color:#E8A48A}
 #inspbody{overflow-y:auto;flex:1;overscroll-behavior:contain;position:relative;scroll-padding-bottom:84px;overflow-anchor:none}
 #props{padding:0 20px}
+#props .field .inp:not(.wide):not(.colr) input[type=number]{width:80px}
 #props>.field:first-child{margin-top:14px}
 .isec{padding:14px 20px;margin:0 -20px;border-bottom:1px solid var(--line-2)}
 .isec:last-child{border-bottom:0}

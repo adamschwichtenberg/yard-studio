@@ -3889,7 +3889,7 @@ function lockedHint(own){
   const now = performance.now();
   if(now - lockToastT < 2500) return;
   lockToastT = now;
-  toast(own ? "This bed is locked in place. Unlock it in its panel to move it." : "Items are locked in place. Press L or the lock button to move them.");
+  toast(own === "fence" ? "Choose Reshape fence in its panel to move this fence." : own ? "This bed is locked in place. Unlock it in its panel to move it." : "Items are locked in place. Press L or the lock button to move them.");
 }
 function setLocked(v){
   S.locked = !!v;
@@ -4563,8 +4563,10 @@ canvas.addEventListener("pointerdown", e=>{
     select(hitObj.id);
     tapSel = {x:e.clientX, y:e.clientY, t:performance.now()};
     const g = groundAt(e.clientX, e.clientY);
-    if(g && !S.locked && !hitObj.locked){ dragObj = hitObj; dragOff = {x:hitObj.x-g.x, y:hitObj.y-g.y}; mode = "drag"; return; }
-    if(S.locked || hitObj.locked) lockGrab = {x:e.clientX, y:e.clientY, own:!S.locked};
+    /* a fence is easy to catch by accident: it only moves while being reshaped */
+    const still = hitObj.type === "fence" && !nodeEdit;
+    if(g && !S.locked && !hitObj.locked && !still){ dragObj = hitObj; dragOff = {x:hitObj.x-g.x, y:hitObj.y-g.y}; mode = "drag"; return; }
+    if(S.locked || hitObj.locked || still) lockGrab = {x:e.clientX, y:e.clientY, own:!S.locked && (hitObj.locked || "fence")};
   }
   mode = activeView === "vplan" ? "pan" : "orbit";
   if(mode === "pan"){
@@ -5398,7 +5400,7 @@ function plantingPanelHTML(o, nameRow){
     + (o.mulch === "none" ? "" : sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true))
     + edgingHTML(o)
     + readRow("Overall", b.w.toFixed(1)+" × "+b.h.toFixed(1)+" ft")
-    + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot||0}"`,"°")
+    + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
     + `<h4>Position</h4>` + field("Left–right","x",`step="1" value="${o.x}"`)
     + field("Up–down","y",`step="1" value="${o.y}"`)
     + nameRow
@@ -5503,7 +5505,8 @@ function outlineEditHTML(o){
       <li><b>Double-click</b> a ${dot} to delete it, or click it and press <b>Delete</b>.</li>
       <li>The <b>+</b> between two ${dot}s adds one${open ? "; the + past the last post extends the fence" : ""}.</li>
       <li>Click a ${dot}, then use the <b>arrow keys</b> to nudge it a tenth of a foot (Shift for a foot).</li>
-      <li>Tap any length to type an exact dimension.</li></ul>`;
+      <li>Tap any length to type an exact dimension.</li>${open ? `
+      <li>Drag the fence itself to move all of it. It stays put once you finish reshaping.</li>` : ""}</ul>`;
   if(activeNode != null && w[activeNode]){
     const p = w[activeNode];
     html += `<h4>${open ? "Post" : "Corner"} ${activeNode+1} of ${w.length}</h4>`
@@ -5943,7 +5946,7 @@ function renderPanel(){
       else{
         const v = i.dataset.key === "crownBase" ? crownBaseFt(o) : i.dataset.key === "fill" ? fillAmount(o) : o[i.dataset.key];
         if(i.dataset.key === "crownBase") i.max = dli(Math.max(1, o.height-1));
-        i.value = i.dataset.pct ? Math.round(v*100) : i.dataset.len ? dli(v) : v;
+        i.value = i.dataset.key === "rot" ? rnd(v||0, 2) : i.dataset.pct ? Math.round(v*100) : i.dataset.len ? dli(v) : v;
       }
     });
     syncEdgingBoxes(o, document.activeElement);
@@ -5997,7 +6000,7 @@ function renderPanel(){
       + `<h4 style="margin-top:16px">Size &amp; position</h4>`
       + sl("Width","w",1,120,1,o.w)
       + sl("Depth","h",1,120,1,o.h)
-      + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot}"`,"°")
+      + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
       + sl("Fullness","fill",0,FILL_MAX,.05,fillAmount(o),"%",true)
       + field("Left–right","x",`step="1" value="${o.x}"`)
       + field("Up–down","y",`step="1" value="${o.y}"`)
@@ -6040,7 +6043,7 @@ function renderPanel(){
       + (o.type === "deck" ? sl("Deck height","height",0,20,.5,(o.height ?? .5).toFixed(1))
           + `<div class="field"><span class="lab">Surface</span><span style="flex:1.4"><select data-key="surface">${
             Object.entries(SURFACES).map(([k,v])=>`<option value="${k}" ${k===deckSurface(o)?"selected":""}>${v}</option>`).join("")}</select></span></div>` : "")
-      + field("Rotation","rot",`min="-180" max="180" step="1" value="${o.rot}"`,"°")
+      + field("Rotation","rot",`min="-180" max="180" step="1" value="${rnd(o.rot||0, 2)}"`,"°")
       + `<h4>Position</h4>` + field("Left–right","x",`step="1" value="${o.x}"`)
       + field("Up–down","y",`step="1" value="${o.y}"`)
       + nameRow
