@@ -6,7 +6,7 @@
   "place": "Fargo, ND",
   "tzMode": "zone",
   "tzZone": "America/Chicago",
-  "date": "2026-08-02",
+  "date": "2027-07-17",
   "minutes": 783,
   "north": 180,
   "grid": 1,
@@ -24,7 +24,7 @@
     "modified": false
   },
   "plantView": "plants",
-  "plantLabels": true,
+  "plantLabels": false,
   "customPlants": [
     {
       "k": "my-70-hydrangea-invincibelle-sublime",
@@ -127,15 +127,15 @@
     "height": 5,
     "density": 0.5,
     "sides": [
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
     ],
     "spans": [
       null,
@@ -148,6 +148,48 @@
       null,
       null
     ]
+  },
+  "slope": {
+    "on": true,
+    "lines": [
+      {
+        "id": 1,
+        "x0": 20.5,
+        "y0": -21.3,
+        "x1": 19.5,
+        "y1": -69.5,
+        "rise": -1.9,
+        "curve": 0.6
+      },
+      {
+        "id": 2,
+        "x0": -53.4,
+        "y0": -55.9,
+        "x1": -69.6,
+        "y1": -72.1,
+        "rise": -0.5,
+        "curve": 0.9
+      },
+      {
+        "id": 3,
+        "x0": 1.4,
+        "y0": -25.3,
+        "x1": 46.8,
+        "y1": 9.4,
+        "rise": -1.5,
+        "curve": 0.15
+      },
+      {
+        "id": 4,
+        "x0": -42.4,
+        "y0": 7.7,
+        "x1": -68.1,
+        "y1": 4.8,
+        "rise": -0.5,
+        "curve": 0.45
+      }
+    ],
+    "pins": []
   },
   "heat": false,
   "leafSeason": true,
@@ -245,18 +287,18 @@
       ],
       "openings": [
         {
-          "id": 4,
+          "id": 1,
           "wall": 2,
-          "t": 0.5,
+          "t": 0.4688,
           "y": 13,
-          "w": 8.5,
-          "h": 4.5,
+          "w": 8,
+          "h": 4,
           "kind": "window",
           "cols": 1,
           "rows": 1
         },
         {
-          "id": 5,
+          "id": 2,
           "wall": 5,
           "t": 0.6012,
           "y": 3.5,
@@ -267,7 +309,7 @@
           "rows": 1
         },
         {
-          "id": 13,
+          "id": 3,
           "wall": 8,
           "t": 0.2868,
           "y": 0.2,
@@ -276,7 +318,7 @@
           "kind": "garage"
         },
         {
-          "id": 14,
+          "id": 4,
           "wall": 8,
           "t": 0.7794,
           "y": 0.2,
@@ -285,7 +327,7 @@
           "kind": "garage"
         },
         {
-          "id": 15,
+          "id": 5,
           "wall": 6,
           "t": 0.4375,
           "y": 3.5,
@@ -296,7 +338,7 @@
           "rows": 1
         },
         {
-          "id": 16,
+          "id": 6,
           "wall": 6,
           "t": 0.1719,
           "y": 3.5,
@@ -307,7 +349,7 @@
           "rows": 1
         },
         {
-          "id": 17,
+          "id": 7,
           "wall": 6,
           "t": 0.7656,
           "y": 1.25,
@@ -317,7 +359,7 @@
           "glass": "half"
         },
         {
-          "id": 18,
+          "id": 8,
           "wall": 4,
           "t": 0.8056,
           "y": 5,
@@ -328,7 +370,7 @@
           "rows": 1
         },
         {
-          "id": 19,
+          "id": 9,
           "wall": 4,
           "t": 0.5278,
           "y": 5,
@@ -339,7 +381,7 @@
           "rows": 1
         },
         {
-          "id": 20,
+          "id": 10,
           "wall": 4,
           "t": 0.2639,
           "y": 5,
@@ -350,7 +392,7 @@
           "rows": 1
         },
         {
-          "id": 21,
+          "id": 11,
           "wall": 4,
           "t": 0.8056,
           "y": 11.75,
@@ -361,7 +403,7 @@
           "rows": 1
         },
         {
-          "id": 22,
+          "id": 12,
           "wall": 4,
           "t": 0.2639,
           "y": 11.75,
@@ -372,7 +414,7 @@
           "rows": 1
         },
         {
-          "id": 23,
+          "id": 13,
           "wall": 4,
           "t": 0.5278,
           "y": 11.75,
@@ -383,7 +425,7 @@
           "rows": 1
         },
         {
-          "id": 24,
+          "id": 14,
           "wall": 10,
           "t": 0.5,
           "y": 1.5,
@@ -393,7 +435,7 @@
           "glass": "half"
         },
         {
-          "id": 25,
+          "id": 15,
           "wall": 3,
           "t": 0.525,
           "y": 3.25,
@@ -403,7 +445,7 @@
           "cols": 2
         },
         {
-          "id": 26,
+          "id": 16,
           "wall": 8,
           "t": 0.7794,
           "y": 10.25,
@@ -414,7 +456,7 @@
           "rows": 1
         },
         {
-          "id": 27,
+          "id": 17,
           "wall": 8,
           "t": 0.2353,
           "y": 11.75,
@@ -425,6 +467,7 @@
           "rows": 1
         },
         {
+          "id": 18,
           "wall": 11,
           "t": 0.5156,
           "y": 11.25,
@@ -432,16 +475,15 @@
           "h": 6,
           "kind": "window",
           "cols": 1,
-          "rows": 1,
-          "id": 28
+          "rows": 1
         },
         {
-          "id": 29,
+          "id": 19,
           "wall": 2,
-          "t": 0.5,
-          "y": 4.75,
-          "w": 8.5,
-          "h": 4.5,
+          "t": 0.4688,
+          "y": 5.25,
+          "w": 8,
+          "h": 4,
           "kind": "window",
           "cols": 1,
           "rows": 1
@@ -517,7 +559,7 @@
       "name": "Columnar Norway Spruce",
       "x": -64.86628865240753,
       "y": -67.36576994765002,
-      "shape": "columnar",
+      "shape": "teardrop",
       "height": 30,
       "spread": 6,
       "evergreen": true,
@@ -642,7 +684,7 @@
       "name": "Tannenbaum Mugo Pine",
       "x": 60.262602894093206,
       "y": -63.27181094149751,
-      "shape": "pyramidal",
+      "shape": "teardrop",
       "height": 12,
       "spread": 7,
       "evergreen": true,
@@ -865,8 +907,8 @@
       "id": 24,
       "type": "tree",
       "name": "Ivory Silk Japanese Tree Lilac",
-      "x": -54.010762995090474,
-      "y": 55.415163273690695,
+      "x": -55.01049306758988,
+      "y": 55.438396485701446,
       "shape": "round",
       "height": 21,
       "spread": 19,
@@ -888,8 +930,8 @@
       "id": 25,
       "type": "tree",
       "name": "Columnar Mugo Pine",
-      "x": -44.26902760221464,
-      "y": 44.185800356089786,
+      "x": -45.2455244627033,
+      "y": 45.20876364059994,
       "shape": "columnar",
       "height": 12,
       "spread": 5,
@@ -1170,7 +1212,7 @@
       "plantH": 8
     },
     {
-      "id": 36,
+      "id": 76,
       "type": "planting",
       "name": "Planting bed",
       "x": -60.84413515039917,
@@ -1252,10 +1294,11 @@
       ],
       "smooth": true,
       "mulch": "bark",
-      "plants": []
+      "plants": [],
+      "fill": 1.2
     },
     {
-      "id": 37,
+      "id": 77,
       "type": "planting",
       "name": "Planting bed",
       "x": -65.30842163664902,
@@ -1271,8 +1314,32 @@
           "y": -3.1153562775519386
         },
         {
-          "x": 17.94867488096778,
-          "y": -2.4176579611922397
+          "x": 9.927601088961808,
+          "y": -3.2315223376056674
+        },
+        {
+          "x": 12.531442272135525,
+          "y": -4.742978894797225
+        },
+        {
+          "x": 15.081652021482057,
+          "y": -7.3617025642380005
+        },
+        {
+          "x": 19.583664428193025,
+          "y": -8.977558950984095
+        },
+        {
+          "x": 24.575993180689544,
+          "y": -7.343362846757257
+        },
+        {
+          "x": 27.48864805824878,
+          "y": -4.3114656353818415
+        },
+        {
+          "x": 28.0853748780263,
+          "y": 3.3483903536967166
         },
         {
           "x": 19.087804225531663,
@@ -1349,17 +1416,12 @@
           "k": "hydrangea-little-lime",
           "x": 13.13,
           "y": 0.42
-        },
-        {
-          "id": 144,
-          "k": "hydrangea-little-lime",
-          "x": 16.48,
-          "y": 0.31
         }
-      ]
+      ],
+      "fill": 0.6
     },
     {
-      "id": 38,
+      "id": 78,
       "type": "planting",
       "name": "Planting bed",
       "x": 2.998488261460908,
@@ -1531,12 +1593,6 @@
       "mulch": "bark",
       "plants": [
         {
-          "id": 79,
-          "k": "hydrangea-pinky-winky",
-          "x": -34.09,
-          "y": 17.92
-        },
-        {
           "id": 80,
           "k": "hydrangea-limelight",
           "x": 11.02,
@@ -1607,24 +1663,6 @@
           "k": "shasta-daisy-real-neat",
           "x": -23.15,
           "y": -2.22
-        },
-        {
-          "id": 92,
-          "k": "blanket-flower-barbican-yellow-red-ring",
-          "x": 10.01,
-          "y": 28.8
-        },
-        {
-          "id": 93,
-          "k": "blanket-flower-arizona-sun",
-          "x": 10.86,
-          "y": 24.86
-        },
-        {
-          "id": 94,
-          "k": "blanket-flower-spintop-mariachi-copper-sun",
-          "x": 10.58,
-          "y": 26.98
         },
         {
           "id": 96,
@@ -1817,23 +1855,11 @@
           "k": "sedum-bronze-carpet",
           "x": 7.1,
           "y": 73.31
-        },
-        {
-          "id": 130,
-          "k": "karl-foerster",
-          "x": -35.59,
-          "y": 8.29
-        },
-        {
-          "id": 131,
-          "k": "karl-foerster",
-          "x": -36.04,
-          "y": 13.96
         }
       ]
     },
     {
-      "id": 39,
+      "id": 132,
       "type": "planting",
       "name": "Planting bed",
       "x": -50.75530548943675,
@@ -1929,7 +1955,7 @@
       ]
     },
     {
-      "id": 40,
+      "id": 145,
       "type": "planting",
       "name": "Planting bed",
       "x": 57.100780192519764,
@@ -2007,7 +2033,112 @@
       ],
       "smooth": true,
       "mulch": "bark",
-      "plants": []
+      "plants": [],
+      "fill": 1.25
+    },
+    {
+      "id": 162,
+      "type": "structure",
+      "name": "Shed",
+      "x": -59.19457709763617,
+      "y": 4.521862424264086,
+      "rot": -1.3312847783616917,
+      "height": 12,
+      "poly": [
+        {
+          "x": -5,
+          "y": -8
+        },
+        {
+          "x": 5,
+          "y": -8
+        },
+        {
+          "x": 5,
+          "y": 8
+        },
+        {
+          "x": -5,
+          "y": 8
+        }
+      ],
+      "eave": 9,
+      "roof": "gable",
+      "openings": [
+        {
+          "id": 1,
+          "wall": 0,
+          "t": 0.5,
+          "y": 0.25,
+          "w": 7,
+          "h": 7,
+          "kind": "garage"
+        }
+      ]
+    },
+    {
+      "id": 164,
+      "type": "fence",
+      "name": "Fence",
+      "x": 0,
+      "y": 0,
+      "rot": 0,
+      "style": "picket",
+      "height": 5,
+      "density": 0.5,
+      "poly": [
+        {
+          "x": 7.9267370318883845,
+          "y": 8.963617654540485
+        },
+        {
+          "x": 36.9189091343711,
+          "y": 8.289854506228835
+        },
+        {
+          "x": 65.30771968061171,
+          "y": -61.38851685655244
+        },
+        {
+          "x": 68.07457777800246,
+          "y": -71.45551721757872
+        },
+        {
+          "x": 67.98164492995947,
+          "y": -75.45443750757633
+        },
+        {
+          "x": -69.98110507495826,
+          "y": -72.2482542500933
+        },
+        {
+          "x": -67.28605248171168,
+          "y": 43.72043415983755
+        },
+        {
+          "x": -41.29307059672718,
+          "y": 43.11637064755814
+        }
+      ]
+    },
+    {
+      "id": 165,
+      "type": "tree",
+      "name": "Alpenglow Maple",
+      "x": -62.84429725143528,
+      "y": -23.400879969686997,
+      "shape": "oval",
+      "height": 20,
+      "spread": 15,
+      "evergreen": false,
+      "density": 0.75,
+      "note": "Jack Frost hybrid, hardy to zone 4. Merlot leaves deepen to burnished bronze by late summer, then blaze orange and red.",
+      "leaf": 5904940,
+      "fall": 14711308,
+      "crownBase": 1.5,
+      "cv": "alpenglow",
+      "planted": 2027,
+      "plantH": 6
     }
   ],
   "sel": null,

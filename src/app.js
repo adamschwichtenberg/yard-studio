@@ -1406,6 +1406,8 @@ function mugoTeardrops(plan){
 /* The yard that opens first: a real Fargo lot, planted this year. */
 function freshState(){
   const d = JSON.parse(JSON.stringify(DEFAULT_PLAN));
+  /* bed plants keep their saved ids, so number everything else after them */
+  uid = Math.max(uid, ...d.objects.flatMap(o=>(o.plants || []).map(p=>p.id + 1)).filter(Number.isFinite));
   for(const o of d.objects){
     o.id = nid();
     if(o.type === "tree" && o.planted != null) o.planted = +String(o.planted).slice(0,4);
@@ -1414,6 +1416,7 @@ function freshState(){
   return Object.assign(baseState(), d, {date:isoToday(), sel:null});
 }
 let S = freshState();
+setCustomPlants(S.customPlants);
 
 /* Rendering preferences belong to this browser, not to the plan file. */
 const PREFS_KEY = "yard-shade-studio:render";
