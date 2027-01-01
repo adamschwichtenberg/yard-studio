@@ -28,7 +28,9 @@
 import * as THREE from "three";
 import { V, UP, GOLD, TAU, clamp, lerp, perp, polar } from "./plantMath.js";
 import { branched, branchedFronds } from "./shrubs.js";
-import { hosta, daylily, grass } from "./perennials.js";
+import { hosta, daylily, grass, plume, lilyTruss } from "./perennials.js";
+import { mat, cushion } from "./carpets.js";
+import { astilbe, allium, iris, columbine } from "./border.js";
 
 export function seeded(a){
   return function(){
@@ -1096,7 +1098,7 @@ export const MODELS = {
         }
       }
       /* spikes stand at every height, the middle ones tallest */
-      const n = count((loose ? 16 : 10) + R*R*(loose ? 22 : 60), 10, loose ? 60 : 56), slim = !loose && ss > .5;
+      const n = count((loose ? 34 : 10) + R*R*(loose ? 34 : 60), 10, loose ? 120 : 56), slim = !loose && ss > .5;
       for(let i = 0; i < n; i++){
         const az = i*GOLD + r()*.5, f = Math.sqrt((i + .4)/n), len = ss*(.7 + .38*r());
         const top = H*(1 - .3*f*f*(loose ? 1.2 : .8) - .1*r()), y = Math.max(H*.18, top - len);
@@ -1104,7 +1106,7 @@ export const MODELS = {
         if(!loose && !grassy) P.clothe(pts, "leaf:one-mint", {n:3, from:.3, to:.95, L:L*.85, W:L*.34, az:r()*6});
         const dir = P.on(pts, 1)[1].lerp(UP, loose ? .2 : .45).normalize();
         P.tube("scape", [pts[4], pts[4].clone().addScaledVector(dir, len*.9)], .006, .003, 3);
-        if(loose) P.floretSpike(pts[4], dir, len, clamp(len*.085, .045, .1), {n:15, tex:"flower:lips-loose", core:false, card:1.9});
+        if(loose) P.floretSpike(pts[4], dir, len, clamp(len*.085, .045, .1), {n:20, tex:"flower:lips-loose", core:false, card:2.1});
         else P.floretSpike(pts[4], dir, len, clamp(len*.062, .02, .06), {n:count(len/(slim ? .03 : .018), 18, 34), card:2.6});
       }
     }},
@@ -1113,7 +1115,7 @@ export const MODELS = {
     /* opt.leaf: "lance" (phlox) | "mint" (bee balm) | "fleshy" (sedum) */
     build(P, p, o){
       const H = P.H, R = P.R, r = P.rnd, head = o.head || "dome";
-      const sizes = {shag:.36, dome:.56, flat:.5, trumpet:.42, plume:.85};
+      const sizes = {shag:.46, dome:.56, corymb:.5, trumpet:.42, plume:.85};
       const hs = (o.headSize ?? sizes[head])*clamp(H/3, head === "shag" ? .85 : .75, 1.3), kind = o.leaf || (head === "shag" ? "mint" : "lance");
       const L = clamp(H*.18, .28, .6), W = L*({mint:.44, fleshy:.6}[kind] || .32);
       const n = count(9 + R*R*(head === "trumpet" ? 6 : 12), 7, 28);
@@ -1124,13 +1126,15 @@ export const MODELS = {
         /* leafy from the ground up, longest in the middle of the stem */
         P.clothe(pts, "leaf:one-"+kind+(p.foliage2 != null ? "+edge" : ""), {n:count(h/(L*.36), 5, 11), from:.04, to:.97, L, W, az:r()*6, taper:.3, lift:.65, arch:1.15});
         const dir = P.on(pts, 1)[1].lerp(UP, .5).normalize();
-        const type = head, face = head === "trumpet" ? dir.clone().lerp(out, .5).normalize() : dir;
-        const opt = {tex:head === "plume" ? "flower:plume-arch" : head === "trumpet" ? "flower:lily" : o.headTex};
-        P.head(type, pts[4], face, hs*(.85 + .3*r()), opt);
-        if(head === "trumpet") for(let k = 0; k < 2; k++){
-          const d = polar(az + 2.1*(k + 1), 1).setY(.6).normalize();
-          P.head(type, pts[4].clone().addScaledVector(d, hs*.3).addScaledVector(UP, -hs*.25*(k + 1)), d, hs*(.8 + .2*r()), opt);
+        if(head === "trumpet"){ lilyTruss(P, pts[4], dir, az, hs, {n:o.truss ?? 4, recurve:o.recurve ?? .9, lift:o.lift ?? 1.1, wide:.66}); continue; }
+        if(head === "plume"){
+          /* goldenrod: a plume of plumes, the lower sprays standing out from the stem */
+          plume(P, pts, hs*(.9 + .3*r()), {n:26, reach:.34, spread:1, tex:"flower:spray", wide:.3, taper:.85, nod:.12, layers:2});
+          for(let k = 0; k < 4; k++){ const [q] = P.on(pts, .78 + .05*k), d = polar(az + k*GOLD, .7, .7), e = q.clone().addScaledVector(d, hs*.16); P.tube("stem", [q, e], .006, .004, 3); plume(P, [q, e], hs*.42, {n:9, reach:.4, spread:.9, tex:"flower:spray", wide:.46, nod:.3}); }
+          continue;
         }
+        const type = head, face = dir, opt = {tex:o.headTex, dome:o.headDome, sprays:o.sprays};
+        P.head(type, pts[4], face, hs*(.85 + .3*r()), opt);
         /* side shoots end in smaller heads, just under the main ones */
         if((head === "dome" || head === "shag") && i%2 === 0){
           const [q] = P.on(pts, .72), la = az + (r() - .5)*2.6, e = q.clone().add(polar(la, hs*(.6 + .3*r()), h*.2));
@@ -1139,17 +1143,7 @@ export const MODELS = {
         }
       }
     }},
-  allium: {label:"Globes on stalks", symbol:"spray",
-    build(P, p, o){
-      const H = P.H, R = P.R;
-      if(o.leafTex) P.dome({tex:o.leafTex, n:count(18 + R*R*20, 18, 44), size:H*.34, rx:R*.9, ry:H*.42});
-      else {
-        P.tuft({tex:"leaf:blades-arch", n:count(6 + R*4, 6, 10), w:R*1.6, h:H*.5, ring:R*.25, lean:.4, crossed:true});
-        P.rosette({tex:"leaf:strap", n:count(26 + R*10, 26, 44), len:Math.hypot(R, H*.45), lift:1.2, arch:1.15, width:.08 + R*.03, jitter:.3});
-      }
-      P.stalks({n:count(6 + R*R*14, 6, 22), h:[H*.72, H*.95], ring:R*.25, spread:R*.78, thick:.011, nod:o.nod ?? 0,
-        head:{type:o.head || "globe", size:o.headSize ?? clamp(H*.11, .16, .3)}});
-    }},
+  allium: {label:"Globes on stalks", symbol:"spray", build:allium},
   peony: {label:"Peonies & bushy perennials", symbol:"scallop",
     build(P, p, o){
       const H = P.H, R = P.R, head = o.head || "peony";
@@ -1203,21 +1197,7 @@ export const MODELS = {
         if(bloomer) P.head("pea", pts[4], P.on(pts, 1)[1].lerp(UP, .55).normalize(), hs*(.85 + .25*r()));
       }
     }},
-  astilbe: {label:"Astilbes & ferns", symbol:"fern",
-    build(P, p, o){
-      const H = P.H, R = P.R, fern = o.plumes === false, fh = fern ? 1 : .55;
-      if(fern){
-        const L = Math.hypot(R, H)*1.04;
-        P.rosette({tex:"leaf:fern", n:count(14 + R*4, 14, 22), len:L, lift:1.3, arch:.8, width:L*.3, jitter:.15, cup:.1});
-        P.rosette({tex:"leaf:fern", n:8, len:L*.8, lift:1.48, arch:.5, width:L*.26, cup:.1});
-      }
-      else {
-        P.dome({tex:"leaf:ferny", n:count(14 + R*R*10, 14, 30), size:clamp(H*.45, .4, .9), rx:R*.5, ry:H*fh*.6, lift:.7});
-        P.dome({tex:"leaf:ferny", n:count(40 + R*R*36, 40, 110), size:clamp(H*.5, .4, 1), rx:R*.9, ry:H*fh});
-        P.stalks({n:count(5 + R*R*9, 5, 16), h:[H*.6, H*.72], ring:R*.25, spread:R*.6, thick:.01,
-          head:{type:"plume", size:H*.42, tex:o.arching ? "flower:plume-arch" : "flower:plume", wide:.42}});
-      }
-    }},
+  astilbe: {label:"Astilbes & ferns", symbol:"fern", build:astilbe},
   heuchera: {label:"Ruffled mounds", symbol:"lobed",
     build(P, p, o){
       const H = P.H, R = P.R, r = P.rnd, mh = o.mound ?? .5, wand = o.wand || "bells";
@@ -1244,46 +1224,20 @@ export const MODELS = {
       /* wiry stalks carrying sprays of tiny bells up their top half */
       const ns = count(7 + R*R*12, 7, 18);
       for(let i = 0; i < ns; i++){
-        const az = i*GOLD + r()*.6, f = Math.sqrt((i + .5)/ns), pts = P.shoot(az, R*.15*f, R*.7*f, H*(1 - .16*r() - .08*f), .008, .35, "scape");
-        for(let k = 0; k < 13; k++){
-          const t = .56 + .44*(k + .5)/13, [q] = P.on(pts, t), s = clamp(H*.11, .1, .17)*(1.2 - .75*(t - .56)/.44);
+        const az = i*GOLD + r()*.6, f = Math.sqrt((i + .5)/ns), pts = P.shoot(az, R*.15*f, R*.7*f, H*(1 - .16*r() - .08*f), .005, .35, "scape");
+        for(let k = 0; k < 20; k++){
+          const t = .4 + .6*(k + .9)/20, [q] = P.on(pts, t), s = clamp(H*.11, .1, .17)*(1.1 - .35*(t - .4)/.6);
           const d = polar(k*GOLD + az, 1).setY(.55).normalize();
           P.card("flower", "flower:bellspray", q, d, V(-d.z, .4, d.x), s, s, {normal:UP, ao:1});
         }
       }
     }},
-  cushion: {label:"Cushions", symbol:"scallop",
-    build(P, p, o){
-      const H = P.H, R = P.R, fs = o.flowerSize ?? clamp(R*.2, .1, .2);
-      P.dome({tex:o.leafTex || "leaf:small", n:count(20 + R*R*16, 20, 50), size:clamp(H*.5, .3, .8), rx:R*.55, ry:H*.55, lift:.7});
-      P.dome({tex:o.leafTex || "leaf:small", n:count(50 + R*R*50, 50, 170), size:clamp(H*.42, .26, .7), rx:R*.9, ry:H*.86, cap:1.28});
-      P.dots({n:count(24 + R*R*(o.cover ?? (o.sparse ? 24 : 70)), 24, 460), size:fs, rx:R*(o.cover ? .98 : .95), ry:H*(o.cover ? .95 : .92), type:o.flower === "daisy" ? "daisy" : "single", tex:o.flowerTex, droop:o.flower === "daisy" ? .05 : -.15});
-    }},
-  mat: {label:"Groundcover mats", symbol:"mat",
-    build(P, p, o){
-      const H = Math.max(.12, P.H), R = P.R, r = P.rnd, tex = o.leafTex || "leaf:carpet";
-      /* overlapping pads lying almost flat */
-      const n = count(10 + R*R*16, 10, 46);
-      for(let i = 0; i < n; i++){
-        const az = i*GOLD, d = R*.82*Math.sqrt((i + .5)/n), s = clamp(R*.75, .35, 1.1)*(.8 + .4*r());
-        const c = polar(az, d, H*(.35 + .5*(1 - d/R)) );
-        const dir = V(Math.cos(az + 1.6), .12, Math.sin(az + 1.6)).normalize();
-        P.card("leaf", tex, c.clone().addScaledVector(dir, -s/2), dir, UP.clone().applyAxisAngle(dir, (r() - .5)*.5), s, s, {normal:UP, ao:.55 + .45*r()});
-      }
-      if(o.spikes) P.stalks({n:count(R*R*14, 6, 30), h:[H*1.3, H*2.2], ring:R*.8, spread:R*.85, thick:.006, head:{type:"spike", size:H*1.6, wide:.4}});
-      else if(p.flower != null) P.dots({n:count(R*R*(o.sparse ? 12 : 30), 8, 90), size:o.flowerSize ?? .1, rx:R*.88, ry:H*.75, y0:H*.2, cap:1.5, tex:o.flowerTex});
-    }},
+  cushion: {label:"Cushions", symbol:"scallop", build:cushion},
+  mat: {label:"Groundcover mats", symbol:"mat", build:mat},
   grass: {label:"Upright grasses", symbol:"spray", build:grass},
   fountain: {label:"Fountain grasses", symbol:"spray", build:grass},
-  iris: {label:"Irises", symbol:"spray",
-    build(P, p, o){
-      const H = P.H, R = P.R, fh = o.foliage ?? .78;
-      for(let f = 0; f < count(3 + R*3, 3, 7); f++){
-        P.rosette({tex:"leaf:sword", n:9, len:H*fh, lift:1.5, arch:.16, width:.17 + R*.05, jitter:.3, r0:R*.5*Math.sqrt(f/6), fanned:true});
-      }
-      P.rosette({tex:"leaf:sword", n:count(18 + R*12, 18, 36), len:H*fh, lift:1.36, arch:.4, width:.16 + R*.04, jitter:.3});
-      P.stalks({n:count(4 + R*4, 4, 10), h:[H*.82, H*.96], ring:R*.2, spread:R*.55, thick:.014, head:{type:"flag", size:o.flowerSize ?? .42}});
-    }},
+  iris: {label:"Irises", symbol:"spray", build:iris},
+  columbine: {label:"Columbines & bleeding hearts", symbol:"lobed", build:columbine},
 
   /* ----- shrubs ----- */
   panicle: {label:"Panicle hydrangeas", symbol:"cloud",
@@ -1312,7 +1266,7 @@ export const MODELS = {
       const L = clamp(H*.085, .15, .42)*(small ? .72 : 1), fs = o.flowerSize ?? clamp(H*.045, .1, .19);
       P.arching({n:count(16 + R*5, 18, 32), droop:o.droop ?? .55,
         leaf:{tex:(o.leafTex || "").endsWith("+edge") ? "leaf:one-oval+edge" : "leaf:one-oval", L, W:L*(small ? .56 : .5)},
-        heads:p.flower != null ? {type:umbel ? "flat" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 700), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
+        heads:p.flower != null ? {type:umbel ? "flat" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 1500), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
     }},
   vase: {label:"Upright shrubs", symbol:"cloud",
     /* opt: leaf      "round" (smokebush, arrowwood) | "lobed" (cranberrybush) | "oval"; leafSize in feet
@@ -1331,17 +1285,11 @@ export const MODELS = {
   ninebark: {label:"Ninebarks & cane shrubs", symbol:"cloud",
     build(P, p, o){
       const H = P.H, R = P.R;
-      if(o.trunk){
-        /* on a standard: a twiggy round head grafted on a single trunk */
-        const ch = H - o.trunk;
-        P.bush({profile:P_BALL, trunk:o.trunk, lump:.12,
-          foliage:{tex:o.leafTex || "leaf:lobed-small", size:clamp(ch*.16, .45, .8), fine:1, wild:.7, bend:.3},
-          heads:p.flower != null ? {type:"button", n:count(12 + R*R*5, 12, 50), size:o.headSize ?? .3, zone:[.4, 1], up:.5, out:1.02} : null});
-        return;
-      }
-      P.wands({n:count(18 + R*R*4, 20, 48), arch:o.arch ?? .55,
-        foliage:{tex:o.leafTex || "leaf:lobed-small", size:clamp(H*.11, .4, .72)},
-        heads:p.flower != null ? {type:"button", n:count(14 + R*R*4, 14, 60), size:o.headSize ?? .3} : null});
+      /* arching canes of maple-lobed leaves, a button of flowers at the end of many shoots */
+      const trunk = o.trunk || 0, tip = shoots(P, o.leafSize ?? clamp(.28 + (H - trunk)*.05, .4, .56), 1.5, 620);
+      branched(P, {outline:trunk ? P_BALL : P_DOME, trunk, tip, billow:trunk ? .12 : .3, weep:trunk ? .1 : o.arch ?? .4, droop:.55, whorl:"leaf:whorl-lobed", leaf:"leaf:one-mint", wide:.78,
+        stems:trunk ? {} : {n:count(9 + R*2, 11, 18), straight:.3},
+        heads:p.flower != null ? {type:"corymb", n:count(tip.n*.26, 24, 170), size:o.headSize ?? .24, dome:.3, sprays:3, from:.25, up:.45} : null});
     }},
   sumac: {label:"Cut-leaf shrubs", symbol:"fern",
     /* opt: open   0 leafy to the ground … 1 a canopy on bare stems (sumac)

@@ -46,13 +46,13 @@ export function ribbon(P, pts, side, width, {tex = "leaf:ribbon", own = .45, rol
 /* long narrow leaves from the crown, each its own ribbon.
      h, reach   how high the clump stands and how far it spreads
      arch       0 upright … 1 tips back down to the ground */
-export function straps(P, {tex, n, h, reach, arch, width, ring = .2, segs = 5, y0 = 0, at = null, role, vary = .35}){
+export function straps(P, {tex, n, h, reach, arch, width, ring = .2, segs = 5, bow = .48, y0 = 0, at = null, role, vary = .35}){
   const r = P.rnd;
   for(let i = 0; i < n; i++){
     const az = i*GOLD + (r() - .5)*.7, f = Math.sqrt((i + .5)/n), out = polar(az, 1), k = 1 - vary*r();
     const top = h*k*(1 - .25*f*arch), far = reach*(.2 + .8*f)*(.75 + .35*r()), down = clamp(arch*(.25 + .75*f)*(.55 + .6*r()), 0, 1);
     const a = polar(az + r(), ring*Math.sqrt(r()), y0), b = polar(az, far, Math.max(.02, y0 + top*(1 - down)));
-    const m = polar(az, lerp(ring*.5, far, .38), y0 + top*(1 + .75*down));
+    const m = polar(az, lerp(ring*.6, far, bow), y0 + top*(1 + .75*down));
     if(at) for(const q of [a, b, m]){ q.x += at.x; q.z += at.z; }
     ribbon(P, P.bez(a, m, b, segs), V(-out.z, 0, out.x).applyAxisAngle(UP, (r() - .5)*1.3).applyAxisAngle(out, (r() - .5)*.8), width*(.75 + .5*r()), {tex, role});
   }

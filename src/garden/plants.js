@@ -164,12 +164,12 @@ group({...TALL, sci:"Phlox paniculata", bloom:["07-15","09-10"], opt:{head:"dome
   ["Garden Phlox 'Olympus'", 2, 2, 0xC987B0, {foliage:0x4f7a3a, foliage2:0xF0ECD0, opt:{head:"dome", leaf:"lance"}, note:"Rosy-mauve flowers over cream-edged leaves."}]
 ]);
 group(TALL, [
-  ["Joe Pye Weed 'Baby Joe'", 2.5, 2.5, 0xB98AA8, {sci:"Eutrochium dubium 'Baby Joe'", zone:[4,9], bloom:["07-25","09-15"], winter:"standing", stem:0x6a3a4a, opt:{head:"flat", headSize:.7}, note:"Mauve-pink domes on purple stems; a compact Joe Pye."}],
-  ["Sedum 'Autumn Joy'", 2, 2, [0xE8B4A8, 0xC0596B, 0x8F3F2E], {sci:"Hylotelephium 'Herbstfreude'", k:"sedum-autumn-joy", sun:FULL, zone:[3,9], bloom:["08-20","10-15"], foliage:0x7c9a6c, winter:"standing", opt:{head:"flat", headSize:.55, leaf:"fleshy"}, note:"Succulent clump; flat heads go from pale pink to rust and stand through winter."}],
+  ["Joe Pye Weed 'Baby Joe'", 2.5, 2.5, 0xB98AA8, {sci:"Eutrochium dubium 'Baby Joe'", zone:[4,9], bloom:["07-25","09-15"], winter:"standing", stem:0x6a3a4a, opt:{head:"corymb", headSize:.72, headDome:.3, sprays:7}, note:"Mauve-pink domes on purple stems; a compact Joe Pye."}],
+  ["Sedum 'Autumn Joy'", 2, 2, [0xE8B4A8, 0xC0596B, 0x8F3F2E], {sci:"Hylotelephium 'Herbstfreude'", k:"sedum-autumn-joy", sun:FULL, zone:[3,9], bloom:["08-20","10-15"], foliage:0x7c9a6c, winter:"standing", opt:{head:"corymb", headSize:.58, headDome:.2, sprays:6, leaf:"fleshy"}, note:"Succulent clump; flat heads go from pale pink to rust and stand through winter."}],
   ["Showy Goldenrod", 3, 2, 0xE6B81E, {sci:"Solidago speciosa", sun:FULL, zone:[3,8], bloom:["08-10","09-30"], winter:"standing", opt:{head:"plume"}, note:"Dense golden plumes in late summer. A native that stays in a clump."}],
-  ["Lily 'Tiny Heroes'", 1.3, 1, 0xEE7A1C, {sci:"Lilium (Asiatic)", sun:FULL, zone:[3,8], bloom:["06-20","07-15"], flower2:0xC8501C, opt:{head:"trumpet", headSize:.4}, note:"A dwarf Asiatic lily with up-facing orange flowers."}],
-  ["Lily 'Pink Stargazer'", 3, 1.25, 0xE0508A, {sci:"Lilium (Oriental)", sun:FULL, bloom:["07-20","08-15"], flower2:0xF6E0E8, opt:{head:"trumpet", headSize:.55}, note:"Big, fragrant, pink Oriental lily."}],
-  ["Lily 'Red Velvet'", 3.5, 1.25, 0x8F1420, {sci:"Lilium (Asiatic)", sun:FULL, zone:[3,8], bloom:["07-01","07-25"], flower2:0x5a0c14, opt:{head:"trumpet", headSize:.5}, note:"Deep velvet red on tall stems."}]
+  ["Lily 'Tiny Heroes'", 1.3, 1, 0xEE7A1C, {sci:"Lilium (Asiatic)", sun:FULL, zone:[3,8], bloom:["06-20","07-15"], flower2:0xC8501C, opt:{head:"trumpet", headSize:.38, truss:3, lift:1, recurve:.6}, note:"A dwarf Asiatic lily with up-facing orange flowers."}],
+  ["Lily 'Pink Stargazer'", 3, 1.25, 0xE0508A, {sci:"Lilium (Oriental)", sun:FULL, bloom:["07-20","08-15"], flower2:0xF6E0E8, opt:{head:"trumpet", headSize:.62, truss:4, lift:.95, recurve:1.3}, note:"Big, fragrant, pink Oriental lily."}],
+  ["Lily 'Red Velvet'", 3.5, 1.25, 0x8F1420, {sci:"Lilium (Asiatic)", sun:FULL, zone:[3,8], bloom:["07-01","07-25"], flower2:0x5a0c14, opt:{head:"trumpet", headSize:.55, truss:5, recurve:1.2}, note:"Deep velvet red on tall stems."}]
 ]);
 
 /* P6 — globes on stalks */
@@ -179,9 +179,9 @@ group(ALL, [
   ["Allium 'Millenium'", 1.5, 1.25, 0xB565B0],
   ["Allium 'Summer Beauty'", 1.6, 1.5, 0xD8A0CC],
   ["Allium 'Serendipity'", 1.5, 1.25, 0x8A3F9A, {foliage:0x6a8f80, note:"Deep purple globes over blue-green leaves."}],
-  ["Nodding Pink Onion", 1.25, 1, 0xE6B4CE, {sci:"Allium cernuum", zone:[3,8], bloom:["06-25","07-30"], opt:{nod:.8}, note:"A prairie native whose pink globes hang from a crook in the stalk."}],
-  ["Gas Plant", 3, 2.5, 0xF4F2EC, {sci:"Dictamnus albus", zone:[3,8], bloom:["06-01","06-28"], foliage:0x3f6a34, opt:{head:"spike", headSize:.9, leafTex:"leaf:pinnate"}, note:"Glossy, lemon-scented foliage and white spires in June. Slow, then lives for decades."}],
-  ["Masterwort 'Star of Fire'", 2, 1.5, 0x8F1F2E, {sci:"Astrantia major 'Star of Fire'", sun:PS, bloom:["06-10","08-10"], foliage:0x3f6a34, winter:"dormant", opt:{leafTex:"leaf:lobed", headSize:.13}, note:"Dark red pincushion flowers on wiry stems for part shade."}]
+  ["Nodding Pink Onion", 1.25, 1, 0xE6B4CE, {sci:"Allium cernuum", zone:[3,8], bloom:["06-25","07-30"], opt:{form:"nod"}, note:"A prairie native whose pink globes hang from a crook in the stalk."}],
+  ["Gas Plant", 3, 2.5, 0xF4F2EC, {sci:"Dictamnus albus", zone:[3,8], bloom:["06-01","06-28"], foliage:0x3f6a34, opt:{form:"spire"}, note:"Glossy, lemon-scented foliage and white spires in June. Slow, then lives for decades."}],
+  ["Masterwort 'Star of Fire'", 2, 1.5, 0x8F1F2E, {sci:"Astrantia major 'Star of Fire'", sun:PS, bloom:["06-10","08-10"], foliage:0x3f6a34, flower2:0xD88A94, winter:"dormant", opt:{form:"pincushion", headSize:.15}, note:"Dark red pincushion flowers on wiry stems for part shade."}]
 ]);
 
 /* P7 — peonies and bushy perennials */
@@ -223,46 +223,46 @@ group({model:"heuchera", cat:"perennial", sci:"Heuchera", sun:PS, zone:[4,9], bl
   ["Coral Bells 'Primo Black Pearl'", 1, 1.7, 0xF0E0E4, {foliage:0x161014, sun:ANY, note:"Jet-black, scalloped leaves with rosy undersides that hold their colour in full sun."}],
   ["Coral Bells 'Sugar Plum'", 1.5, 1.3, 0xE88AB0, {foliage:0x6a3a5a, foliage2:0xB8B0C0, opt:{silver:true}, note:"Plum leaves frosted with silver; pink flowers."}]
 ]);
-group({model:"heuchera", cat:"perennial", sci:"Aquilegia", sun:FP, zone:[3,9], bloom:["05-15","06-20"], foliage:0x6f8f6a,
-       opt:{wand:"columbine", leafTex:"leaf:ferny", mound:.5}, note:"Spurred, two-tone flowers nodding over lacy blue-green foliage in late spring."}, [
+group({model:"columbine", cat:"perennial", sci:"Aquilegia", sun:FP, zone:[3,9], bloom:["05-15","06-20"], foliage:0x6f8f6a,
+       opt:{mound:.55}, note:"Spurred, two-tone flowers nodding over lacy blue-green foliage in late spring."}, [
   ["Columbine 'Earlybird Blue White'", 1, 1, 0x4A63C8, {flower2:0xF4F4F0}],
   ["Columbine 'Earlybird Red White'", 1, 1, 0xB8202A, {flower2:0xF4F4F0}],
   ["Columbine 'Earlybird Yellow'", 1, 1, 0xF2D23A, {flower2:0xF6E680}],
-  ["Bleeding Heart 'Amore Titanium'", 1, 1.25, 0xF4F2EE, {sci:"Dicentra 'Amore Titanium'", sun:PS, bloom:["05-10","07-30"], foliage:0x7f9a94, flower2:0xE8E0E0, opt:{wand:"hearts", leafTex:"leaf:ferny", mound:.6}, note:"White hearts on arching stems over blue-grey ferny leaves."}]
+  ["Bleeding Heart 'Amore Titanium'", 1, 1.25, 0xF4F2EE, {sci:"Dicentra 'Amore Titanium'", sun:PS, bloom:["05-10","07-30"], foliage:0x7f9a94, flower2:0xE8E0E0, opt:{wand:"hearts", mound:.62}, note:"White hearts on arching stems over blue-grey ferny leaves."}]
 ]);
 
 /* P10 — cushions dotted with flowers */
 const CUSH = {model:"cushion", cat:"perennial", sun:FP, zone:[4,8], foliage:0x4f7a3a};
 group(CUSH, [
-  ["Geranium 'Rozanne'", 1.5, 2.5, 0x6F6AD8, {sci:"Geranium 'Gerwat'", zone:[5,8], bloom:["06-01","09-30"], flower2:0xF4F2F6, opt:{leafTex:"leaf:lobed", flowerSize:.16, sparse:true}, note:"Violet-blue flowers with a white eye from June to frost."}],
-  ["Aster 'Purple Dome'", 1.5, 2.5, 0x6A3FB0, {sci:"Symphyotrichum novae-angliae 'Purple Dome'", sun:FULL, bloom:["08-25","10-10"], flower2:0xE8C23A, opt:{flower:"daisy", flowerTex:"flower:daisy-fine", flowerSize:.15, cover:270, leafTex:"leaf:fine"}, note:"A tight dome that disappears under purple daisies in September."}],
-  ["Mum 'Clara Curtis'", 2, 2.5, 0xEE8FB4, {sci:"Chrysanthemum × rubellum 'Clara Curtis'", sun:FULL, bloom:["08-20","10-05"], flower2:0xE8C23A, opt:{flower:"daisy", flowerSize:.22, leafTex:"leaf:lobed"}, note:"A hardy garden mum with single pink daisies."}],
-  ["Dianthus 'Electric Red'", .8, 1, 0xD21F2B, {sci:"Dianthus 'Electric Red'", sun:FULL, bloom:["05-25","07-15"], foliage:0x7f9a94, flower2:0xB01828, winter:"evergreen", opt:{leafTex:"leaf:needle", flowerSize:.12, cover:190, flowerTex:"flower:pink"}, note:"Clove-scented red flowers over a blue-grey cushion."}],
-  ["Coreopsis 'Moonbeam'", 1.5, 1.75, 0xF2E68A, {sci:"Coreopsis verticillata 'Moonbeam'", sun:FULL, zone:[3,9], bloom:["06-15","09-10"], flower2:0xE8C84A, opt:{leafTex:"leaf:needle", flowerSize:.13, flowerTex:"flower:daisy"}, note:"Pale yellow stars all summer over thread-fine foliage."}],
-  ["Baby's Breath 'Summer Sparkles'", 2.5, 3, 0xF7F7F2, {sci:"Gypsophila paniculata 'Summer Sparkles'", sun:FULL, zone:[3,9], bloom:["06-20","08-15"], foliage:0x7f9a8a, flower2:0xF7F7F2, opt:{leafTex:"leaf:needle", flowerSize:.09}, note:"A cloud of tiny white flowers."}],
-  ["Bellflower 'Rapido Blue'", .5, 1, 0x5A5AC8, {sci:"Campanula carpatica 'Rapido Blue'", zone:[3,8], bloom:["06-01","08-10"], flower2:0x7a7ad8, opt:{flowerSize:.13}, note:"Up-facing violet-blue bells on a low mound."}],
-  ["Balloon Flower 'Astra Blue'", .7, .8, 0x5A5AC8, {sci:"Platycodon grandiflorus 'Astra Blue'", zone:[3,8], bloom:["06-20","08-20"], flower2:0x7a7ad8, opt:{flowerSize:.2, sparse:true}, note:"Puffed buds pop open into wide, starry violet-blue flowers on a dwarf plant. Late to emerge in spring."}]
+  ["Geranium 'Rozanne'", 1.5, 2.5, 0x6F6AD8, {sci:"Geranium 'Gerwat'", zone:[5,8], bloom:["06-01","09-30"], flower2:0xF4F2F6, opt:{whorl:"-lobed", leaf:.15, mound:.85, flowerSize:.19, cover:.3, flowerTex:"flower:cranesbill", stand:.12, cup:-.15}, note:"Violet-blue flowers with a white eye from June to frost."}],
+  ["Aster 'Purple Dome'", 1.5, 2.5, 0x6A3FB0, {sci:"Symphyotrichum novae-angliae 'Purple Dome'", sun:FULL, bloom:["08-25","10-10"], flower2:0xE8C23A, opt:{flower:"daisy", flowerTex:"flower:daisy-fine", flowerSize:.16, cover:1.6, whorl:"-fine", leaf:.13}, note:"A tight dome that disappears under purple daisies in September."}],
+  ["Mum 'Clara Curtis'", 2, 2.5, 0xEE8FB4, {sci:"Chrysanthemum × rubellum 'Clara Curtis'", sun:FULL, bloom:["08-20","10-05"], flower2:0xE8C23A, opt:{flower:"daisy", flowerSize:.21, cover:.6, whorl:"-lobed", leaf:.14, stand:.08}, note:"A hardy garden mum with single pink daisies."}],
+  ["Dianthus 'Electric Red'", .8, 1, 0xD21F2B, {sci:"Dianthus 'Electric Red'", sun:FULL, bloom:["05-25","07-15"], foliage:0x7f9a94, flower2:0xB01828, winter:"evergreen", opt:{tuft:true, mound:.72, flowerSize:.13, cover:.5, stand:.12, flowerTex:"flower:pink"}, note:"Clove-scented red flowers over a blue-grey cushion."}],
+  ["Coreopsis 'Moonbeam'", 1.5, 1.75, 0xF2E68A, {sci:"Coreopsis verticillata 'Moonbeam'", sun:FULL, zone:[3,9], bloom:["06-15","09-10"], flower2:0xE8C84A, opt:{whorl:"-fine", leaf:.12, flowerSize:.12, cover:.45, stand:.07, flower:"daisy", flowerTex:"flower:daisy8"}, note:"Pale yellow stars all summer over thread-fine foliage."}],
+  ["Baby's Breath 'Summer Sparkles'", 2.5, 3, 0xF7F7F2, {sci:"Gypsophila paniculata 'Summer Sparkles'", sun:FULL, zone:[3,9], bloom:["06-20","08-15"], foliage:0x7f9a8a, flower2:0xF7F7F2, opt:{cloud:true, mound:.55, whorl:"-fine", leaf:.2}, note:"A cloud of tiny white flowers."}],
+  ["Bellflower 'Rapido Blue'", .5, 1, 0x5A5AC8, {sci:"Campanula carpatica 'Rapido Blue'", zone:[3,8], bloom:["06-01","08-10"], flower2:0x7a7ad8, opt:{whorl:"-round", leaf:.09, mound:.8, flowerSize:.13, cover:.6, stand:.06, cup:-.5, flowerTex:"flower:cup"}, note:"Up-facing violet-blue bells on a low mound."}],
+  ["Balloon Flower 'Astra Blue'", .7, .8, 0x5A5AC8, {sci:"Platycodon grandiflorus 'Astra Blue'", zone:[3,8], bloom:["06-20","08-20"], flower2:0x7a7ad8, opt:{leaf:.12, mound:.75, flowerSize:.21, cover:.4, stand:.1, cup:-.15, flowerTex:"flower:balloon", buds:true}, note:"Puffed buds pop open into wide, starry violet-blue flowers on a dwarf plant. Late to emerge in spring."}]
 ]);
 
 /* P11 — groundcover mats */
 const MAT = {model:"mat", cat:"groundcover", sun:FULL, zone:[3,9], foliage:0x4d7a4a, winter:"evergreen"};
-group({...MAT, sci:"Sedum", opt:{leafTex:"leaf:succulent"}, symbol:"foliage", note:"A succulent carpet for hot, dry edges and between stones."}, [
-  ["Sedum 'Angelina'", .4, 1.75, null, {sci:"Sedum rupestre 'Angelina'", zone:[5,8], foliage:0xD8C83A, fall:0xD88A2A, note:"Needle-like gold foliage that turns orange in fall."}],
-  ["Sedum 'Bronze Carpet'", .3, 1.5, 0xE0708A, {sci:"Sedum spurium 'Bronze Carpet'", bloom:["06-25","08-05"], foliage:0x6a2a30, opt:{leafTex:"leaf:succulent", sparse:true}}],
-  ["Sedum 'Blue Spruce'", .5, 1.5, 0xE6C83A, {sci:"Sedum reflexum 'Blue Spruce'", bloom:["06-20","07-25"], foliage:0x7fa3a8, opt:{leafTex:"leaf:succulent", sparse:true}}],
-  ["Sedum kamtschaticum 'Variegatum'", .4, 1.25, 0xE6B81E, {bloom:["06-10","07-20"], foliage:0x7f9a5a, opt:{leafTex:"leaf:succulent", sparse:true}, note:"Green leaves edged in cream, with yellow stars in early summer."}]
+group({...MAT, sci:"Sedum", opt:{whorl:"-spoon", leaf:.075}, symbol:"foliage", note:"A succulent carpet for hot, dry edges and between stones."}, [
+  ["Sedum 'Angelina'", .4, 1.75, null, {sci:"Sedum rupestre 'Angelina'", zone:[5,8], opt:{needle:true, whorl:"-fine", leaf:.09}, foliage:0xD8C83A, fall:0xD88A2A, note:"Needle-like gold foliage that turns orange in fall."}],
+  ["Sedum 'Bronze Carpet'", .3, 1.5, 0xE0708A, {sci:"Sedum spurium 'Bronze Carpet'", bloom:["06-25","08-05"], foliage:0x6a2a30, opt:{whorl:"-round", leaf:.07, cover:.22, flowerTex:"flower:star", flowerSize:.075}}],
+  ["Sedum 'Blue Spruce'", .5, 1.5, 0xE6C83A, {sci:"Sedum reflexum 'Blue Spruce'", bloom:["06-20","07-25"], foliage:0x7fa3a8, opt:{needle:true, whorl:"-fine", leaf:.1, cover:.06, flowerTex:"flower:star", flowerSize:.075}}],
+  ["Sedum kamtschaticum 'Variegatum'", .4, 1.25, 0xE6B81E, {bloom:["06-10","07-20"], foliage:0x7f9a5a, foliage2:0xF0E8C0, opt:{whorl:"-spoon+edge", leaf:.1, cover:.16, flowerTex:"flower:star", flowerSize:.08}, note:"Green leaves edged in cream, with yellow stars in early summer."}]
 ]);
-group({...MAT, sci:"Phlox subulata", sun:FP, bloom:["05-01","05-28"], flower2:0x6a4a8a, note:"A needle-leaved mat that disappears under flowers in May."}, [
+group({...MAT, sci:"Phlox subulata", opt:{whorl:"-fine", leaf:.075, cover:1.35, flowerSize:.09, mound:.85}, sun:FP, bloom:["05-01","05-28"], flower2:0x6a4a8a, note:"A needle-leaved mat that disappears under flowers in May."}, [
   ["Creeping Phlox 'Emerald Blue'", .5, 2, 0x8FA2E6, {k:"creeping-phlox"}],
   ["Creeping Phlox 'Scarlet Flame'", .5, 2, 0xD21F4A, {flower2:0x8a1430}],
   ["Creeping Phlox 'White Delight'", .5, 2, 0xF6F6F2, {flower2:0xE8E0B0}],
   ["Creeping Phlox 'Candy Stripe'", .5, 2, 0xF6E6EE, {flower2:0xE0508A, note:"White flowers striped in pink."}]
 ]);
 group(MAT, [
-  ["Bugleweed 'Black Scallop'", .4, 1.5, 0x4A4FC0, {sci:"Ajuga reptans 'Black Scallop'", sun:PS, zone:[4,9], bloom:["05-10","06-10"], foliage:0x2a1c24, symbol:"foliage", opt:{leafTex:"leaf:succulent", spikes:true}, note:"Glossy near-black leaves with short blue spikes in spring. For shade."}],
-  ["Dead Nettle 'Purple Dragon'", .6, 1.75, 0xB050B0, {sci:"Lamium maculatum 'Purple Dragon'", sun:PS, zone:[4,8], bloom:["05-15","07-15"], foliage:0xB8C4B8, symbol:"foliage", winter:"dormant", opt:{sparse:true}, note:"Silver leaves edged in green; purple flowers. Lights up dry shade."}],
-  ["Periwinkle 'Bowles'", .5, 2, 0x6F6AD8, {sci:"Vinca minor 'Bowles'", sun:PS, zone:[4,8], bloom:["05-01","06-01"], foliage:0x2f5a2e, flower2:0xF0F0F6, opt:{sparse:true}, note:"Glossy evergreen trailer with violet-blue flowers in spring."}],
-  ["Creeping Thyme", .25, 1.5, 0xC77FC0, {sci:"Thymus serpyllum", k:"creeping-thyme", zone:[4,9], bloom:["06-05","07-15"], foliage:0x5d7a4a, flower2:0xC77FC0, note:"A flat, fragrant carpet for bed edges and between stones."}]
+  ["Bugleweed 'Black Scallop'", .4, 1.5, 0x4A4FC0, {sci:"Ajuga reptans 'Black Scallop'", sun:PS, zone:[4,9], bloom:["05-10","06-10"], foliage:0x2a1c24, symbol:"foliage", opt:{whorl:"-round", leaf:.16, mound:.45, spikes:true}, note:"Glossy near-black leaves with short blue spikes in spring. For shade."}],
+  ["Dead Nettle 'Purple Dragon'", .6, 1.75, 0xB050B0, {sci:"Lamium maculatum 'Purple Dragon'", sun:PS, zone:[4,8], bloom:["05-15","07-15"], foliage:0xB8C4B8, foliage2:0x4f7a4a, symbol:"foliage", winter:"dormant", opt:{whorl:"+edge", leaf:.13, cover:.14, flowerTex:"flower:lips", flowerSize:.16}, note:"Silver leaves edged in green; purple flowers. Lights up dry shade."}],
+  ["Periwinkle 'Bowles'", .5, 2, 0x6F6AD8, {sci:"Vinca minor 'Bowles'", sun:PS, zone:[4,8], bloom:["05-01","06-01"], foliage:0x2f5a2e, flower2:0xF0F0F6, opt:{leaf:.12, cover:.13, flowerTex:"flower:funnel", flowerSize:.11}, note:"Glossy evergreen trailer with violet-blue flowers in spring."}],
+  ["Creeping Thyme", .25, 1.5, 0xC77FC0, {sci:"Thymus serpyllum", k:"creeping-thyme", zone:[4,9], bloom:["06-05","07-15"], foliage:0x5d7a4a, flower2:0xC77FC0, opt:{whorl:"-box", leaf:.055, cover:1.3, flowerTex:"flower:phlox", flowerSize:.1}, note:"A flat, fragrant carpet for bed edges and between stones."}]
 ]);
 
 /* P12, P13 — grasses */
@@ -286,7 +286,7 @@ group({model:"iris", cat:"perennial", sci:"Iris", sun:FP, zone:[3,8], bloom:["05
        note:"Upright sword leaves with flag flowers for three weeks in early summer."}, [
   ["Siberian Iris 'Caesar's Brother'", 3, 2, 0x3D2F8F, {sci:"Iris sibirica 'Caesar's Brother'", k:"iris-caesars-brother"}],
   ["Blue Flag Iris", 2.5, 2, 0x5A63C8, {sci:"Iris versicolor", zone:[3,9], note:"A native iris for wet ground and pond edges."}],
-  ["Bearded Iris", 2.5, 1.5, 0x8A6AC8, {sci:"Iris × germanica", sun:FULL, zone:[3,9], foliage:0x7f9a8a, opt:{flowerSize:.45, foliage:.62}, note:"Broad grey-green fans and big ruffled flowers. Comes in every colour; this one stands in for them."}]
+  ["Bearded Iris", 2.5, 1.5, 0x8A6AC8, {sci:"Iris × germanica", sun:FULL, zone:[3,9], foliage:0x7f9a8a, opt:{bearded:true, flowerSize:.42, foliage:.6}, note:"Broad grey-green fans and big ruffled flowers. Comes in every colour; this one stands in for them."}]
 ]);
 
 /* ==================================================================== SHRUBS */
@@ -344,9 +344,9 @@ group(WEI, [
   ["Weigela 'Rainbow Sensation'", 3.5, 3.5, 0xF0A0BC, {sci:"Weigela florida 'Kolmagira'", foliage:0x5f8a4a, foliage2:0xE8E0A0, opt:{leafTex:"leaf:ovate+edge"}, note:"Green leaves edged in creamy yellow, with soft pink flowers in late spring."}],
   ["Weigela 'My Monet'", 1.5, 2, 0xE88AB0, {foliage:0x6f9a5a, foliage2:0xF2E6DC, opt:{leafTex:"leaf:ovate+edge"}, note:"A dwarf with green, cream and pink variegated leaves."}],
   ["Weigela 'Midnight Sun'", 1.25, 1.5, 0xE06A8A, {foliage:0xC8642A, fall:0xB8281E, opt:{sparse:true}, note:"A tiny mound of orange and red foliage."}],
-  ["Forsythia 'Northern Gold'", 6, 6, 0xF2D21E, {sci:"Forsythia 'Northern Gold'", zone:[3,8], bloom:["04-25","05-12"], fall:0x8a7a3a, opt:{droop:.4, flowerSize:.2, flowerTex:"flower:four", cover:3, bareBloom:true}, note:"Golden-yellow flowers on bare branches, the first big show of spring. Bud-hardy in the north."}],
-  ["Bridalwreath Spirea 'Renaissance'", 6, 6, 0xF7F7F2, {sci:"Spiraea × vanhouttei 'Renaissance'", zone:[3,8], bloom:["05-15","06-05"], foliage:0x5a8a5a, fall:0xC8642A, opt:{droop:.85, leafTex:"leaf:small", flowerSize:.2, flowerTex:"flower:umbel", cover:3}, note:"A fountain of branches smothered in white in late May."}],
-  ["Diervilla 'Dark Mode'", 3.5, 3.5, 0xE6C83A, {sci:"Diervilla", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x2a1c20, fall:0x8a1c2a, opt:{sparse:true, flowerSize:.1}, note:"Near-black foliage with small yellow flowers. Tough, and takes shade."}]
+  ["Forsythia 'Northern Gold'", 6, 6, 0xF2D21E, {sci:"Forsythia 'Northern Gold'", zone:[3,8], bloom:["04-25","05-12"], fall:0x8a7a3a, opt:{droop:.4, flowerSize:.21, flowerTex:"flower:four", cover:4.4, bareBloom:true}, note:"Golden-yellow flowers on bare branches, the first big show of spring. Bud-hardy in the north."}],
+  ["Bridalwreath Spirea 'Renaissance'", 6, 6, 0xF7F7F2, {sci:"Spiraea × vanhouttei 'Renaissance'", zone:[3,8], bloom:["05-15","06-05"], foliage:0x5a8a5a, fall:0xC8642A, opt:{droop:.85, leafTex:"leaf:small", flowerSize:.25, flowerTex:"flower:umbel", cover:4.6}, note:"A fountain of branches smothered in white in late May."}],
+  ["Diervilla 'Dark Mode'", 3.5, 3.5, 0xE6C83A, {sci:"Diervilla", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x2a1c20, fall:0x8a1c2a, opt:{flowerSize:.15, cover:.9}, note:"Near-black foliage with small yellow flowers. Tough, and takes shade."}]
 ]);
 
 /* S4 — upright, vase-shaped shrubs */
@@ -358,7 +358,7 @@ group({...VASE, sci:"Cornus sericea", bloom:["05-25","06-15"], fall:0x8a2a3a, op
 ]);
 group({...VASE, model:"ninebark", sci:"Physocarpus opulifolius", sun:FULL, bloom:["06-01","06-25"], stem:0x6a4a3a, opt:{},
        note:"Coloured foliage all season with pinkish-white flower buttons in June and peeling bark in winter."}, [
-  ["Ninebark 'Summer Wine'", 5.5, 5.5, 0xF0DCE0, {foliage:0x5a2530}],
+  ["Ninebark 'Summer Wine'", 5.5, 5.5, 0xF0DCE0, {foliage:0x50242e}],
   ["Ninebark 'Summer Wine Black'", 5.5, 5.5, 0xF0DCE0, {foliage:0x241418}],
   ["Ninebark 'Honeycomb'", 5, 5, 0xF4F4EA, {foliage:0xC8C83A}],
   ["Ninebark 'Amber Jubilee'", 5.5, 4, 0xF4F4EA, {foliage:0xD08A3A, fall:0x8a2a3a, note:"New growth in orange, yellow and gold."}],
