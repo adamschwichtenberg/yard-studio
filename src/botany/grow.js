@@ -11,9 +11,7 @@ import * as THREE from 'three';
  * Branch thickness follows the pipe model (da Vinci's rule): a limb's cross
  * section carries all the twigs beyond it.
  *
- * Conifers grow the way they do in life: a leader with a whorl of branches
- * each year, secondary branchlets in the branch plane (or hanging, for
- * Norway spruce), and foliage shoots along them.
+ * Conifers have frames of their own (coniferFrames.js).
  *
  * Output is plain data: branch chains for the bark mesh, and placements for
  * leaves, shoots and ornaments (flowers, fruit, cones), each with a position,
@@ -53,7 +51,7 @@ function perp(d) {
 
 /* ------------------------------------------------------------ node store */
 
-class Nodes {
+export class Nodes {
   constructor() {
     this.pos = [];
     this.parent = [];
@@ -106,7 +104,7 @@ class Grid {
 }
 
 /** Crown radius at height y, from a 512-entry table of the profile (it's called a lot). */
-function envelopeLUT(fn, R, cb, crownH) {
+export function envelopeLUT(fn, R, cb, crownH) {
   const n = 512;
   const t = new Float32Array(n + 1);
   for (let i = 0; i <= n; i++) t[i] = R * fn(i / n);
@@ -553,7 +551,7 @@ function growArches(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
 }
 
 /** Branch chains for tube meshes: follow the thickest child, start a new chain at each fork. */
-function buildChains(nodes, rad) {
+export function buildChains(nodes, rad) {
   const chains = [];
   const N = nodes.length;
   const start = [0];
@@ -982,267 +980,4 @@ function placeOrnaments(nodes, depth, p) {
     out.push({ ...orn, list });
   }
   return out;
-}
-
-/* ------------------------------------------------------------ conifers */
-
-/**
- * p: { H, R, cb, fn, dens, sp, shoot, shape, variant, target }
- */
-/**
- * Weeping spruces (Picea glauca 'Pendula' and its kind): a dead-straight
- * leader with every limb turning over within a foot or two of the trunk and
- * hanging against it, the longest at the bottom where they sweep out into a
- * skirt. The foliage hangs with the limbs, so the tree reads as a narrow
- * spire of curtains, not as a cone of level tiers.
- * Tuned per species by sp.weep: { reach, drop, skirt }.
- */
-export function growWeepingSpruce(p) {
-  const { H, R, cb, fn, sp, shoot, variant, dens } = p;
-  const w = { reach: 0.55, drop: 1, skirt: 0.5, ...(typeof sp.weep === 'object' ? sp.weep : {}) };
-  const r = rng(hash(`weep|${p.key}|${H.toFixed(1)}|${R.toFixed(1)}|${cb.toFixed(2)}|${variant}`));
-  const crownH = Math.max(0.5, H - cb);
-  const envelope = envelopeLUT(fn, R, cb, crownH);
-  const chains = [];
-  const shoots = [];
-  const cones = [];
-  const trunkR = Math.max(0.1, 0.015 * H + 0.008 * R);
-  // The leader: straight, with the faintest wander, bare for its last foot.
-  const lead = [];
-  const lrs = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;
-    lead.push(V((r() - 0.5) * 0.08 * t, H * t, (r() - 0.5) * 0.08 * t));
-    lrs.push(trunkR * (1 - t * 0.94));
-  }
-  chains.push({ pts: lead, rs: lrs });
-  const S = shoot.length * 1.05 * (0.9 + 0.2 * dens);
-  const put = (pos, axis, u, k = 1) => {
-    const face = V().crossVectors(axis, randUnit(r)).normalize();
-    const outer = THREE.MathUtils.clamp(Math.hypot(pos.x, pos.z) / Math.max(0.3, envelope(pos.y) * 0.9), 0, 1);
-    shoots.push({ pos, axis, face, s: S * k * (0.8 + 0.4 * r()), rand: r(), ao: THREE.MathUtils.clamp(0.3 + 0.55 * outer + 0.15 * u, 0, 1) });
-  };
-  const step = Math.max(0.42, Math.min(0.8, crownH / 46));
-  const nWhorls = Math.max(8, Math.round(crownH / step));
-  for (let j = 0; j < nWhorls; j++) {
-    const u = (j + 0.5) / nWhorls;
-    const y = cb + u * crownH;
-    if (y > H - 0.9) break;
-    const Renv = Math.max(0.35, envelope(y));
-    const n = 4 + (r() < 0.5 ? 1 : 0) + (Renv > 2.5 ? 1 : 0);
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 + j * GOLDEN + (r() - 0.5) * 0.5;
-      const dir = V(Math.cos(a), 0, Math.sin(a));
-      // Out and a little up, over the shoulder, then down. Lower limbs are older and hang further.
-      const reach = Renv * w.reach * (0.8 + 0.4 * r());
-      const drop = Math.min(y - 0.25, (1.3 + 3.2 * (1 - u)) * w.drop * (0.75 + 0.5 * r()) * Math.min(1, H / 18));
-      const flare = Renv * (0.72 + 0.28 * r()) + w.skirt * (1 - u) * (1 - u) * R * 0.5;
-      const start = V(0, y, 0);
-      const c1 = start.clone().addScaledVector(dir, reach * 0.9).addScaledVector(UP, reach * 0.35);
-      const c2 = start.clone().addScaledVector(dir, reach * 1.25).addScaledVector(UP, -drop * 0.35);
-      const end = start.clone().addScaledVector(dir, flare).addScaledVector(UP, -drop);
-      const pts = [];
-      const rs = [];
-      const N = 8;
-      for (let i = 0; i <= N; i++) {
-        const t = i / N;
-        const m = 1 - t;
-        pts.push(V().addScaledVector(start, m * m * m).addScaledVector(c1, 3 * m * m * t).addScaledVector(c2, 3 * m * t * t).addScaledVector(end, t * t * t));
-        rs.push(Math.max(0.012, trunkR * 0.22 * (0.5 + 0.5 * (1 - u)) * (1 - t * 0.85)));
-      }
-      chains.push({ pts, rs });
-      // Foliage: shoots hang along the limb, and short branchlets hang off its sides like a fringe.
-      const side = V().crossVectors(dir, UP).normalize();
-      const len = reach + drop;
-      const m = Math.max(4, Math.round(len / (S * 0.5)));
-      for (let q = 0; q < m; q++) {
-        const t = 0.1 + (0.9 * (q + r() * 0.6)) / m;
-        const f = Math.min(N - 1e-3, t * N);
-        const i0 = Math.floor(f);
-        const at = V().lerpVectors(pts[i0], pts[i0 + 1], f - i0);
-        const along = V().subVectors(pts[i0 + 1], pts[i0]).normalize();
-        put(at.clone().addScaledVector(randUnit(r), 0.04), along.clone().addScaledVector(randUnit(r), 0.25).normalize(), u);
-        // side branchlets: out a hand's width, then down
-        for (const sg of q % 2 ? [1] : [-1]) {
-          const off = at.clone().addScaledVector(side, sg * S * (0.3 + 0.3 * r())).addScaledVector(dir, S * 0.12);
-          const hang = V(side.x * sg * 0.3 + dir.x * 0.15, -1, side.z * sg * 0.3 + dir.z * 0.15).addScaledVector(randUnit(r), 0.22).normalize();
-          put(off, hang, u, 0.95);
-          if (r() < 0.6) put(off.clone().addScaledVector(hang, S * 0.55), hang.clone().addScaledVector(randUnit(r), 0.25).normalize(), u, 0.85);
-        }
-      }
-      // the tip turns out and lifts a little, as the growing end does
-      put(end.clone(), V(dir.x * 0.7, -0.55, dir.z * 0.7).normalize(), u, 0.9);
-      if (sp.ornaments && u > 0.6 && r() < 0.22) cones.push({ pos: c2.clone(), dir: V(0, -1, 0), rand: r(), outer: 1 });
-    }
-  }
-  // The top: this year's leader with a few short shoots standing off it.
-  for (let i = 0; i < 9; i++) {
-    const y = H - 0.15 - i * 0.16;
-    const a = i * GOLDEN;
-    put(V(0, y, 0), V(Math.cos(a) * 0.55, i < 2 ? 1 : 0.25, Math.sin(a) * 0.55).normalize(), 1, 0.7);
-  }
-  const core = [new THREE.Vector2(0.02, cb + crownH * 0.03)];
-  for (let i = 1; i <= 10; i++) {
-    const t = i / 10;
-    const y = cb + t * crownH;
-    core.push(new THREE.Vector2(Math.max(0.04, envelope(y) * 0.3 * THREE.MathUtils.smoothstep(t, 0.02, 0.15)), y));
-  }
-  core.push(new THREE.Vector2(0.01, H * 0.94));
-  const ornaments = (sp.ornaments || []).map((o) => ({ ...o, list: cones }));
-  return { chains, shoots, core, ornaments, trunkR };
-}
-
-export function growConifer(p) {
-  if (p.sp.weep) return growWeepingSpruce(p);
-  const { H, R, cb, fn, sp, shoot, variant, dens } = p;
-  const r = rng(hash(`con|${p.key}|${H.toFixed(1)}|${R.toFixed(1)}|${cb.toFixed(2)}|${variant}`));
-  const crownH = Math.max(0.5, H - cb);
-  const envelope = envelopeLUT(fn, R, cb, crownH);
-  const chains = [];
-  const shoots = [];
-  const cones = [];
-  const trunkR = Math.max(0.12, 0.018 * H + 0.01 * R);
-  const mugo = p.key === 'pine' && H < 20 && p.shape !== 'columnar';
-  const scaleSeg = shoot.length;
-
-  // Stems: one leader, or for mugo a cluster of ascending stems.
-  const stems = [];
-  if (mugo) {
-    stems.push({ base: V(0, 0, 0), top: V(0, H * 0.97, 0) });
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + r();
-      stems.push({ base: V(0, 0, 0), top: V(Math.cos(a) * R * 0.45, H * 0.75, Math.sin(a) * R * 0.45) });
-    }
-  } else stems.push({ base: V(0, 0, 0), top: V((r() - 0.5) * 0.2, H, (r() - 0.5) * 0.2) });
-  stems.forEach((s, k) => {
-    const pts = [];
-    const rs = [];
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      pts.push(V().lerpVectors(s.base, s.top, t).add(V((r() - 0.5) * 0.06, 0, (r() - 0.5) * 0.06)));
-      rs.push((k ? trunkR * 0.5 : trunkR) * (1 - t * 0.92));
-    }
-    chains.push({ pts, rs });
-  });
-
-  // Whorls: one a year up the leader, branches spaced by the golden angle.
-  const whorl = Math.max(0.35, sp.whorl * Math.min(1, R / 5 + 0.35));
-  const nWhorls = Math.max(5, Math.round(crownH / whorl));
-  const ascend = sp.ascend ?? { spruce: -0.12, bluespruce: -0.06, norway: 0.05 }[p.key] ?? (p.key === 'arborvitae' || p.key === 'juniper' ? 0.9 : 0.35);
-  const flat = p.key === 'arborvitae' || p.key === 'juniper';
-  // Upright junipers are fastigiate: limbs leave the trunk low and climb
-  // steeply, and every spray of foliage stands up like a flame.
-  const upright = p.key === 'juniper';
-  const shootCount = Math.max(1, p.target);
-  const branches = [];
-  for (let j = 0; j < nWhorls; j++) {
-    const u = (j + 0.5) / nWhorls;
-    const y = cb + u * crownH;
-    const L = Math.max(0.25, envelope(y));
-    const n = sp.perWhorl ? Math.max(3, sp.perWhorl + Math.round((r() - 0.5) * 2)) : THREE.MathUtils.clamp(Math.round(4 + L * 0.8 + (r() - 0.5) * 2), 4, 9);
-    for (let k = 0; k < n; k++) {
-      if (r() < 0.07) continue;
-      const a = (k / n) * Math.PI * 2 + j * GOLDEN + (r() - 0.5) * 0.4;
-      const dir = V(Math.cos(a), 0, Math.sin(a));
-      let len = L * (0.85 + 0.25 * r()) * (flat ? 0.9 : 1);
-      const start = V(0, upright ? Math.max(cb * 0.6, y - len * 1.7) : y - (flat ? len * 0.4 : 0), 0);
-      // Spruce: out and slightly down, tips lifting. Pines and cedars ascend.
-      let end = start.clone().addScaledVector(dir, len).addScaledVector(UP, len * ascend + (p.key === 'norway' ? len * 0.12 : 0));
-      let mid = start.clone().addScaledVector(dir, len * 0.55).addScaledVector(UP, len * (ascend - (flat ? 0 : 0.16)));
-      if (upright) {
-        // out a little, then straight up inside the outline
-        end = V(dir.x * len, y, dir.z * len);
-        mid = V(dir.x * len * 0.8, start.y + (y - start.y) * 0.45, dir.z * len * 0.8);
-        len = Math.hypot(len, y - start.y);
-      }
-      const pts = [];
-      const rs = [];
-      for (let i = 0; i <= 6; i++) {
-        const t = i / 6;
-        const q = V().copy(start).multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * (1 - t) * t).addScaledVector(end, t * t);
-        pts.push(q);
-        rs.push(Math.max(0.015, trunkR * 0.28 * (L / Math.max(R, 1)) * (1 - t * 0.85)));
-      }
-      chains.push({ pts, rs });
-      branches.push({ pts, dir, len, u, a });
-    }
-  }
-  // Mugo side stems carry their own short branches.
-  if (mugo) {
-    for (const s of stems.slice(1)) {
-      for (let j = 0; j < 7; j++) {
-        const t = 0.3 + (j / 7) * 0.65;
-        const at = V().lerpVectors(s.base, s.top, t);
-        const dir = V(s.top.x, 0, s.top.z).normalize().applyAxisAngle(UP, (j % 2 ? 1 : -1) * 0.9);
-        const end = at.clone().addScaledVector(dir, R * 0.35).addScaledVector(UP, R * 0.25);
-        const pts = [at, V().lerpVectors(at, end, 0.5), end];
-        chains.push({ pts, rs: [0.05, 0.035, 0.02] });
-        branches.push({ pts, dir, len: R * 0.4, u: t, a: Math.atan2(dir.z, dir.x) });
-      }
-    }
-  }
-
-  // Secondary branchlets and foliage shoots along them.
-  const pend = sp.pendulous === true ? 0.6 : sp.pendulous || 0;
-  const pendulous = pend > 0;
-  let total = 0;
-  const lens = branches.map((b) => b.len);
-  const sumLen = lens.reduce((s, v) => s + v, 0) || 1;
-  for (const b of branches) {
-    const budget = (shootCount * b.len) / sumLen;
-    const nSec = Math.max(1, Math.round(b.len / (scaleSeg * 1.3)));
-    const perSec = Math.max(2, Math.round(budget / (nSec + 1)));
-    const side = V().crossVectors(b.dir, UP).normalize();
-    for (let s = 0; s <= nSec; s++) {
-      // An upright limb is bare where it runs up beside the trunk: its foliage is all on the outer part.
-      const t0 = upright ? 0.38 : 0.15;
-      const t = t0 + (s / nSec) * (1 - t0);
-      const seg = t * (b.pts.length - 1);
-      const k = Math.min(b.pts.length - 2, Math.floor(seg));
-      const at = V().lerpVectors(b.pts[k], b.pts[k + 1], seg - k);
-      const along = V().subVectors(b.pts[k + 1], b.pts[k]).normalize();
-      const sign = s % 2 ? 1 : -1;
-      const lenSec = (b.len * (upright ? 0.16 : 0.45) * (1 - t * 0.7) + scaleSeg * 0.6) * (0.8 + 0.4 * r());
-      let dir2;
-      if (s === nSec) dir2 = along.clone();
-      // Norway spruce: most branchlets hang in curtains, the rest lie flat
-      // along the limb so the crown still closes over from above.
-      else if (pend && t > 0.25 && r() < pend) dir2 = V(along.x * 0.15, -1, along.z * 0.15).addScaledVector(side, sign * 0.1).normalize();
-      else if (upright) dir2 = along.clone().multiplyScalar(0.5).addScaledVector(side, sign * 0.45).addScaledVector(b.dir, 0.25).addScaledVector(UP, 1).normalize();
-      else dir2 = along.clone().multiplyScalar(0.55).addScaledVector(side, sign * 0.8).addScaledVector(UP, flat ? 0.5 : 0.05).normalize();
-      const end = at.clone().addScaledVector(dir2, lenSec);
-      if (lenSec > 0.4 && s !== nSec) chains.push({ pts: [at, end], rs: [0.022, 0.01] });
-      for (let q = 0; q < perSec; q++) {
-        const tt = (q + 0.5) / perSec;
-        const pos = V().lerpVectors(at, end, tt).addScaledVector(randUnit(r), 0.05);
-        // Shoot axis: along the branchlet, with a little splay.
-        const axis = upright ? dir2.clone().multiplyScalar(0.35).addScaledVector(UP, 1).addScaledVector(randUnit(r), 0.28).normalize()
-          : dir2.clone().addScaledVector(randUnit(r), flat ? 0.35 : 0.3).normalize();
-        // Arborvitae holds flat, vertical fans; juniper cords point every which way.
-        const face = p.key === 'arborvitae' ? V().crossVectors(axis, V().crossVectors(UP, axis).normalize()).normalize()
-          : UP.clone().addScaledVector(randUnit(r), p.key === 'juniper' ? 1.4 : 0.5).addScaledVector(axis, -UP.dot(axis)).normalize();
-        const outer = THREE.MathUtils.clamp(Math.hypot(pos.x, pos.z) / Math.max(0.3, envelope(pos.y)), 0, 1);
-        shoots.push({ pos, axis, face, s: shoot.length * (0.75 + 0.5 * r()) * p.shootScale, rand: r(), ao: THREE.MathUtils.clamp(0.25 + 0.6 * outer + 0.15 * b.u, 0, 1) });
-        total++;
-      }
-    }
-    // Cones hang near the tips in the upper crown.
-    if (sp.ornaments && b.u > 0.55 && r() < 0.35) {
-      const tip = b.pts[b.pts.length - 1];
-      cones.push({ pos: tip.clone().addScaledVector(b.dir, -0.2), dir: pendulous || p.key.includes('spruce') ? V(0, -1, 0) : b.dir.clone().lerp(UP, 0.4).normalize(), rand: r(), outer: 1 });
-    }
-  }
-  // Dense conifer foliage hides a dark core so no daylight shows through the middle.
-  // It starts a little above the lowest branches and swells in, so it never
-  // shows below the foliage as a dark drum.
-  const core = [new THREE.Vector2(0.02, cb + crownH * 0.04)];
-  for (let i = 1; i <= 12; i++) {
-    const t = i / 12;
-    const y = cb + t * crownH;
-    const swell = 0.25 + 0.75 * THREE.MathUtils.smoothstep(t, 0.04, 0.22);
-    core.push(new THREE.Vector2(Math.max(0.05, envelope(y) * (flat ? 0.5 : 0.4) * (0.6 + 0.4 * dens) * swell), y));
-  }
-  core.push(new THREE.Vector2(0.01, H * 0.97));
-  const ornaments = (sp.ornaments || []).map((o) => ({ ...o, list: o.type === 'berry' ? shoots.filter((_, i) => i % 23 === 0).map((s) => ({ pos: s.pos, dir: V(0, -1, 0), rand: s.rand, outer: 1 })) : cones }));
-  return { chains, shoots, core, ornaments, trunkR };
 }

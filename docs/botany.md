@@ -33,3 +33,38 @@ Scanned CC0 textures from [Poly Haven](https://polyhaven.com): bark_brown_02,
 jolcham_oak_bark_01, chinese_hackberry_bark, bark_willow, bark_platanus,
 japanese_cedar_bark, excavated_soil_wall, aerial_wood_snips, leafy_grass,
 dry_decay_leaves. Resized to 512–1024 px in `src/assets/textures`.
+
+## Named conifers
+
+MrMaple's top 25 conifers of 2026. Sizes are mature height x width as planted in the app; Iseli calls this "garden size", and a plant reaches it in roughly 10 to 25 years.
+
+- From [Iseli Nursery](https://iselinursery.com/colorful-conifers/) (size, inches a year, coldest zone): Ice Breaker, Wissel's Saguaro, Chirimen, Pusch, Thunderhead, Schirrmann's Nordlicht, Green Penguin, Piccolo, Atlas cedar 'Glauca', Sea Urchin, Peve Minaret, Mac's Gold and Chief Joseph. Warmest zones are MrMaple's.
+- Growth and zone from Iseli, size chosen here because Iseli lists it as varying with how the plant is trained: Weeping Blue Atlas Cedar (10 x 12 ft), The Blues (6 x 6), Weeping Canadian Hemlock (6 x 8) and Miss Grace (6 x 5).
+- Not in Iseli's catalog: Carsten's Wintergold, Sapphire Nymph, Sparkling Arrow and Gee Whiz from the [American Conifer Society](https://conifersociety.org/conifers/) and [MrMaple](https://mrmaple.com/); Blue Haze and Twisted Sister from MrMaple; Daweswood Tawny Fleece from MrMaple and [Dancing Oaks](https://dancingoaks.com/); Moseri from MrMaple and [Havlis](https://www.havlis.cz/karta_en.php?kytkaid=4020).
+
+## Weeping and everyday conifers
+
+- Weeping Alaska cedars: habit from [Oregon State](https://landscapeplants.oregonstate.edu/plants/callitropsis-nootkatensis-pendula), the American Conifer Society ([Pendula](https://conifersociety.org/conifers/cupressus-nootkatensis-pendula/), [Jubilee](https://conifersociety.org/conifers/cupressus-nootkatensis-jubilee/), [Green Arrow](https://conifersociety.org/conifers/cupressus-nootkatensis-green-arrow/)) and [Utah State](https://extension.usu.edu/botanicalcenter/trees-of-varga-arboretum/weeping-alaska-cedar). Iseli lists Pendula and Jubilee at 25 x 12 ft and Strict Weeping at 25 x 6 ft, 15 or more inches a year, zone 5. Iseli has no Green Arrow; its 20 x 5 ft is an estimate.
+- Weeping White Spruce: Iseli, 15 x 4 ft, 6 to 12 inches a year. Gold Drift: Iseli, 12 to 15 inches a year, size varies with how it is trained.
+- Hyland Splendor mugo pine: [NDSU datasheet](https://www.ndsu.edu/agriculture/sites/default/files/2026-07/Hyland-Splendor-Datasheet.pdf). Tannenbaum: [American Conifer Society](https://conifersociety.org/conifers/pinus-mugo-tannenbaum/).
+- The other spruces, firs, pines and junipers were checked against photos from the American Conifer Society and Oregon State where either had one.
+
+## Sester Farms' conifers
+
+The list is every named conifer in [Sester Farms](https://www.sesterfarms.com/)' [Reference Guide](https://www.sesterfarms.com/docs/Reference%20Guide.pdf) (pages 5 to 15) and on its availability and order lists at the end of 2026. Some plants in the guide are not on the current lists. "Colorado Spruce Mixed" is left out because it is a mix of green and blue seedlings, and both are here. Sester's photos were the reference for habit and color.
+
+- Size, inches a year and coldest zone come from [Iseli](https://iselinursery.com/) where Iseli lists the plant. Iseli's Papoose (8 x 6 ft), Bird's Nest (4 x 8) and Hoopsii (25 x 15) differ from Sester's figures (3 x 6, 4 x 5 and 50 x 20), for example, because the two nurseries quote different ages.
+- Otherwise size and zone are Sester's. Sester gives no growth rates, so those are estimates from the species, or from ten-year sizes at the [American Conifer Society](https://conifersociety.org/conifers/). Warmest zones are typical for the species.
+- On Sester's lists without a size, and sized from elsewhere: Montrose Charm, Montrose Spire, Riverside and the Engelmann spruce zones from [Utah State](https://extension.usu.edu/botanicalcenter/); Green Giant growth from Iseli's "up to 3 ft in a year"; Leyland Cypress and Western Red Cedar from [NC State](https://plants.ces.ncsu.edu/); Skybound from [Monrovia](https://www.monrovia.com/); Brandon from NetPS and NVK; Paul's Select from NVK; Excelsa from the City of Seattle's tree list; Taylor from the American Conifer Society.
+- Mature size estimated from ten-year sizes or close relatives: Golden Atlas, Golden Deodar and Karl Fuchs cedars, Wells Special, Fairview, Engelmann Spruce, Sester Slender, Frank's Columnar, Densiformis and Dark Green American Arborvitae.
+- A spreading plant's inches a year are counted from each side, so a Blue Rug juniper widens by twice its listed rate.
+
+## Iseli Nursery's conifers
+
+The list is every plant on [Iseli](https://iselinursery.com/colorful-conifers/)'s pine, spruce, juniper, fir, false cypress and cedar pages on January 1, 2027: 298, of which 47 were already here. Iseli's photos were the reference for habit and color. They are not in this repository, and the notes are in our own words.
+
+- Garden size, inches a year and coldest zone are Iseli's. A range such as 6 to 12 inches is entered as its middle, and "15+" as 15. Warmest zones are typical for the species.
+- Pearly Swirls is 6 x 4 ft, as on Iseli's printed sign; the page text says inches. Blue Tears is 25 x 15 ft, also from its sign.
+- Iseli gives no fixed size for plants whose shape depends on training, so these are estimates: Weeping Spanish Fir (12 x 8 ft), Cobra (8 x 8), Frohburg (12 x 6), Mont Tremblant (15 x 8), Weeping Blue Spruce (12 x 8), Angel Falls (12 x 8) and the Spiral Dwarf Alberta Spruce (5 x 2). Pimoko has no size on its page and is entered at 3 x 3.
+- Iseli gives no growth rate for Blue Tears, Bonna, Cheyenne and Ground Hugger. Theirs are estimates from similar plants.
+- Motala was a narrow spire here. Iseli and the American Conifer Society both describe a dwarf globe, so it was rebuilt as one, 4 x 4 ft. Fat Albert, Tannenbaum, Columnar Mugo, Compact Gem and Ice Breaker moved to Iseli's sizes.

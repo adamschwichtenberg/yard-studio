@@ -164,6 +164,39 @@ function coverageMips(data, W, H) {
   return mips;
 }
 
+/** A mask canvas as a texture that keeps its cover at every distance. Sides must be powers of two. */
+export function maskTexture(c) {
+  const { width: W, height: H } = c;
+  const px = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  let solid = 0;
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] > 127) {
+      solid++;
+      sum += px[i];
+    }
+  }
+  const mean = sum / Math.max(1, solid);
+  // Rows run bottom-up in a data texture; clear texels take the mean shade.
+  const data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const o = ((H - 1 - y) * W + x) * 4;
+      if (px[i + 3] === 0) data[o] = mean;
+      else for (let j = 0; j < 4; j++) data[o + j] = px[i + j];
+    }
+  const map = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  map.mipmaps = coverageMips(data, W, H);
+  map.generateMipmaps = false;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.anisotropy = 8;
+  map.userData.canvas = c;
+  map.needsUpdate = true;
+  return { map, solid, mean };
+}
+
 const cache = new Map();
 /**
  * A spray for a variety: { map, aspect, area, luma, length } with length in
@@ -223,33 +256,7 @@ export function sprayCard(key, leaf, foliage, high = false) {
     drawLeaf(g, s, leaf.length * p.k, Math.round(118 + 90 * r()));
     g.restore();
   }
-  const px = g.getImageData(0, 0, W, H).data;
-  let solid = 0;
-  let sum = 0;
-  for (let i = 0; i < px.length; i += 4) {
-    if (px[i + 3] > 127) {
-      solid++;
-      sum += px[i];
-    }
-  }
-  const mean = sum / Math.max(1, solid);
-  // Rows run bottom-up in a data texture; clear texels take the mean shade.
-  const data = new Uint8Array(W * H * 4);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      const o = ((H - 1 - y) * W + x) * 4;
-      if (px[i + 3] === 0) data[o] = mean;
-      else for (let j = 0; j < 4; j++) data[o + j] = px[i + j];
-    }
-  const map = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
-  map.mipmaps = coverageMips(data, W, H);
-  map.generateMipmaps = false;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.anisotropy = 8;
-  map.userData.canvas = c;
-  map.needsUpdate = true;
+  const { map, solid, mean } = maskTexture(c);
   const aspect = (2 * half) / top;
   const out = { map, aspect, luma: mean / 255, area: (solid / (W * H)) * aspect, length: top / 12 };
   cache.set(ck, out);

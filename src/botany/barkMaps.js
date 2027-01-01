@@ -54,7 +54,7 @@ const BY_KIND = {
   spruce: ['plate', 0x4f453d], pine: ['plate', 0x6a4c3a], cedar: ['cedar', 0x5c4433],
   brown: ['brown', 0x5f564a], smooth: ['brown', 0x787469], cherry: ['brown', 0x5a3a2c], ash: ['oak', 0x676157],
   ginkgo: ['oak', 0x605441], fir: ['brown', 0x6c6a62], whitepine: ['plate', 0x4d4741], scotch: ['plate', 0x7c4e36],
-  larch: ['plate', 0x5e4636],
+  larch: ['plate', 0x5e4636], redwood: ['cedar', 0x7a4a32],
 };
 
 export function barkMaps(kind) {
