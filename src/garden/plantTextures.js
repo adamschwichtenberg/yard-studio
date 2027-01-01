@@ -631,6 +631,19 @@ function handful(o){
     });
   };
 }
+/* two pea flowers side by side: an upright banner over a folded keel */
+function pea(){
+  return (g, N)=>{
+    for(const [x, y, a] of [[.34, .5, -.35], [.66, .54, .35]]){
+      g.save(); g.translate(x*N, y*N); g.rotate(a);
+      g.fillStyle = ink(.7); g.beginPath(); g.ellipse(0, -N*.15, N*.19, N*.19, 0, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(0,0,0,.2)"; g.lineWidth = N*.02; g.beginPath(); g.moveTo(0, -N*.32); g.lineTo(0, -N*.04); g.stroke();
+      g.fillStyle = ink(.95, .6); g.beginPath(); g.ellipse(0, N*.1, N*.12, N*.2, 0, 0, TAU); g.fill();
+      g.fillStyle = ink(.45); g.beginPath(); g.ellipse(0, -N*.01, N*.06, N*.05, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+  };
+}
 /* a garden pink: five fan-shaped petals with pinked edges round a darker ring */
 function pink(){
   return (g, N, r)=>{
@@ -771,8 +784,16 @@ function flag(){
 /* a single open flower seen from the front */
 function single(o){
   return (g, N)=>{
-    const {n = 5, eye = .2, pw = .62} = o;
+    const {n = 5, eye = .2, pw = .62, throat = false} = o;
     floret(g, N/2, N/2, N*.48, n, .86, {eye, eyeM:1, eyeL:.7, pw, notch:true});
+    if(throat){                                 // looking down a funnel: shade gathers toward the tube
+      g.save(); g.globalCompositeOperation = "source-atop";
+      const gr = g.createRadialGradient(N/2, N/2, N*.04, N/2, N/2, N*.34);
+      gr.addColorStop(0, "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+      g.strokeStyle = "rgba(0,0,0,.2)"; g.lineWidth = N*.016;
+      for(let i = 0; i < n; i++){ const a = (i + .5)/n*TAU - Math.PI/2; g.beginPath(); g.moveTo(N/2, N/2); g.lineTo(N/2 + Math.cos(a)*N*.4, N/2 + Math.sin(a)*N*.4); g.stroke(); }
+      g.restore();
+    }
   };
 }
 /* berries in a loose bunch, seen from above */
@@ -818,7 +839,6 @@ const KINDS = {
   "leaf:lacy":       [512, compound({pairs:8, asp:.2, len:.3, sub:1, taper:.45})],
   "leaf:fern":       [512, compound({pairs:17, asp:.13, len:.3, lance:true})],
   "leaf:ferny":      [512, compound({pairs:5, asp:.42, len:.16, three:true, taper:.4})],
-  "leaf:peony":      [512, compound({pairs:3, asp:.34, len:.36, three:true, taper:.2})],
   /* single leaves */
   "leaf:hydrangea":    [256, oneLeaf()],
   "leaf:one-cone":     [256, oneLeaf({wide:.4, peak:.66, full:1.05, teeth:.05, veins:6, quilt:.07})],
@@ -826,6 +846,10 @@ const KINDS = {
   "leaf:one-lance":    [256, oneLeaf({wide:.4, peak:.74, full:1.15, teeth:0, veins:9, quilt:.05, vein:.16})],
   "leaf:one-lance+edge":[256, oneLeaf({wide:.42, peak:.74, full:1.1, teeth:0, veins:9, quilt:.05, vein:.16, edge:true})],
   "leaf:one-mint":     [256, oneLeaf({wide:.42, peak:.62, full:.95, teeth:.09, veins:9, quilt:.13, vein:.3})],
+  "leaf:one-heart":    [256, oneLeaf({wide:.44, peak:.52, full:.78, teeth:0, veins:6, quilt:.06, vein:.15})],
+  "leaf:one-oval":     [256, oneLeaf({wide:.42, peak:.86, full:.95, teeth:.05, veins:7, quilt:.07, vein:.18})],
+  "leaf:one-oval+edge":[256, oneLeaf({wide:.44, peak:.86, full:.9, teeth:.04, veins:7, quilt:.05, vein:.14, edge:true})],
+  "leaf:one-round":    [128, oneLeaf({wide:.42, peak:1.45, full:.8, teeth:0, veins:5, quilt:.03, vein:.1})],
   "leaf:one-fleshy":   [256, oneLeaf({wide:.44, peak:1.05, full:.75, teeth:.05, veins:4, quilt:.03, vein:.07})],
   "leaf:hosta":        [512, broadLeaf({})],
   "leaf:hosta+edge":   [512, broadLeaf({variegation:"edge"})],
@@ -852,6 +876,10 @@ const KINDS = {
   "flower:lips":      [128, handful({n:8, size:.13, petals:3, gap:.13, eye:0, dark:12})],
   "flower:lips-loose":[128, handful({n:5, size:.13, petals:3, gap:.15, eye:0, dark:7})],
   "flower:bellspray": [128, handful({n:6, size:.075, petals:0, gap:.17, spread:.38, stalks:true})],
+  "flower:lilacs":    [256, handful({n:13, size:.1, petals:4, gap:.125, spread:.36, eye:0, dark:16, low:.55, crease:.24, pw:.66})],
+  "flower:pea":       [128, pea()],
+  "flower:funnel":    [128, single({n:5, pw:.52, eye:.2, throat:true})],
+  "flower:four":      [128, single({n:4, pw:.5, eye:.12})],
   "flower:pink":      [128, pink()],
   /* flowers */
   "flower:daisy":        [256, daisy({n:15})],
@@ -868,7 +896,6 @@ const KINDS = {
   "flower:umbel-lace":   [256, cluster({shape:"flat", size:.05, n:200, eye:.3, gaps:.35})],
   "flower:mop":          [256, cluster({shape:"round", size:.1, petals:4, n:120, gradient:true, eye:.15})],
   "flower:panicle":      [256, cluster({shape:"cone", size:.08, petals:4, n:170, gradient:true, eye:.15})],
-  "flower:lilac":        [256, cluster({shape:"cone", size:.045, petals:4, n:420, eye:.2, wide:.7})],
   "flower:florets":      [256, fill({size:.11})],
   "flower:florets-fine": [256, fill({size:.07})],
   "flower:cluster-a":    [256, florets4({age:.08})],

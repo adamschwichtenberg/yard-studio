@@ -411,7 +411,29 @@ class Plant {
         this.florets(base, dir, 30, prof, size*.36, 0, 1, size);
         break;
       }
-      case "lilac": this.cross(F, "flower:lilac", pos.clone().addScaledVector(dir, -size*.1), dir, size*.55, size, 3, {normal:dir.clone().lerp(UP, .5).normalize()}); break;
+      case "lilac": {
+        /* a pair of cones from the last two buds of a shoot, leaning apart */
+        const sd = perp(dir).applyAxisAngle(dir, this.rnd()*TAU);
+        for(const [sg, k] of [[1, 1], [-1, .8]]){
+          const d = dir.clone().addScaledVector(sd, sg*.42).normalize(), L = size*k, fat = L*.23;
+          this.spindle(F, "flower:core", pos, d, fat*.62, L*.92);
+          this.florets(pos, d, 20, t=>fat*(.5 + .95*Math.sin(Math.PI*Math.pow(t, .55))*(1 - .5*t)), L*.36, 0, 1, L, "flower:lilacs");
+        }
+        break;
+      }
+      case "pea": {
+        /* a tall spire of pea flowers, open low down and in bud at the tip */
+        this.tube("scape", [pos, pos.clone().addScaledVector(dir, size)], .008, .004, 3);
+        this.florets(pos, dir, 30, t=>size*(.085 - .05*t), size*.17, 0, 1, size, "flower:pea");
+        break;
+      }
+      case "trumpets":
+        /* two or three funnel flowers from one leaf joint */
+        for(let i = 0; i < 3; i++){
+          const d = dir.clone().add(V(this.rnd() - .5, this.rnd()*.6 - .3, this.rnd() - .5).multiplyScalar(1.5)).normalize();
+          this.fan(F, o.tex || "flower:funnel", pos.clone().addScaledVector(d, size*(.25 + .25*this.rnd())), d, size*.55*(.85 + .3*this.rnd()), -.55, {seg:6});
+        }
+        break;
       case "peony": {
         /* guard petals spread wide below, then rings of ruffled petals, each
            shorter and more upright, closing over the heart of the flower */
@@ -802,8 +824,10 @@ class Plant {
      turned a quarter round from the last. Leafy shoots without a head fill
      the rest of the canopy. The leaves are single leaves, not sprigs: at this
      size they are what the eye reads.
-     head: {type, size, n, …} as for head();  leaf: length of a leaf in feet */
-  hydrangea({profile, trunk = 0, head, leaf, nod = 0, lump = .08}){
+     head: {type, size, n, …} as for head();  leaf: length of a leaf in feet
+     leafTex, wide (width / length), pairs (under a head) and max (leaves in
+     all) fit it to other shrubs with opposite leaves: lilacs */
+  hydrangea({profile, trunk = 0, head, leaf, nod = 0, lump = .08, leafTex = "leaf:hydrangea", wide = .6, max = 1000, pairs = 4}){
     const r = this.rnd, H = this.H, R = this.R, y0 = trunk, ch = Math.max(.3, H - y0);
     const l1 = r()*TAU, l2 = r()*TAU, lk = 1/(1 + lump*.7);
     const env = (u, az)=>R*profile(clamp(u, 0, 1))*(az == null ? 1 : lk*(1 + lump*(.6*Math.sin(az*2 + l1 + u*3) + .4*Math.sin(az*3 + l2 - u*5))));
@@ -823,7 +847,7 @@ class Plant {
       this.tube(wood, pts, sr*1.25, sr*.6, 4);
       mains.push({az, pts});
     }
-    const LL = leaf, LW = LL*.6;
+    const LL = leaf, LW = LL*wide;
     /* one leaf: a stalk, then a blade that lifts, arches and droops at the tip */
     const blade = (at, out, k)=>{
       const L = LL*k*(.8 + .35*r()), side = V().crossVectors(out, UP);
@@ -832,7 +856,7 @@ class Plant {
       const lift = .35 + .3*r(), p0 = at.clone(), p1 = at.clone().addScaledVector(out, L*.5).addScaledVector(UP, L*.5*lift),
             p2 = at.clone().addScaledVector(out, L*.98).addScaledVector(UP, L*(lift*.5 - .12 - .2*r()));
       if(p2.y < .03) p2.y = .03;
-      this.ribbon("leaf", "leaf:hydrangea", [p0, p1, p2], LW*k*(L/(LL*k)), side.applyAxisAngle(out, (r() - .5)*.7), {cup:.3});
+      this.ribbon("leaf", leafTex, [p0, p1, p2], LW*k*(L/(LL*k)), side.applyAxisAngle(out, (r() - .5)*.7), {cup:.3});
     };
     /* a shoot from the framework to `tip`, ending along `dir`, with `pairs` pairs of leaves below its end */
     const shoot = (tip, dir, pairs, thick)=>{
@@ -862,13 +886,13 @@ class Plant {
       const out = polar(az, 1), up = clamp((u - .25)*1.7, .1, 1.4) + .3 - nod;
       const dir = V(out.x, up, out.z).normalize();
       const tip = polar(az, env(u, az)*.92, y0 + ch*u).addScaledVector(dir, -hs*.55);
-      shoot(tip, dir, 4, sr*.7);
+      shoot(tip, dir, pairs, sr*.7);
       /* heavy heads bow the end of the stem */
       const hd = nod ? dir.clone().lerp(V(out.x, -.15, out.z).normalize(), nod*r()).normalize() : dir;
       this.head(head.type, tip, hd, hs, head);
     }
     /* leafy shoots: enough to close the canopy, more low down where there are no heads */
-    const area = Math.PI*R*(R + 1.6*ch), want = clamp(Math.round(3*area/(LL*LW)), 160, 1000);
+    const area = Math.PI*R*(R + 1.6*ch), want = clamp(Math.round(3*area/(LL*LW)), 160, max);
     const nv = Math.max(8, Math.round((want - hn*6)/7));
     for(let i = 0; i < nv; i++){
       const u = clamp(Math.pow((i + .5)/nv, 1.25), .03, .97), az = i*GOLD + r()*.5, out = polar(az, 1);
@@ -880,7 +904,62 @@ class Plant {
       for(const sg of [1, -1]) blade(tip, dir.clone().multiplyScalar(.7).addScaledVector(sd, sg*.7).normalize(), .6);
     }
   }
-  /* long canes arching up and over: weigela, bridalwreath, sumac */
+  /* A shrub of arching branches: canes rise from the crown and spill outward,
+     short side shoots leave their upper sides, and leaves stand in opposite
+     pairs all the way along. Flowers sit at the leaf joints of the outer half.
+       leaf  {tex, L, W}     droop  0 upright … 1 weeping
+       heads {type, size, n, tex, from}: from is where along a branch they start */
+  arching({n, leaf, heads, droop = .5}){
+    const r = this.rnd, H = this.H, R = this.R, sr = clamp(H*.0065, .009, .035), joints = [];
+    this.nrm = q=>V(q.x, (q.y - H*.42)*(R/H)*.9 + R*.4, q.z).normalize();
+    this.ao = q=>clamp(.16 + .62*Math.hypot(q.x, q.z)/Math.max(.2, R) + .34*q.y/H, .12, 1);
+    const dress = (pts, from, k, open)=>{
+      const len = pts.reduce((s, q, i)=>i ? s + q.distanceTo(pts[i-1]) : 0, 0), m = Math.max(2, Math.round(len*(1 - from)/(leaf.L*.55)));
+      for(let i = 0; i < m; i++){
+        const t = from + (1 - from)*(i + .5)/m, [q, d] = this.on(pts, t);
+        /* pairs lie to either side of an arching branch, turned a little from one to the next */
+        const flat = V(-d.z, 0, d.x); if(flat.lengthSq() < .02) flat.set(1, 0, 0); flat.normalize();
+        const turn = i%2 ? .5 : -.4, s = k*(.75 + .4*r())*(1 - .25*t);
+        for(const sg of [1, -1]){
+          const o = flat.clone().multiplyScalar(sg).applyAxisAngle(d, turn + (r() - .5)*.7).addScaledVector(d, .55).normalize();
+          const lift = Math.asin(clamp(o.y, -.9, .95)); o.y = 0;
+          if(o.lengthSq() < .01) o.copy(flat).multiplyScalar(sg);
+          this.foliole(leaf.tex, q, o.normalize(), leaf.L*s, leaf.W*s, {lift:lift*.7 + .25, arch:.9, segs:2, roll:.9});
+        }
+        if(t > open) joints.push([q, d]);
+      }
+    };
+    const open = heads?.from ?? .4;
+    /* the last canes are young ones: short, low and leaning well out, they
+       clothe the shrub to the ground */
+    const low = Math.round(n*.8);
+    for(let i = 0; i < n + low; i++){
+      const young = i >= n, az = i*GOLD + r()*.5, f = young ? .62 + .38*r() : Math.sqrt((i + .5)/n), out = polar(az, 1);
+      const top = young ? H*(.2 + .36*r()) : H*(1 - .3*f*f)*(.86 + .14*r()), a = polar(az, R*(.06 + .22*f*r())), reach = R*f*(.92 + .1*r());
+      const b = out.clone().multiplyScalar(reach).setY(top*(1 - droop*.8*f*f)), m = out.clone().multiplyScalar(reach*(.42 + .16*f)).setY(top*(1 + .45*droop*f));
+      const pts = this.bez(a, m, b, 7);
+      this.tube("stem", pts, sr, sr*.3, 4);
+      dress(pts, .06, 1, open);
+      /* side shoots climb off the branch, then bow over with it */
+      const k = young ? 1 : 3 + Math.floor(r()*2);
+      for(let j = 0; j < k; j++){
+        const t = lerp(.16, .82, (j + r()*.7)/k), [q] = this.on(pts, t), la = az + (j%2 ? 1 : -1)*(.5 + .8*r()), L = H*(.2 + .13*r());
+        const e = q.clone().add(polar(la, L*.72, L*(.62 - droop*.55*f)));
+        /* nothing strays past the plant's own size */
+        const d = Math.hypot(e.x, e.z); if(d > R){ e.x *= R/d; e.z *= R/d; }
+        e.y = clamp(e.y, .08, H*.97);
+        const sp = this.bez(q, q.clone().lerp(e, .5).addScaledVector(UP, L*.2), e, 3);
+        this.tube("stem", sp, sr*.45, sr*.18, 3);
+        dress(sp, .08, .92, open*.6);
+      }
+    }
+    if(heads) for(let i = 0, hn = Math.min(heads.n, joints.length); i < hn; i++){
+      const [q, d] = joints[Math.floor((i + .5*r())*joints.length/hn)], out = V(q.x, 0, q.z); if(out.lengthSq() < 1e-4) out.set(1, 0, 0);
+      const dir = out.normalize().multiplyScalar(.6).addScaledVector(UP, .75).add(V(r() - .5, 0, r() - .5)).normalize();
+      this.head(heads.type, q.clone().addScaledVector(dir, leaf.L*.3), dir, heads.size*(.85 + .3*r()), heads);
+    }
+  }
+  /* long canes with a whorl of leaves at the end: sumac */
   canes({n, foliage, heads, thick, droop = .5, reach = 1, fork = false, tips}){
     const r = this.rnd, H = this.H, R = this.R, sr = thick ?? clamp(H*.012, .012, .07);
     for(let i = 0; i < n; i++){
@@ -920,12 +999,10 @@ class Plant {
 /* ---------- canopy outlines for bush() ---------- */
 const P_ROUND  = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .78)), .55);
 const P_MOUND  = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .5)), .5);
-const P_OVAL   = u=>.92*Math.pow(Math.sin(Math.PI*Math.pow(u, .85)), .45);
+const P_LILAC  = u=>Math.pow(Math.sin(Math.PI*Math.pow(clamp(u, .03, .985), 1.08)), .46);
 const P_VASE   = u=>(.56 + .44*Math.sin(Math.PI/2*Math.min(1, u/.62)))*(u > .62 ? Math.sqrt(Math.max(.02, 1 - .9*Math.pow((u - .62)/.38, 2))) : 1);
 const P_COLUMN = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .62)), .22)*(1 - .25*u);
 const P_BALL   = u=>Math.sqrt(Math.max(0, 1 - Math.pow(2*u - 1, 2)));
-const P_FOUNTAIN = u=>.32 + .68*Math.pow(Math.sin(Math.PI*Math.pow(clamp(u, 0, 1), 1.15)*.96), .6);
-const P_WEEP   = u=>.5 + .5*Math.pow(Math.sin(Math.PI*Math.pow(clamp(u, 0, 1), .8)*.97), .5);
 
 const P_FLAT   = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .55)*.9), .4)*(u > .94 ? 1 - (u - .94)*6 : 1);
 const P_CONE   = u=>Math.pow(1 - u, .78)*(.55 + .45*Math.min(1, u*9));
@@ -1061,7 +1138,7 @@ export const MODELS = {
   peony: {label:"Peonies & bushy perennials", symbol:"scallop",
     build(P, p, o){
       const H = P.H, R = P.R, head = o.head || "peony";
-      const hs = o.headSize ?? (head === "peony" ? clamp(H*.17, .38, .6) : head === "spike" ? H*.36 : .3);
+      const hs = o.headSize ?? (head === "peony" ? clamp(H*.17, .38, .6) : H*.34);
       if(head === "peony"){
         /* stems from the crown, each with big leaves of nine leaflets and a flower at its end */
         const r = P.rnd, n = count(9 + R*R*6, 9, 26), LL = clamp(H*.155, .3, .5), nf = count(6 + R*R*3, 6, 15);
@@ -1090,9 +1167,26 @@ export const MODELS = {
         }
         return;
       }
-      P.bush({profile:P_ROUND,         foliage:{tex:o.leafTex || "leaf:peony", size:clamp(H*.36, .6, 1.2), fine:1, cover:1.5, max:170, shell:4, bend:.35},
-        stems:{n:8, thick:.02},
-        heads:{type:head, n:count((head === "peony" ? 6 : 9) + R*R*(head === "peony" ? 3 : 5), 6, 22), size:hs, zone:head === "spike" ? [.58, .86] : [.6, 1], up:head === "spike" ? 1.1 : .5, out:head === "spike" ? .8 : 1.02}});
+      /* false indigo: stems stand up from the crown and fork, clothed in
+         three-part leaves, each main stem ending in a spire above the foliage */
+      const r = P.rnd, n = count(12 + R*R*8, 12, 34), L = clamp(H*.075, .14, .26), tex = "leaf:one-round";
+      const trefoil = (pts, t, k)=>{
+        const [q, d] = P.on(pts, t), az = r()*TAU, o1 = polar(az, 1), e = q.clone().addScaledVector(o1, L*.25).addScaledVector(d, L*.12);
+        for(const a of [0, 1.15, -1.15]) P.foliole(tex, e, o1.clone().applyAxisAngle(UP, a), L*k*(.85 + .3*r()), L*k*.5, {lift:.55 + .4*r(), arch:.8, segs:2, roll:.8});
+      };
+      for(let i = 0; i < n; i++){
+        const az = i*GOLD + r()*.5, f = Math.sqrt((i + .5)/n), bloomer = i%5 < 3 && p.flower != null;
+        const h = (H - hs*.8)*(1 - .22*f*f - .1*r()), pts = P.shoot(az, R*.18*f, R*.8*f, h, .017, .3);
+        const m = count(h/(L*.55), 6, 14);
+        for(let j = 0; j < m; j++) trefoil(pts, lerp(.12, 1, (j + r()*.6)/m), 1.1);
+        for(let j = 0; j < 4; j++){
+          const [q] = P.on(pts, .3 + .16*j), la = az + (j%2 ? 1 : -1)*(.6 + .8*r()), len = H*(.16 + .1*r());
+          const e = q.clone().add(polar(la, len*.75, len*.8)), sp = [q, q.clone().lerp(e, .5).addScaledVector(UP, -len*.05), e];
+          P.tube("stem", sp, .01, .006, 3);
+          for(let k = 0; k < 5; k++) trefoil(sp, .25 + .75*k/4, .95);
+        }
+        if(bloomer) P.head("pea", pts[4], P.on(pts, 1)[1].lerp(UP, .55).normalize(), hs*(.85 + .25*r()));
+      }
     }},
   astilbe: {label:"Astilbes & ferns", symbol:"fern",
     build(P, p, o){
@@ -1207,11 +1301,11 @@ export const MODELS = {
     }},
   weigela: {label:"Arching shrubs", symbol:"cloud",
     build(P, p, o){
-      const H = P.H, R = P.R;
-      const fs = o.flowerSize ?? clamp(H*.06, .13, .22);
-      P.bush({profile:(o.droop ?? .55) > .7 ? P_WEEP : P_FOUNTAIN, open:.15,
-        foliage:{tex:o.leafTex || "leaf:ovate", size:clamp(H*.16, .5, .95), fine:1, rise:.1, wild:.7, bend:.35},
-        heads:p.flower != null ? {type:"single", n:count((o.sparse ? 14 : 40) + R*R*(o.sparse ? 6 : 22), 14, 200), size:fs, zone:[.3, 1], up:.5, out:1.02, tex:o.flowerTex} : null});
+      const H = P.H, R = P.R, small = o.leafTex === "leaf:small", umbel = o.flowerTex === "flower:umbel";
+      const L = clamp(H*.085, .15, .42)*(small ? .72 : 1), fs = o.flowerSize ?? clamp(H*.045, .1, .19);
+      P.arching({n:count(16 + R*5, 18, 32), droop:o.droop ?? .55,
+        leaf:{tex:(o.leafTex || "").endsWith("+edge") ? "leaf:one-oval+edge" : "leaf:one-oval", L, W:L*(small ? .56 : .5)},
+        heads:p.flower != null ? {type:umbel ? "flat" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 700), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
     }},
   vase: {label:"Upright shrubs", symbol:"cloud",
     build(P, p, o){
@@ -1262,9 +1356,8 @@ export const MODELS = {
   lilac: {label:"Lilacs", symbol:"cloud",
     build(P, p, o){
       const H = P.H, R = P.R, trunk = o.trunk || 0, ch = H - trunk;
-      P.bush({profile:trunk ? P_BALL : P_OVAL, trunk,
-        foliage:{tex:"leaf:heart", size:clamp(ch*.15, .6, 1), fine:1},
-        heads:{type:"lilac", n:count(12 + R*R*4.5, 12, 60), size:o.bloom ?? clamp(ch*.1 + .28, .45, .85), zone:[.35, 1], up:.7}});
+      P.hydrangea({profile:trunk ? P_BALL : P_LILAC, trunk, lump:.13, leafTex:"leaf:one-heart", leaf:clamp(ch*.066, .24, .42), wide:.72, max:1700, pairs:3,
+        head:{type:"lilac", n:count(10 + R*R*3.4, 12, 48), size:o.bloom ?? clamp(ch*.085 + .24, .42, .8), zone:[.38, 1]}});
     }},
   dense: {label:"Small-leaved mounds", symbol:"box",
     build(P, p, o){
