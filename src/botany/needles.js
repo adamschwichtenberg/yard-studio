@@ -19,7 +19,9 @@ import { maskTexture } from './mapleLeaf.js';
  *   tuft     long needles in bundles crowding to a bud: pines
  *   spur     rosettes on short spurs: cedar, larch
  *   feather  flat, soft, two-ranked leaves: dawn redwood, bald cypress, hemlock (pairs: 0 for a single strand)
- *   cord     scale leaves on forking cords: false cypresses
+ *   cord     scale leaves on forking cords: false cypresses, arborvitae, junipers
+ *   bough    a forked branch end made of any of the round kinds (`of`), so a 50-foot
+ *            spruce can wear life-size needles without a hundred thousand shoots
  */
 
 function rng(seed) {
@@ -162,7 +164,7 @@ const LAYOUT = {
         y = ny;
         if (depth > 0 && i > 0 && i < n - 1 && i % (s.every ?? 3) === 1) {
           const d = (i / (s.every ?? 3)) % 2 < 1 ? 1 : -1;
-          grow(x, y, a + d * (s.fork ?? 0.6) * (0.8 + 0.4 * r()), L * (depth === 2 ? 0.5 : 0.42) * (1 - 0.5 * (i / n)) * (0.8 + 0.4 * r()), depth - 1);
+          grow(x, y, a + d * (s.fork ?? 0.6) * (0.8 + 0.4 * r()), L * (depth === 2 ? s.side ?? 0.5 : 0.42) * (1 - 0.5 * (i / n)) * (0.8 + 0.4 * r()), depth - 1);
         }
       }
     };
@@ -171,6 +173,31 @@ const LAYOUT = {
     if (s.splash) {
       const spots = Array.from({ length: s.splash }, () => out[Math.floor(r() * out.length)].p[2]);
       for (const q of out) for (const c of spots) if (Math.hypot(q.p[2][0] - c[0], q.p[2][1] - c[1]) < s.length * 0.1) q.accent = 1;
+    }
+  },
+  bough(s, r, out) {
+    // One shoot, stood along `d` from `at`; `u` is its level side.
+    const set = (at, d, len) => {
+      const sub = [];
+      const of = s.of;
+      LAYOUT[of.kind]({ ...of, length: len, count: Math.round((of.count ?? 90) * Math.max(0.45, len / of.length)) }, r, sub);
+      const ul = Math.hypot(d[1], d[0]) || 1;
+      const u = [d[1] / ul, -d[0] / ul, 0];
+      const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      const at3 = (p) => [0, 1, 2].map((i) => at[i] + u[i] * p[0] + d[i] * p[1] + v[i] * p[2]);
+      for (const q of sub) out.push({ ...q, p: q.p.map(at3) });
+      const end = at.map((c, i) => c + d[i] * len);
+      out.push({ p: [at, at.map((c, i) => (c + end[i]) / 2), end], w: (s.twig ?? 0.1) * 0.7, tone: 0.8, twig: true });
+    };
+    const lead = s.lead ?? s.length * 0.45;
+    set([0, s.length - lead, 0], [0, 1, 0], lead);
+    const n = s.pairs ?? 5;
+    for (let i = 0; i < n * 2; i++) {
+      const t = (s.base ?? 0.08) + (0.8 - (s.base ?? 0.08)) * ((i + 0.3 * r()) / (n * 2));
+      const a = (s.splay ?? 0.85) * (1.1 - 0.35 * t) * (0.85 + 0.3 * r()) * (i % 2 ? 1 : -1);
+      const roll = (r() - 0.5) * 2 * (s.round ?? 0.5) * 1.5;
+      const d = [Math.sin(a) * Math.cos(roll), Math.cos(a), Math.sin(a) * Math.sin(roll)];
+      set([0, t * s.length, 0], d, s.length * (s.side ?? 0.45) * (1 - 0.5 * t) * (0.75 + 0.4 * r()));
     }
   },
 };
@@ -320,7 +347,7 @@ export function shootArt(key, s, high = false) {
   }
   hw *= 1.05;
   top *= 1.03;
-  const S = high ? 512 : 256;
+  const S = (high ? 512 : 256) * (s.kind === 'bough' ? 2 : 1);
   const H = S;
   const W = flat ? S : S * 2;
   const c = document.createElement('canvas');

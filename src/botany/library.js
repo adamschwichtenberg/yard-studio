@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { Tree as EzTree } from '@dgreenheck/ez-tree';
-import { SPECIES, LEAF, SHOOT, BARK, speciesFor } from './species.js';
-import { growBroadleaf, growConifer } from './grow.js';
-import { leafCard, shootCard, flowerCard, bractCard } from './leafArt.js';
+import { SPECIES, LEAF, BARK, speciesFor } from './species.js';
+import { growBroadleaf } from './grow.js';
+import { leafCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
 import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
-import { CONIFERS, coniferKey, coneOrnaments, yearTime } from './conifers.js';
+import { coniferModel, coneOrnaments, yearTime } from './conifers.js';
 import { growVariety } from './coniferFrames.js';
 import { shootArt } from './needles.js';
 import { samaraCard } from './samara.js';
@@ -174,7 +174,7 @@ function sharedGeo(name, make) {
 
 /* ------------------------------------------------------------ materials */
 
-function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, side = THREE.DoubleSide, shoot = false }) {
+function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, side = THREE.DoubleSide }) {
   const uniforms = {
     uLeafColor: { value: new THREE.Color(leaf) },
     uFallColor: { value: new THREE.Color(fall) },
@@ -184,9 +184,9 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
     uTrans: { value: translucency },
     ...SUN,
   };
-  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: shoot ? 0.35 : 0.5, side, roughness: shoot ? 0.8 : 0.62, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side, roughness: 0.62, metalness: 0 });
   mat.userData.uniforms = uniforms;
-  mat.customProgramCacheKey = () => (shoot ? 'yard-shoot2' : 'yard-leaf2');
+  mat.customProgramCacheKey = () => 'yard-leaf2';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -387,8 +387,6 @@ function mdDayOf(md) {
 
 const DEFAULT_LEAF = 0x46702c;
 const DEFAULT_FALL = 0xb5782a;
-const DEFAULT_NEEDLE = { spruce: 0x2c4a2e, bluespruce: 0x7092a8, norway: 0x284a26, pine: 0x2e4d22, redpine: 0x2e4d22, arborvitae: 0x3f6a2e, juniper: 0x5f7a6c,
-  weepingspruce: 0x3a5a4a, fir: 0x2a4a2e, whitepine: 0x3a6048, scotchpine: 0x4a6a5a, tamarack: 0x6a9a4a };
 const DEFAULT_BLOOM = { blossom: [0xb0305a, 0xe89ab4, 0xf2d6de], panicle: [0xc8dc8a, 0xf1f1e2, 0xd8a4a4], smoke: [0x9a7a86, 0xc8a8b4, 0xa89088] };
 
 export class TreeLibrary {
@@ -438,15 +436,13 @@ export class TreeLibrary {
   }
 
   #target(sp, shell, dens) {
-    // Enough shoots that each card stays near life size (a big card reads as a feather up close).
-    if (sp.conifer) return Math.round(THREE.MathUtils.clamp(shell * (this.high ? 8 : 5) * (0.55 + 0.5 * dens), 800, this.high ? 40000 : 24000));
     // Base leaves on the shoots; the coverage pass adds what it takes to close the crown.
     return Math.round(THREE.MathUtils.clamp(shell * (this.high ? 18 : 9) * (0.5 + 0.6 * dens), 1500, this.high ? 70000 : 32000));
   }
 
   #grow(t, key, profile, crownBase, draft) {
-    const con = CONIFERS[coniferKey(t)];
-    if (con) return this.#growVariety(t, coniferKey(t), con, profile, crownBase, draft);
+    const [model, con] = SPECIES[key].conifer ? coniferModel(t, key) : [];
+    if (con) return this.#growVariety(t, model, con, profile, crownBase, draft);
     const cv = mapleKey(t);
     const maple = cv && MAPLES[cv];
     const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy, ornaments: maple.seeds ? [seedOrnament(maple.seeds)] : [] } : SPECIES[key];
@@ -465,28 +461,18 @@ export class TreeLibrary {
     // Drafts (while a slider is moving) grow a fifth of the leaves and skip the coverage pass.
     const target = Math.round(this.#target(sp, shell, dens) * (draft ? 0.2 : 1));
     const p = { key, H, R, cb, fn: profile, dens, sp, shape: t.shape, variant, target, noFill: !!draft, clump: !!t.clump };
-    if (sp.conifer) {
-      const shoot = SHOOT[sp.shoot];
-      const area = shoot.length * shoot.length * 0.55;
-      p.shoot = shoot;
-      // Junipers: more, smaller sprays so their fine texture reads.
-      if (sp.shootBoost) p.target = target * sp.shootBoost;
-      p.shootScale = THREE.MathUtils.clamp(Math.sqrt((shell * 3.6) / (p.target * area)), 1.3, sp.shootMax ?? 3.4);
-      g = { conifer: true, ...growConifer(p) };
+    if (maple) {
+      const card = sprayCard(cv, maple.leaf, maple.foliage, this.high);
+      p.frame = maple.frame;
+      p.foliage = maple.foliage;
+      p.leaf = { length: card.length, petiole: 0 };
+      p.leafArea = card.area;
+      p.target = Math.round(target * maple.foliage.fill);
     } else {
-      if (maple) {
-        const card = sprayCard(cv, maple.leaf, maple.foliage, this.high);
-        p.frame = maple.frame;
-        p.foliage = maple.foliage;
-        p.leaf = { length: card.length, petiole: 0 };
-        p.leafArea = card.area;
-        p.target = Math.round(target * maple.foliage.fill);
-      } else {
-        p.leaf = LEAF[sp.leaf];
-        p.leafArea = leafCard(sp.leaf, this.high).area;
-      }
-      g = { conifer: false, ...growBroadleaf(p) };
+      p.leaf = LEAF[sp.leaf];
+      p.leafArea = leafCard(sp.leaf, this.high).area;
     }
+    g = growBroadleaf(p);
     // Coloured young wood fades into bark as a branch thickens past the twig's own size.
     const tw = maple?.twig;
     const young = tw ? (r) => 1 - THREE.MathUtils.smoothstep(r / g.twigR, tw.reach * 0.6, tw.reach) : null;
@@ -500,11 +486,11 @@ export class TreeLibrary {
     const R = Math.max(0.25, t.spread / 2);
     const dens = Math.round(THREE.MathUtils.clamp(t.density ?? 0.9, 0.1, 1) * 20) / 20;
     const variant = (t.id ?? 0) % 4;
-    const ck = [cv, t.shape, H.toFixed(1), R.toFixed(2), dens, crownBase.toFixed(3), this.high, variant, !!draft].join('|');
+    const ck = [cv, t.shape, H.toFixed(1), R.toFixed(2), dens, crownBase.toFixed(3), this.high, variant, !!draft, con.train && t.train ? JSON.stringify(t.train) : ''].join('|');
     let g = this.cache.get(ck);
     if (g) return g;
     const art = shootArt(cv, con.shoot, this.high);
-    g = growVariety({ key: cv, H, R, cb: H * crownBase, fn: profile, dens, variant, frame: con.frame, foliage: con.foliage, cones: con.cones?.amount, art, high: this.high, draft: !!draft });
+    g = growVariety({ key: cv, H, R, cb: H * crownBase, fn: profile, dens, variant, train: con.train ? t.train : null, frame: con.trained && t.train?.mode ? { kind: 'weep', uneven: 0.45, lump: 0.25, ...con.trained } : con.frame, foliage: con.foliage, cones: con.cones?.amount, art, high: this.high, draft: !!draft });
     g.ornaments = coneOrnaments(con.cones, g.cones);
     this.#dress(g, this.#barkMaterial(barkKey(t, con.species)).userData.texSize, Math.min(1.2, H * 0.06));
     this.#keep(ck, g);
@@ -549,58 +535,12 @@ export class TreeLibrary {
     bark.raycast = () => {};
     inner.add(bark);
 
-    const leafColor = t.leaf ?? (sp.conifer ? DEFAULT_NEEDLE[key] : DEFAULT_LEAF);
-    const fallColor = t.fall ?? (sp.conifer ? leafColor : DEFAULT_FALL);
+    const leafColor = t.leaf ?? DEFAULT_LEAF;
+    const fallColor = t.fall ?? DEFAULT_FALL;
 
-    const con = CONIFERS[coniferKey(t)];
+    const [model, con] = sp.conifer ? coniferModel(t, key) : [];
     if (con) {
-      if (!(con.deciduous && bare)) this.#needles(inner, t, con, g, season);
-    } else if (sp.conifer && sp.deciduous && bare) {
-      // A tamarack in winter: bare twigs only.
-    } else if (sp.conifer) {
-      const tex = shootCard(key, this.high);
-      const mat = foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: sp.deciduous ? fallColor : leafColor, under: new THREE.Color(leafColor).multiplyScalar(1.15), translucency: sp.deciduous ? 0.4 : 0.2, shoot: true });
-      const mesh = instanced(crossGeometry(0.85), mat, g.shoots.length, (i, m, pos, q, s) => {
-        const sh = g.shoots[i];
-        const x = V().crossVectors(sh.axis, sh.face).normalize();
-        m.makeBasis(x, sh.axis, V().crossVectors(x, sh.axis));
-        q.setFromRotationMatrix(m);
-        pos.copy(sh.pos).addScaledVector(sh.axis, -sh.s * 0.15);
-        s.setScalar(sh.s);
-      });
-      if (sp.deciduous) {
-        // Needles that colour and fall like leaves: hand the shoots to the leaf writer.
-        const n = g.shoots.length;
-        const lv = { count: n, pos: new Float32Array(n * 3), quat: new Float32Array(n * 4), scale: new Float32Array(n), rand: new Float32Array(n), ao: new Float32Array(n), order: new Float32Array(n) };
-        const m4 = new THREE.Matrix4();
-        const p3 = V(), s3 = V(), q4 = new THREE.Quaternion();
-        for (let i = 0; i < n; i++) {
-          mesh.getMatrixAt(i, m4);
-          m4.decompose(p3, q4, s3);
-          p3.toArray(lv.pos, i * 3);
-          q4.toArray(lv.quat, i * 4);
-          lv.scale[i] = s3.x;
-          lv.rand[i] = g.shoots[i].rand;
-          lv.ao[i] = g.shoots[i].ao;
-          lv.order[i] = THREE.MathUtils.clamp(0.6 * (1 - g.shoots[i].ao) + 0.4 * g.shoots[i].rand, 0, 1);
-        }
-        fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
-        mesh.userData.leafData = lv;
-        mesh.userData.foliage = { kind: 'leaves', evergreen: false };
-        writeLeaves(mesh, season);
-      } else {
-        fillAttrs(mesh.geometry, g.shoots.map((s) => s.rand), g.shoots.map((s) => s.ao), g.shoots.map(() => 0));
-        mesh.userData.foliage = { kind: 'shoots', evergreen: true };
-      }
-      inner.add(mesh);
-      // Dense conifers get a dark inner mass; open pines and tamarack show daylight through.
-      if (g.coreGeo && !sp.deciduous && !sp.open) {
-        const cm = new THREE.MeshStandardMaterial({ color: new THREE.Color(leafColor).multiplyScalar(0.3), roughness: 1 });
-        const core = new THREE.Mesh(g.coreGeo, cm);
-        core.castShadow = core.receiveShadow = true;
-        core.raycast = () => {};
-        inner.add(core);
-      }
+      if (!(con.deciduous && bare)) this.#needles(inner, model, con, g, season);
     } else if (!bare && g.leaves.count) {
       const cv = mapleKey(t);
       const maple = cv && MAPLES[cv];
@@ -654,8 +594,8 @@ export class TreeLibrary {
   }
 
   /** A named conifer's foliage: life-size shoots on its calendar, over a dark heart where the crown is dense. */
-  #needles(inner, t, con, g, season) {
-    const art = shootArt(coniferKey(t), con.shoot, this.high);
+  #needles(inner, model, con, g, season) {
+    const art = shootArt(model, con.shoot, this.high);
     const n = g.shoots.length;
     const mat = mapleMaterial({ map: art.map, luma: art.luma, color: con.color, shoot: true });
     const lv = { count: n, pos: new Float32Array(n * 3), quat: new Float32Array(n * 4), scale: new Float32Array(n), rand: new Float32Array(n), ao: new Float32Array(n), order: new Float32Array(n) };
@@ -812,24 +752,6 @@ function fillAttrs(geo, rand, ao, order) {
   geo.setAttribute('aRand', new THREE.InstancedBufferAttribute(rand instanceof Float32Array ? rand : new Float32Array(rand), 1));
   geo.setAttribute('aAO', new THREE.InstancedBufferAttribute(ao ? (ao instanceof Float32Array ? ao : new Float32Array(ao)) : new Float32Array(n).fill(1), 1));
   geo.setAttribute('aOrder', new THREE.InstancedBufferAttribute(order ? (order instanceof Float32Array ? order : new Float32Array(order)) : new Float32Array(n), 1));
-}
-
-function instanced(geo, mat, n, set) {
-  const mesh = new THREE.InstancedMesh(geo, mat, n);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const pos = V();
-  const s = V();
-  for (let i = 0; i < n; i++) {
-    set(i, m, pos, q, s);
-    m.compose(pos, q, s);
-    mesh.setMatrixAt(i, m);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.raycast = () => {};
-  mesh.computeBoundingSphere();
-  return mesh;
 }
 
 const _m = new THREE.Matrix4();

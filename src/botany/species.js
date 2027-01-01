@@ -108,32 +108,6 @@ export const LEAF = {
   blackgum: { wx: 0.8, outline: 'elliptic', length: 4 * IN, width: 0.55, petiole: 0.8 * IN, petioleColor: '#6a2a2a', underside: '#aab89a', margin: 'entire' },
 };
 
-/* Needle and scale foliage, drawn as shoots by leafArt.js. */
-export const SHOOT = {
-  // Spruces: 4-sided needles all round the twig, 0.5–1 in.
-  spruce: { kind: 'bottlebrush', needle: 0.8 * IN, length: 7 * IN },
-  // Colorado blue spruce: stiff, sharp, ~1 in, a little longer.
-  bluespruce: { kind: 'bottlebrush', needle: 1 * IN, length: 7 * IN },
-  // Norway spruce: shoots hang from the branches in curtains.
-  norway: { kind: 'bottlebrush', needle: 0.75 * IN, length: 8 * IN },
-  // Mugo pine: needles in pairs, 1.5–3 in, crowded toward pale candles.
-  pine: { kind: 'tuft', needle: 2.2 * IN, length: 6 * IN },
-  // Red pine (sold as columnar Norway pine): pairs, 4–6 in.
-  redpine: { kind: 'tuft', needle: 5 * IN, length: 9 * IN },
-  // Arborvitae: flat sprays of 3–5 mm scale leaves.
-  arborvitae: { kind: 'fan', length: 5 * IN },
-  // Juniper: dense cords of scale leaves, blue berries.
-  juniper: { kind: 'cord', length: 5 * IN },
-  // Firs: flat, soft needles parted along the twig. Concolor 2–3 in, balsam ~1 in.
-  fir: { kind: 'bottlebrush', needle: 1.3 * IN, length: 8 * IN },
-  // Eastern white pine: soft, slender needles in fives, 3–5 in.
-  whitepine: { kind: 'tuft', needle: 4 * IN, length: 10 * IN },
-  // Scotch pine: short, twisted blue-green pairs, 1.5–3 in.
-  scotchpine: { kind: 'tuft', needle: 2.4 * IN, length: 7 * IN },
-  // Tamarack: soft tufts of 15–30 needles on short spur shoots, ~1 in.
-  tamarack: { kind: 'larch', needle: 1 * IN, length: 7 * IN },
-};
-
 /*
  * Architecture, in the terms arborists use:
  *   leader     – a single stem runs to the top (excurrent) instead of forking
@@ -252,26 +226,19 @@ export const SPECIES = {
     ornaments: [{ type: 'blossom', from: 30, to: 44, bloom: true, size: 1.3 }] },
   blackgum: { leaf: 'blackgum', bark: 'oak', leader: true, angle: 78, tropism: 0, arrange: 'alternate', perShoot: 6, twiggy: 0.75 },
 
-  spruce: { conifer: true, shoot: 'spruce', bark: 'spruce', whorl: 1.1, droop: -0.15, ornaments: [{ type: 'cone', color: [0x6a4a30, 0x7a5a3a], size: 3 }] },
-  bluespruce: { conifer: true, shoot: 'bluespruce', bark: 'spruce', whorl: 1.2, droop: -0.1, ornaments: [{ type: 'cone', color: [0x7a5a3a, 0x8a6a48], size: 3 }] },
-  norway: { conifer: true, shoot: 'norway', bark: 'spruce', whorl: 1.4, droop: 0.05, pendulous: true, ornaments: [{ type: 'cone', color: [0x6a4a30, 0x8a6a48], size: 5 }] },
-  pine: { conifer: true, shoot: 'pine', bark: 'pine', whorl: 0.9, droop: 0.4, candles: true, ornaments: [{ type: 'cone', color: [0x6a5238, 0x7a6048], size: 1.5 }] },
-  redpine: { conifer: true, shoot: 'redpine', bark: 'pine', whorl: 1.2, droop: 0.3, ornaments: [{ type: 'cone', color: [0x6a5238, 0x7a6048], size: 2 }] },
-  arborvitae: { conifer: true, shoot: 'arborvitae', bark: 'cedar', whorl: 0.55, droop: 0.6 },
-  juniper: { conifer: true, shoot: 'juniper', bark: 'cedar', whorl: 0.5, droop: 0.7, shootBoost: 1.8, shootMax: 2.2, ornaments: [{ type: 'berry', color: [0x6a7a9a, 0x5a6a8a], size: 0.3 }] },
-  // Weeping white spruce: short limbs that turn straight down and hang against the trunk.
-  // Weeping spruces have a grower of their own (growWeepingSpruce). `weep` tunes it:
-  // reach = how far a limb leaves the trunk before turning over (share of the crown radius),
-  // drop = how far it hangs, skirt = how much the lowest limbs sweep out.
-  weepingspruce: { conifer: true, shoot: 'spruce', bark: 'spruce', whorl: 0.75, weep: { reach: 0.55, drop: 1, skirt: 0.5 }, ornaments: [{ type: 'cone', color: [0x6a4a30, 0x7a5a3a], size: 2 }] },
-  fir: { conifer: true, shoot: 'fir', bark: 'fir', whorl: 1.0, ascend: 0.08, ornaments: [{ type: 'cone', color: [0x5a4a6a, 0x6a5a3a], size: 3 }] },
-  // White pine: widely spaced, near-horizontal whorls give its layered look.
-  whitepine: { conifer: true, shoot: 'whitepine', bark: 'whitepine', whorl: 2.2, ascend: 0.06, perWhorl: 5, open: true, ornaments: [{ type: 'cone', color: [0x7a5a38, 0x8a6a48], size: 5 }] },
-  scotchpine: { conifer: true, shoot: 'scotchpine', bark: 'scotch', whorl: 1.8, ascend: 0.3, perWhorl: 4, open: true, ornaments: [{ type: 'cone', color: [0x6a5238, 0x7a6048], size: 1.5 }] },
-  // Tamarack: a conifer that colours gold and drops its needles.
-  tamarack: { conifer: true, deciduous: true, shoot: 'tamarack', bark: 'larch', whorl: 0.9, ascend: 0.12, pheno: { out: -5, drop: 6 },
-    ornaments: [{ type: 'cone', color: [0x7a5a3a, 0x8a6a48], size: 0.8 }] },
-  // Genera that only come as named varieties (conifers.js): bark and leaf season.
+  // Conifers keep their branches, needles and colors in conifers.js and coniferSpecies.js; here, only bark and leaf season.
+  spruce: { conifer: true, bark: 'spruce' },
+  bluespruce: { conifer: true, bark: 'spruce' },
+  norway: { conifer: true, bark: 'spruce' },
+  weepingspruce: { conifer: true, bark: 'spruce' },
+  pine: { conifer: true, bark: 'pine' },
+  redpine: { conifer: true, bark: 'pine' },
+  whitepine: { conifer: true, bark: 'whitepine' },
+  scotchpine: { conifer: true, bark: 'scotch' },
+  arborvitae: { conifer: true, bark: 'cedar' },
+  juniper: { conifer: true, bark: 'cedar' },
+  fir: { conifer: true, bark: 'fir' },
+  tamarack: { conifer: true, deciduous: true, bark: 'larch', pheno: { out: -5, drop: 6 } },
   cedar: { conifer: true, bark: 'fir' },
   hemlock: { conifer: true, bark: 'spruce' },
   falsecypress: { conifer: true, bark: 'cedar' },

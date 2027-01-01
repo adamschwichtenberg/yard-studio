@@ -9,6 +9,7 @@ import { Nodes, buildChains, envelopeLUT, rng, hash } from './grow.js';
  *   tier    a leader with whorls of limbs
  *   arms    a cluster of upright, foliage-wrapped columns
  *   drape   a trained leader whose limbs arch over and hang
+ *   weep    an upright leader with separate swooping limbs, each hung with a curtain
  * One dresser then clothes every limb with side branchlets and life-size
  * shoots. Shoots never stretch to fill a crown: a bigger plant grows more.
  */
@@ -79,6 +80,7 @@ function workshop(p) {
    *   flat    0 all round the limb → 1 level sprays
    *   hang    how strongly branchlets droop;  up: how much shoots turn skyward
    *   tuft    extra shoots crowding each tip
+ *   twig    least thickness of a branchlet, ft;  wood: false leaves branchlets undrawn, where foliage hides them
    */
   const clothe = (pts, f = {}, thick = 0.02) => {
     const o = { bare: 0.25, gap: 0.8, pitch: 0.45, fan: 0.5, reach: 99, splay: 0.6, flat: 0, hang: 0, up: 0, tuft: 3, ...foliage, ...f };
@@ -113,7 +115,7 @@ function workshop(p) {
       const mid = q.clone().addScaledVector(dir, bl * 0.55).addScaledVector(UP, -o.hang * bl * 0.15);
       for (const e of [end, mid]) e.y = Math.max(e.y, ground(e.x, e.z) + 0.04);
       const B = [q, mid, end];
-      chains.push({ pts: B, rs: [thick * 0.6, thick * 0.42, thick * 0.2].map((v) => Math.max(0.006, v)) });
+      if (o.wood !== false) chains.push({ pts: B, rs: [thick * 0.6, thick * 0.42, thick * 0.2].map((v) => Math.max(o.twig ?? 0.006, v)) });
       const m = Math.max(1, Math.round(bl / (L * o.pitch)));
       for (let j = 0; j < m; j++) {
         const t = (j + 0.6) / m;
@@ -168,7 +170,7 @@ function connect(nodes, far, target, step, bow, r) {
 /*
  * mound – tip: spacing of branch tips, ft;  lump: how uneven the surface is;
  *   shell: foliage depth, in shoot lengths;  rise: 0 tips point straight out → 1 up;
- *   droop: tips nod;  wander: crooked limbs;  arch: limbs bow upward;  trunk: bare stem share
+ *   inset: most of the radius the shoots may take up;  droop: tips nod;  wander: crooked limbs;  arch: limbs bow upward;  trunk: bare stem share
  */
 function mound(w, p) {
   const f = { tip: 0.35, lump: 0.1, shell: 2, rise: 0.3, droop: 0, wander: 0.2, arch: 0.1, trunk: 0.1, ...p.frame };
@@ -177,12 +179,13 @@ function mound(w, p) {
   const nodes = new Nodes();
   const far = [0];
   nodes.add(V(0, 0, 0), -1);
-  for (let i = 1; i <= 4; i++) {
-    nodes.add(V((r() - 0.5) * 0.06 * R, H * f.trunk * (i / 4), (r() - 0.5) * 0.06 * R), i - 1);
+  const stem = Math.max(4, Math.round((H * f.trunk) / 0.8)); // a column's trunk runs up inside it
+  for (let i = 1; i <= stem; i++) {
+    nodes.add(V((r() - 0.5) * 0.06 * R, H * f.trunk * (i / stem), (r() - 0.5) * 0.06 * R), i - 1);
     far[i] = nodes.pos[i].y;
   }
   const bump = lumps(r);
-  const inset = Math.min(L * 1.15, R * 0.45);
+  const inset = Math.min(L * 1.15, R * (f.inset ?? 0.45));
   const shellAt = (u, a, k) => {
     const b = 1 - f.lump * (0.5 + 0.5 * bump(a, u));
     const y = cb + u * crownH;
@@ -260,7 +263,8 @@ function radii(nodes, trunkR, tip, e = 2.3) {
  * tier – whorl: spacing up the leader, ft;  per: limbs in a whorl;  low, top: how
  *   steeply limbs rise at the bottom and top (rise over run);  sag: belly of a
  *   limb;  lift: upturned tip;  uneven: spread of limb lengths;  between: odd
- *   limbs between whorls;  sway: how far the leader wanders;  stepped: pulls
+ *   limbs between whorls;  sway: how far the leader wanders;
+ *   limb: thickness of the limbs;  point: how wide the last of the crown is for its height;  stepped: pulls
  *   whorls into this many separate tiers
  */
 function tier(w, p) {
@@ -290,15 +294,16 @@ function tier(w, p) {
       const a = (k / full) * Math.PI * 2 + j * GOLDEN + (r() - 0.5) * 0.5;
       const y = cb + (u + (r() - 0.5) * (k < full ? 0.25 : 1) / n) * crownH;
       const dir = around(a);
-      const reach = Math.max(L * 0.3, (env(y) - L * 0.7) * (1 - f.lump * (0.5 + 0.5 * bump(a, u * 2))) * (1 - f.uneven * r()) * (k < full ? 1 : 0.55));
+      let reach = Math.max(L * 0.3, (env(y) - Math.min(L * 0.7, env(y) * 0.35)) * (1 - f.lump * (0.5 + 0.5 * bump(a, u * 2))) * (1 - f.uneven * r()) * (k < full ? 1 : 0.55));
+      reach = Math.min(reach, (H - y) * (f.point ?? 0.55) + L * 0.2); // drawn in to a point
       const rise = reach * lerp(f.low, f.top, u ** 0.8);
       const from = axis(clamp(y - rise, Math.min(0.08 * H, L), H - L));
-      const end = V(from.x + dir.x * reach, Math.min(H - L * 0.8, from.y + rise), from.z + dir.z * reach);
+      const end = V(from.x + dir.x * reach, Math.min(H - L * 1.15 - reach * 0.7, from.y + rise), from.z + dir.z * reach);
       end.y = Math.max(end.y, ground(end.x, end.z) + L * 0.25);
       const c1 = from.clone().lerp(end, 0.35).addScaledVector(UP, -f.sag * reach * 0.6);
       const c2 = from.clone().lerp(end, 0.75).addScaledVector(UP, -(f.sag + f.lift) * reach);
       const pts = curve(from, c1, c2, end, 8);
-      const thick = trunkR * 0.34 * clamp(reach / R + 0.25, 0.3, 1);
+      const thick = trunkR * 0.34 * (f.limb ?? 1) * clamp(reach / R + 0.25, 0.3, 1);
       w.chains.push({ pts, rs: pts.map((_, i) => Math.max(0.008, thick * (1 - 0.82 * (i / 8)))) });
       w.clothe(pts, {}, thick * 0.55);
     }
@@ -357,6 +362,66 @@ function arms(w, p) {
 }
 
 /*
+ * How a weeping plant has been trained (trees carry this as `train`, set in
+ * the inspector). Without a mode the variety grows as its own frame says.
+ *   mode    'staked': tied straight up;  'serpentine': wound side to side up its stake;
+ *           'arch': tied up, then led over to one side;  'sprawl': never staked, it runs over the ground
+ *   bend    how hard the leader curves      spread  how far limbs stand out from it
+ *   weep    how far limbs hang              turn    which way it leans, degrees
+ * Sliders run 0–1, and 0.5 is how the variety grows.
+ */
+const twice = (v, most = 2) => most ** ((clamp(v ?? 0.5, 0, 1) - 0.5) * 2);
+function trained(p, r) {
+  const t = p.train || {};
+  const bend = clamp(t.bend ?? 0.5, 0, 1);
+  const { H, R } = p;
+  const a = (t.turn ?? 0) * Math.PI / 180;
+  const lean = around(a);
+  const side = V(-lean.z, 0, lean.x);
+  const ht = H - Math.min(0.35, H * 0.05);
+  const N = 32;
+  const run = (fn) => Array.from({ length: N + 1 }, (_, i) => fn(i / N));
+  const out = { spread: twice(t.spread, 1.9), weep: twice(t.weep, 2.4), mode: t.mode || null, bend, lean, runs: null };
+  if (t.mode === 'staked') {
+    // A tip left untied nods over; the more bend, the more of it.
+    const nod = 0.05 + 0.22 * bend;
+    out.lead = run((s) => {
+      const k = smoothstep(s, 1 - nod, 1);
+      return V(0, ht * (s - 0.35 * nod * k * k), 0).addScaledVector(lean, k * k * R * (0.1 + 0.8 * bend));
+    });
+  } else if (t.mode === 'serpentine') {
+    const A = Math.min(R * 0.75, H * 0.2) * (0.3 + 0.9 * bend);
+    const waves = H > 9 ? 2.5 : 2;
+    out.lead = run((s) => V(0, ht * s, 0).addScaledVector(lean, A * Math.sin(s * waves * Math.PI * 2) * smoothstep(s, 0, 0.15) * (1 - 0.45 * s)).addScaledVector(side, A * 0.25 * Math.sin(s * 9)));
+  } else if (t.mode === 'arch') {
+    const c = [V(), V(0, H * 0.95, 0).addScaledVector(lean, -R * 0.3), V(0, H * 1.35, 0).addScaledVector(lean, R * 0.45), V(0, H * lerp(0.85, 0.22, bend), 0).addScaledVector(lean, R * 0.9)];
+    out.lead = run((s) => cubic(...c, s).addScaledVector(side, Math.sin(s * 6) * R * 0.05));
+    const top = Math.max(...out.lead.map((q) => q.y));
+    for (const q of out.lead) q.y *= ht / top;
+  } else if (t.mode === 'sprawl') {
+    // The leader flops, and side limbs run out with it in every direction.
+    const n = 7;
+    out.runs = Array.from({ length: n }, (_, k) => {
+      const d = lean.clone().applyAxisAngle(UP, (k / n) * 6.28 + (k ? (r() - 0.5) * 0.5 : 0));
+      const q = V(-d.z, 0, d.x);
+      const far = R * (k ? 0.5 + 0.25 * r() : 0.75);
+      const hump = ht * (k ? 0.5 + 0.4 * r() : 1);
+      const ph = r() * 6;
+      return run((s) => V(0, Math.max(0.12, hump * Math.sin(Math.PI * Math.min(1, 0.06 + s * 1.5)) ** 0.8 * (1 - 0.55 * s) + (s > 0.6 ? 0.1 : 0)) * smoothstep(s, -0.02, 0.08), 0)
+        .addScaledVector(d, far * s).addScaledVector(q, Math.sin(s * 5 + ph) * R * 0.28 * bend * s));
+    });
+    out.lead = out.runs[0];
+  }
+  return out;
+}
+const along = (pts, t) => {
+  const s = clamp(t, 0, 1) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(s));
+  return [V().lerpVectors(pts[i], pts[i + 1], s - i), V().subVectors(pts[i + 1], pts[i]).normalize()];
+};
+const lengthOf = (pts) => pts.reduce((s, q, i) => s + (i ? q.distanceTo(pts[i - 1]) : 0), 0);
+
+/*
  * drape – sway: how the leader wanders (share of radius);  nod: how far its
  *   top bows over;  beams: long arms trained out from the leader, at shares of
  *   the height in `beamAt`, reaching `beamOut`;  step: spacing of hanging limbs, ft;
@@ -372,6 +437,7 @@ function drape(w, p) {
   const ph = variant * 1.7 + 0.6;
   const lean = around(ph);
   const ht = H - L * 0.7;
+  const tr = trained(p, r);
   const lead = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24;
     const s = R * f.sway;
@@ -415,11 +481,11 @@ function drape(w, p) {
         const a = j * GOLDEN + (k / f.per) * 6.28 + (r() - 0.5) * 0.6;
         const dir = around(a);
         const g0 = ground(q.x, q.z);
-        const fall = Math.min(q.y - g0 - 0.05, f.hang * (1 - f.wind * r()) * (0.75 + 0.35 * bump(a, t * 3)));
+        const fall = Math.min(q.y - g0 - 0.05, (f.hang > 50 ? H * 1.6 : f.hang) * tr.weep * (1 - f.wind * r()) * (0.75 + 0.35 * bump(a, t * 3)));
         const low = q.y - fall;
         // Limbs swing out to the outline at the height where they end.
         const room = Math.max(L * 0.5, env(Math.max(low, H * 0.06)) * (1 - f.lump * (0.5 + 0.5 * bump(a, t))) - Math.hypot(q.x, q.z) * (src.main ? 0.4 : 1) - L * 0.4);
-        const out = Math.max(L * 0.5, room * f.reach * src.out * (1 - f.wind * 0.6 * r()));
+        const out = Math.max(L * 0.5, Math.min(room, room * f.reach * tr.spread * src.out * (1 - f.wind * 0.6 * r())));
         const trail = smoothstep(1 - low / H, 0.8, 1) * f.skirt * R;
         const swing = Math.min(out, Math.max(L * 0.4, out - trail * 0.5));
         const c1 = q.clone().addScaledVector(dir, swing * f.over).addScaledVector(UP, Math.min(swing * f.shoulder * 2, Math.max(0, ht - q.y)));
@@ -438,17 +504,118 @@ function drape(w, p) {
   return trunkR;
 }
 
-const FRAMES = { mound, tier, arms, drape };
+/*
+ * weep – step: spacing of limbs up the leader, ft;  reach: share of the outline a limb
+ *   swings out to;  uneven: spread of limb lengths (long arms between short ones);
+ *   over: how far out a limb carries before it turns down;  rise: shoulder above its start;
+ *   fall: drop over the limb, as a share of its reach;  drop: further drop, ft;  lift: upturned tip;
+ *   curtain: [least, most] length of the streamers hung from a limb, ft;  gap: their spacing, ft;
+ *   spike: bare young leader at the top, ft;  nod: how far the tip bows, ft;  sway: wander of the leader;
+ *   skirt: how much longer the lowest limbs are;  arms: limbs that turn up as second leaders
+ */
+function weep(w, p) {
+  const f = { step: 0.4, reach: 0.9, uneven: 0.5, over: 0.6, rise: 0.1, fall: 0.5, drop: 0, lift: 0.1, curtain: null, gap: 0.3, spike: 0, nod: 0, sway: 0.02, from: 0.03, skirt: 0, arms: 0, lump: 0.1, ...p.frame };
+  const { r, env, L, ground } = w;
+  const { H, R, variant } = p;
+  const tr = trained(p, r);
+  const trunkR = Math.max(0.045, 0.011 * H + 0.014 * R);
+  const ph = variant * 1.7 + 0.6;
+  const scale = clamp(H / (f.full ?? 20), 0.35, 1); // young plants hang in proportion
+  const nodding = around(ph);
+  const ht = H - (f.spike ? L * 0.5 : L * 0.3);
+  const lead = tr.lead || Array.from({ length: 33 }, (_, i) => {
+    const t = i / 32;
+    const k = smoothstep(t, 0.88, 1);
+    const wander = R * f.sway;
+    return V(Math.sin(t * 9 + ph) * wander, t * ht - k * k * f.nod * 0.35 * scale, Math.cos(t * 7 + ph) * wander).addScaledVector(nodding, k * k * f.nod * scale);
+  });
+  const sources = [{ pts: lead, r: trunkR, main: true }];
+  for (const run of (tr.runs || []).slice(1)) sources.push({ pts: run, r: trunkR * 0.6 });
+  for (let k = 0; k < (tr.mode ? 0 : f.arms); k++) {
+    // A limb that turned up and became a leader of its own.
+    const a = ph + 1 + k * GOLDEN;
+    const y = H * (0.1 + 0.22 * r());
+    const top = H * (0.45 + 0.3 * r()) * (1 - 0.1 * k);
+    const d = around(a).multiplyScalar(R * (0.45 + 0.25 * r()));
+    sources.push({ r: trunkR * 0.55, pts: curve(V(0, y, 0), V(d.x * 0.9, y - 0.02 * H, d.z * 0.9), V(d.x, y + (top - y) * 0.4, d.z), V(d.x * 1.02, top, d.z * 1.02), 20), arm: true });
+  }
+  const bump = lumps(r);
+  const hangs = { hang: 0.85 };
+  for (const src of sources) {
+    w.chains.push({ pts: src.pts, rs: src.pts.map((_, i) => src.r * (1 - 0.9 * (i / (src.pts.length - 1)))) });
+    const len = lengthOf(src.pts);
+    const step = f.step * clamp(0.5 + 0.5 * scale, 0.5, 1) / (0.6 + 0.45 * p.dens);
+    const n = Math.max(6, Math.round((len / step) * (p.draft ? 0.5 : 1)));
+    const from = src.arm ? 0.3 : tr.mode === 'sprawl' ? 0.04 : f.from;
+    let prev = 0;
+    for (let j = 0; j < n; j++) {
+      const t = from + (1 - from) * ((j + 0.3 + 0.4 * r()) / n);
+      if (src.main && !tr.runs && (1 - t) * len < f.spike * scale) break;
+      const [q, tan] = along(src.pts, t);
+      // Along level wood the limbs hang off both sides; round upright wood they spiral.
+      const level = smoothstep(1 - Math.abs(tan.y), 0.25, 0.75);
+      prev += GOLDEN + (r() - 0.5) * 0.9;
+      let dir = around(prev);
+      if (level > 0.01) {
+        const s = V(-tan.z, 0, tan.x).normalize().multiplyScalar(j % 2 ? 1 : -1).addScaledVector(V(tan.x, 0, tan.z), 0.35 * r());
+        dir = dir.lerp(s, level).setY(0).normalize();
+      }
+      const g0 = ground(q.x, q.z);
+      const high = clamp(q.y / H, 0, 1);
+      const arm = r() ** 1.4; // few long arms, many short ones
+      const young = smoothstep((1 - t) * len, 0, 2.2 * scale); // limbs near the tip are new
+      const room = env(Math.max(q.y, H * 0.04)) * (1 - f.lump * (0.5 + 0.5 * bump(prev, high * 2)));
+      const wide = src.arm ? R * 0.28 * (1.1 - t) : lerp(room * (1 + f.skirt * (1 - high) ** 3), R * (tr.runs ? 0.34 : 0.3), tr.mode ? Math.max(level, tr.mode === 'arch' ? 0.55 : 0) : 0);
+      const reach = clamp(wide * f.reach * (1 - f.uneven * (1 - arm)) * tr.spread * (0.3 + 0.7 * young), L * 0.35, Math.max(L * 0.4, Math.min(R * 1.05, wide * 1.15 + 0.2)));
+      const fall = Math.min(Math.max(0.05, q.y - g0 - 0.1), (reach * f.fall + f.drop * scale * (0.65 + 0.7 * r()) * (1 - 0.35 * high)) * tr.weep * (0.35 + 0.65 * young));
+      const lift = reach * f.lift;
+      const end = q.clone().addScaledVector(dir, reach).addScaledVector(UP, -fall + lift);
+      const c1 = q.clone().addScaledVector(dir, reach * f.over).addScaledVector(UP, reach * f.rise);
+      const c2 = q.clone().addScaledVector(dir, reach * lerp(f.over, 1, 0.55)).addScaledVector(UP, -fall - lift * 0.4);
+      const pts = curve(q, c1, c2, end, f.curtain ? 11 : Math.max(5, Math.min(12, Math.round((reach + fall) / (L * 0.9)))));
+      for (const e of pts) e.y = Math.max(e.y, ground(e.x, e.z) + 0.07);
+      const thick = clamp(src.r * 0.34 * (0.4 + 0.6 * reach / R), 0.011, 0.11);
+      w.chains.push({ pts, rs: pts.map((_, m) => Math.max(0.007, thick * (1 - 0.85 * (m / (pts.length - 1))))) });
+      if (!f.curtain || (tr.runs && fall < L)) {
+        w.clothe(pts, hangs, thick * 0.5);
+        continue;
+      }
+      // The limb itself wears little; the foliage hangs from it in separate streamers.
+      const run = lengthOf(pts);
+      const m = Math.max(2, Math.round(run / f.gap));
+      for (let k = 0; k <= m; k++) {
+        const u = 0.06 + 0.94 * ((k + 0.5 * r()) / (m + 0.5));
+        const [a, d] = along(pts, u);
+        const long = Math.min(a.y - ground(a.x, a.z) - 0.08, lerp(f.curtain[0], f.curtain[1], r() ** 1.3) * scale * tr.weep * (1 - 0.45 * u) * (0.45 + 0.55 * young));
+        const flare = V(-d.z, 0, d.x).setLength(1).multiplyScalar((k % 2 ? 1 : -1) * (0.08 + 0.3 * r())).addScaledVector(V(d.x, 0, d.z), 0.18);
+        if (long < L * 0.8) {
+          w.put(a, flare.clone().multiplyScalar(2).addScaledVector(UP, -0.7).normalize());
+          continue;
+        }
+        const S = [a, a.clone().addScaledVector(flare, long * 0.7).addScaledVector(UP, -long * 0.38), a.clone().addScaledVector(flare, long * 0.95).addScaledVector(UP, -long)];
+        w.chains.push({ pts: S, rs: [0.014, 0.01, 0.006] });
+        w.clothe(S, hangs, 0.01);
+      }
+      w.put(pts[pts.length - 1].clone(), dir.clone().addScaledVector(UP, -1.6).normalize(), 0.8);
+    }
+    // The wood itself: short sprays keep a young leader from standing naked.
+    const cut = Math.round(src.pts.length * (src.main && !tr.runs ? 0.8 : 0.3));
+    w.clothe(src.pts.slice(cut), { bare: 0, gap: 0.5, reach: L * 0.9, hang: f.spike ? 0 : 0.5, up: f.spike ? 0.4 : 0, tuft: 2 }, 0.015);
+  }
+  return trunkR;
+}
+
+const FRAMES = { mound, tier, arms, drape, weep };
 
 /**
- * p: { key, H, R, cb, fn, dens, variant, frame, foliage, cones, art (shootArt), high, draft, ground }
+ * p: { key, H, R, cb, fn, dens, variant, train, frame, foliage, cones, art (shootArt), high, draft, ground }
  * Shoots sit at `pos`, run along `axis`, and are scaled by `s` from life size.
  */
 export function growVariety(p) {
   const w = workshop(p);
   const trunkR = FRAMES[p.frame.kind](w, p);
   // Hold the count to what a yard full of these can carry, and let the rest grow to cover for the missing.
-  const most = (p.high ? 30000 : 15000) * (p.draft ? 0.25 : 1);
+  const most = (p.frame.most ?? 15000) * (p.high ? 2 : 1) * (p.draft ? 0.25 : 1);
   let list = w.shoots;
   if (list.length > most) {
     const keep = most / list.length;

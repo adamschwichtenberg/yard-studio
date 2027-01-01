@@ -1,3 +1,5 @@
+import { SPECIES_CONIFERS, STAND_IN } from './coniferSpecies.js';
+
 /*
  * Named conifers, one entry per variety.
  *
@@ -18,12 +20,15 @@
  *     backs, white variegation, candles.
  *   cones   – { amount 0–1, size (in), young: { color, day }, ripe }: young cones stand
  *     up in their own color, then ripen and hang on
+ *   train   – for weeping varieties, the ways one can be trained (trained() in coniferFrames.js),
+ *             and `trained`, the 'weep' frame it takes on once it is, if its own frame is another
  *   species – the profile it takes its bark and leaf season from (species.js)
  *
  * Placed trees store the variety's key (`cv`) and read the rest from here, as the
  * maples do. Sizes, growth rates, names and notes stay with the presets in app.js.
  */
 export const CONIFERS = {
+  ...SPECIES_CONIFERS,
   // Curled needles show their silver backs all over a small squat globe (Iseli).
   icebreaker: {
     name: "Kohout's Icebreaker Korean Fir", species: 'fir',
@@ -50,7 +55,8 @@ export const CONIFERS = {
   },
   // A living waterfall: limbs trained out from a crooked leader, hung with silver-blue curtains (Iseli).
   weepingatlas: {
-    name: 'Weeping Blue Atlas Cedar', species: 'cedar',
+    name: 'Weeping Blue Atlas Cedar', species: 'cedar', train: ['staked', 'serpentine', 'arch', 'sprawl'],
+    trained: { step: 0.13, reach: 0.9, over: 0.6, rise: 0.15, drop: 2.6, skirt: 0.3, full: 10 },
     frame: { kind: 'drape', sway: 0.16, beams: 3, beamAt: [0.78, 0.98], beamOut: 0.88, step: 0.11, per: 1, reach: 0.55, shoulder: 0.1, hang: 12, skirt: 0.1, wind: 0.5, from: 0.35 },
     shoot: { kind: 'spur', length: 6, needle: 1.05, width: 0.1, spurs: 9, per: 26 },
     foliage: { bare: 0.04, gap: 0.42, fan: 0.16, reach: 0.9, splay: 0.5, hang: 0.9, tuft: 3, pitch: 0.45 },
@@ -107,7 +113,8 @@ export const CONIFERS = {
   },
   // A staked leader that bows over, blue limbs pouring down it and out across the ground (Iseli).
   theblues: {
-    name: 'The Blues Weeping Spruce', species: 'bluespruce',
+    name: 'The Blues Weeping Spruce', species: 'bluespruce', train: ['staked', 'serpentine', 'arch', 'sprawl'],
+    trained: { step: 0.13, reach: 0.95, over: 0.6, rise: 0.25, drop: 1.9, skirt: 0.9, full: 9 },
     frame: { kind: 'drape', sway: 0.12, nod: 0.66, step: 0.1, per: 2, reach: 0.5, shoulder: 0.12, hang: 5, skirt: 0.9, wind: 0.5, from: 0.12 },
     shoot: { kind: 'brush', length: 4.5, needle: 1.05, width: 0.075, angle: 0.95, count: 130 },
     foliage: { bare: 0.05, gap: 0.6, fan: 0.3, reach: 0.9, splay: 0.55, hang: 0.6, tuft: 3 },
@@ -131,7 +138,8 @@ export const CONIFERS = {
   },
   // Layer on layer of hanging green boughs over a domed shell, to the ground (Iseli).
   weepinghemlock: {
-    name: 'Weeping Canadian Hemlock', species: 'hemlock',
+    name: 'Weeping Canadian Hemlock', species: 'hemlock', train: ['staked', 'serpentine', 'arch', 'sprawl'],
+    trained: { step: 0.11, reach: 0.95, over: 0.75, rise: 0.2, drop: 1.5, skirt: 0.6, full: 8 },
     frame: { kind: 'drape', sway: 0.14, beams: 2, beamAt: [0.84, 0.96], beamOut: 0.34, step: 0.1, per: 2, reach: 0.95, shoulder: 0.14, hang: 99, skirt: 0.25, wind: 0.34, from: 0.3, lump: 0.16, over: 0.95 },
     shoot: { kind: 'feather', length: 5.5, needle: 0.45, width: 0.1, per: 5.5, pairs: 0, arch: 0.5, angle: 1.1 },
     foliage: { bare: 0.05, gap: 0.3, fan: 0.22, reach: 0.8, splay: 0.5, hang: 0.9, tuft: 3, tumble: 0.9, flat: 0.4 },
@@ -173,10 +181,10 @@ export const CONIFERS = {
   },
   // A needle-thin spire with limbs hung flat against it, splashed creamy yellow (ACS).
   sparklingarrow: {
-    name: 'Sparkling Arrow Alaska Cedar', species: 'falsecypress',
-    frame: { kind: 'drape', sway: 0.34, nod: 0.5, step: 0.13, per: 3, reach: 1, shoulder: 0.3, hang: 2.6, skirt: 1, wind: 0.55, from: 0.03, lump: 0.5 },
-    shoot: { kind: 'cord', length: 4.6, width: 0.1, scale: 0.14, every: 3, fork: 0.55, crinkle: 0.12, splash: 7, arch: 0.3 },
-    foliage: { bare: 0.1, gap: 0.5, fan: 0.35, reach: 0.8, splay: 0.5, hang: 0.9, tuft: 3, tumble: 1, flat: 0.5 },
+    name: 'Sparkling Arrow Alaska Cedar', species: 'falsecypress', train: ['staked', 'serpentine', 'arch'],
+    frame: { kind: 'weep', step: 0.42, reach: 0.9, uneven: 0.75, over: 0.6, rise: 0.06, fall: 1.4, lift: 0.06, curtain: [0.9, 2.4], gap: 0.22, skirt: 0.8, nod: 1, sway: 0.16, full: 15, lump: 0.16 },
+    shoot: { kind: 'cord', length: 12, width: 0.12, scale: 0.26, every: 3, fork: 0.5, side: 0.3, crinkle: 0.05, splash: 7, arch: 0.1 },
+    foliage: { bare: 0.02, gap: 0.42, pitch: 0.6, fan: 0.1, reach: 0.4, splay: 0.24, hang: 0.9, tuft: 1, tumble: 0.9, flat: 0.5, loose: 0.1 },
     color: { open: 0x4a6a44, stages: [{ day: [60, 110], color: 0x587c46 }], edge: 0xe8dc84, edgeAmount: 1, under: 0x6a8a64, stem: 0x7a5a3a, uneven: 0.4 },
   },
   // Plump, upright plumes of soft green packed up a narrow spire; rust-brown in fall (Iseli).
@@ -198,7 +206,8 @@ export const CONIFERS = {
   },
   // Thin limbs arch out and drape in feathery tiers; yellow, orange and red in fall (Iseli).
   missgrace: {
-    name: 'Miss Grace Weeping Dawn Redwood', species: 'redwood', deciduous: true,
+    name: 'Miss Grace Weeping Dawn Redwood', species: 'redwood', train: ['staked', 'serpentine', 'arch', 'sprawl'],
+    trained: { step: 0.13, reach: 0.95, over: 0.65, rise: 0.25, drop: 1.4, skirt: 0.5, full: 8 }, deciduous: true,
     frame: { kind: 'drape', sway: 0.12, step: 0.1, per: 3, reach: 0.95, shoulder: 0.3, hang: 2, skirt: 0.35, wind: 0.35, from: 0.12, lump: 0.25 },
     shoot: { kind: 'feather', length: 6, needle: 0.6, width: 0.12, per: 4.5, pairs: 0, arch: 0.45 },
     foliage: { bare: 0.15, gap: 0.26, fan: 0.34, reach: 0.9, splay: 0.6, hang: 0.55, tuft: 3, tumble: 0.8, flat: 0.5 },
@@ -238,6 +247,21 @@ export function coniferKey(t) {
   if (Object.hasOwn(CONIFERS, t.cv ?? '')) return t.cv;
   return BY_NAME[(t.name || '').toLowerCase()] || null;
 }
+
+/** The settings any conifer grows from: its own, or its species' stand-in recolored to its leaf. */
+export function coniferModel(t, species) {
+  const own = coniferKey(t);
+  if (own) return [own, CONIFERS[own]];
+  const key = STAND_IN[species];
+  if (!key) return [null, null];
+  if (t.leaf == null) return [key, CONIFERS[key]];
+  const base = CONIFERS[key];
+  return [key, { ...base, color: { open: t.leaf, stages: base.deciduous && t.fall != null ? [{ fall: [0, 0.5], color: t.fall }] : [], under: t.leaf, stem: base.color.stem, uneven: base.color.uneven } }];
+}
+/** Listed in inches a year up to a garden size, rather than slowing toward a full-grown one. */
+export const gardenSized = (t) => !!coniferKey(t) && CONIFERS[coniferKey(t)].growth !== 'species';
+/** The ways a weeping variety can be trained, or null. */
+export const trainings = (t) => CONIFERS[coniferKey(t)]?.train || null;
 
 /** Evergreens walk their calendar round the year, in hundreds of days since leaf-out. */
 export function yearTime(season = {}) {

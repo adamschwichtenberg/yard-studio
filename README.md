@@ -8,12 +8,17 @@ Inspired by three pieces of web work: Lusion's *Of the Oak* (a procedurally grow
 
 - **Botanical trees.** Every tree is grown, not modelled:
   - **Broadleaves** grow by space colonization (branches reach toward light points filling the species' crown), then fan into fine twigs, and taper by the pipe model.
-  - **Conifers** grow a whorl of branches a year with branchlets. Norway spruce's hang in curtains.
-  - **Named conifers** (MrMaple's top 25 of 2026) are built from four branch frames (mound, tiers, upright arms, weeping) and six kinds of shoot, drawn needle by needle at life size. Each has its own colors through the year: Chief Joseph turns gold in winter, Mac's Gold flushes yellow in spring, Pusch carries red cones, and the dawn redwoods, bald cypresses and larch drop their needles. Each variety is a block of settings in `src/botany/conifers.js`. Sizes and growth follow Iseli Nursery's figures where Iseli grows the plant ([sources](docs/botany.md)).
+  - **Conifers** are built from five branch frames (mound, tiers, upright arms, draping, weeping) and seven kinds of shoot, drawn needle by needle at life size; big trees wear whole forked branch ends. The everyday spruces, firs, pines, arborvitae, junipers and weeping Alaska cedars are in `src/botany/coniferSpecies.js`.
+
+    ![The spruces, firs, pines, arborvitae, junipers and weeping Alaska cedars](docs/trees-conifers.jpg)
+  - **Training.** Weeping conifers have a Training section in the inspector. Turn on "Shape it myself" to stake one straight, wind it up in a serpentine, arch it over or let it run as a ground cover, and set its bend, limb spread, weep and direction. Arches and ground covers change the tree's height and width, so the shade follows, and turning the switch off puts it back.
+
+    ![Four weeping conifers, each trained in different ways](docs/trees-weeping-training.jpg)
+  - **Named conifers** (MrMaple's top 25 of 2026) use the same parts. Each has its own colors through the year: Chief Joseph turns gold in winter, Mac's Gold flushes yellow in spring, Pusch carries red cones, and the dawn redwoods, bald cypresses and larch drop their needles. Each variety is a block of settings in `src/botany/conifers.js`. Sizes and growth follow Iseli Nursery's figures where Iseli grows the plant ([sources](docs/botany.md)).
 
     ![The 25 named conifers](docs/trees-named-conifers.jpg)
   - **Leaves** are individual instances in the species' true shape and arrangement: opposite pairs on maples, alternate on lindens, a fiddle outline on bur oak, pinnae on honeylocust. They're lit from both sides, with pale undersides and sun glowing through.
-  - **189 trees.** 125 are tagged with their USDA hardiness range (zones 2–9): sugar, red, silver and Japanese maples, boxelder, northern pin and red oaks, Kentucky coffeetree, buckeyes, Japanese tree lilac, serviceberry, Canada Red chokecherry, plums, hawthorns, mountain ash, pagoda and flowering dogwoods, ironwood, blue beech, ginkgo, tamarack, magnolia, redbud, sweetgum, tulip tree, black gum, firs, white and Scotch pines, weeping white spruce, and the trees already in many older yards (green ash, cottonwood, Siberian elm).
+  - **193 trees.** 129 are tagged with their USDA hardiness range (zones 2–9): sugar, red, silver and Japanese maples, boxelder, northern pin and red oaks, Kentucky coffeetree, buckeyes, Japanese tree lilac, serviceberry, Canada Red chokecherry, plums, hawthorns, mountain ash, pagoda and flowering dogwoods, ironwood, blue beech, ginkgo, tamarack, magnolia, redbud, sweetgum, tulip tree, black gum, firs, white and Scotch pines, weeping white spruce, and the trees already in many older yards (green ash, cottonwood, Siberian elm).
   - 64 more come from northern garden-centre lists (Freeman, sugar and Amur maples, lindens, Dakota Pinnacle and Prairie Dream birches, disease-resistant elms, NDSU oaks and honeylocust, a dozen crabapples, Amur chokecherries, smoke trees, tree lilacs, catalpa, katsura, and more arborvitae, junipers and spruces). These grow from the closest species profile and have no zone tag yet.
   - Japanese maples also carry winged seeds where the variety is known for them (pink on North Wind, red on Bloodgood, a brief red flush on Wabi Sabi) and their own young-twig color, which shows most in winter. Each variety is a block of settings in `src/botany/maples.js`.
   - Special growth where the species needs it: pagoda dogwood in flat tiers, weeping white spruce with limbs hanging against the trunk, tamarack needles that turn gold and drop, compound leaves (ash, coffeetree, buckeye, mountain ash), a fan for ginkgo, square-tipped tulip tree leaves, braided scale-leaf sprays for junipers (distinct from arborvitae's flat fans).
@@ -183,7 +188,8 @@ In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging
 | Tree lilacs | Japanese Tree Lilac clump, Ivory Silk, Snowdance: creamy plumes in early summer |
 | Other shade trees | Early Glow Buckeye, Northern Catalpa, Rising Fire Hornbeam, Ironwood, KoolKat Katsura, Espresso Kentucky Coffeetree |
 | Hydrangeas | Limelight, Pinky Winky tree forms: panicles from midsummer that go lime → white → pink into fall |
-| Spruces | Norway (pendulous branchlets), Columnar Norway, Colorado Blue, Fat Albert, Black Hills, Meyer, Weeping White |
+| Spruces | Norway (pendulous branchlets), Columnar Norway, Colorado Blue, Fat Albert, Black Hills, Meyer, Weeping White, Gold Drift |
+| Weeping Alaska cedars | Weeping Alaska Cedar ('Pendula'), Jubilee, Strict Weeping, Green Arrow, Sparkling Arrow |
 | Pines | Tannenbaum and Hyland Splendor Mugo, Columnar Mugo, Columnar Norway Pine |
 | Junipers & arborvitae | Techny, Technito, Emerald Green, Holmstrup, North Pole, Pyramidal and Rushmore arborvitae; Spartan, Moonglow, Medora and Skyrocket junipers. Built as a tight skin of upright sprays on spire and teardrop crowns, with foliage to the ground |
 
