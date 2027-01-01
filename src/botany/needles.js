@@ -551,3 +551,13 @@ export function shootArt(key, s, high = false) {
   cache.set(ck, out);
   return out;
 }
+
+/** The shoots drawn so far, and a way to drop the ones drawn since: a library picture needs its shoot only once. */
+export const shootKeys = () => new Set(cache.keys());
+export function dropShoots(keep) {
+  for (const [k, art] of cache) {
+    if (keep.has(k)) continue;
+    art.map.dispose();
+    cache.delete(k);
+  }
+}

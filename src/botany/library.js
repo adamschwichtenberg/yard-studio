@@ -402,6 +402,10 @@ export class TreeLibrary {
     this.cache.clear();
     return true;
   }
+  /** Forget every grown tree, for a library that draws pictures and never needs one twice. */
+  forget() {
+    this.cache.clear();
+  }
 
   #barkMaterial(kind) {
     if (this.bark[kind]) return this.bark[kind];
