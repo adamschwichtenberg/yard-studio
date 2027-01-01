@@ -330,7 +330,7 @@ group(MOP, [
   ["Hydrangea 'DreamScape'", 4.5, 4.5, [0xD04A78, 0xE090A8, 0xE6C0C4], {note:"Ruby-pink heads that soften to parchment pink."}],
   ["Hydrangea 'Summer Crush'", 2.5, 2.5, [0xD82A5A, 0xC82A70, 0xA83A8A], {sci:"Hydrangea macrophylla 'Bailmacfive'", zone:[4,9], sun:["part"], foliage:0x2f5a2e, opt:{bloom:.5}, note:"A compact bigleaf hydrangea: raspberry-red to neon-purple mopheads over glossy leaves. Wants afternoon shade and winter protection in zone 4."}],
   ["Hydrangea 'Invincibelle Sublime'", 4.2, 4.2, [0xB8D86A, 0xC8E08A, 0xD8E0B0], {zone:[3,9], note:"A green-flowered smooth hydrangea: rich lime heads with a pink eye in each floret."}],
-  ["Snowball Viburnum", 11, 11, [0xC8E08A, 0xF6F6F2, 0xF6F6F2], {sci:"Viburnum opulus 'Roseum'", sun:FP, bloom:["05-20","06-12"], foliage:0x4a7436, fall:0x9a3a2a, winter:"bare", opt:{bloom:.42, fine:true}, note:"A big old-fashioned shrub hung with white snowballs in late spring."}]
+  ["Snowball Viburnum", 11, 11, [0xC8E08A, 0xF6F6F2, 0xF6F6F2], {sci:"Viburnum opulus 'Roseum'", sun:FP, bloom:["05-20","06-12"], foliage:0x4a7436, fall:0x9a3a2a, winter:"bare", opt:{bloom:.68, snowball:true}, note:"A big old-fashioned shrub hung with white snowballs in late spring."}]
 ]);
 
 /* S3 — arching shrubs */
@@ -351,10 +351,10 @@ group(WEI, [
 
 /* S4 — upright, vase-shaped shrubs */
 const VASE = {model:"vase", cat:"shrub", sun:FP, zone:[3,7], foliage:0x4a7436, stem:0x6a5a44, winter:"bare"};
-group({...VASE, sci:"Cornus sericea", bloom:["05-25","06-15"], fall:0x8a2a3a, opt:{head:"flat"}, note:"Grown for its winter stems, brightest on young wood. White flower clusters in spring."}, [
+group({...VASE, sci:"Cornus sericea", bloom:["05-25","06-15"], fall:0x8a2a3a, opt:{head:"corymb", canes:.95, cover:.13}, note:"Grown for its winter stems, brightest on young wood. White flower clusters in spring."}, [
   ["Dogwood 'Cardinal'", 8, 8, 0xF4F4EA, {stem:0xC8202A}],
   ["Dogwood 'Bud's Yellow'", 7, 6, 0xF4F4EA, {sci:"Cornus alba 'Bud's Yellow'", stem:0xD8C83A}],
-  ["Dogwood 'Sgt. Pepper'", 5.5, 5, 0xF4F4EA, {foliage:0x5a8a5a, foliage2:0xF0ECD8, stem:0xB8202A, opt:{head:"flat", leafTex:"leaf:ovate+edge"}, note:"Cream-edged leaves, pink in fall, on red stems."}]
+  ["Dogwood 'Sgt. Pepper'", 5.5, 5, 0xF4F4EA, {foliage:0x5a8a5a, foliage2:0xF0ECD8, stem:0xB8202A, note:"Cream-edged leaves, pink in fall, on red stems."}]
 ]);
 group({...VASE, model:"ninebark", sci:"Physocarpus opulifolius", sun:FULL, bloom:["06-01","06-25"], stem:0x6a4a3a, opt:{},
        note:"Coloured foliage all season with pinkish-white flower buttons in June and peeling bark in winter."}, [
@@ -368,36 +368,36 @@ group({...VASE, model:"ninebark", sci:"Physocarpus opulifolius", sun:FULL, bloom
     note:"Reddish new growth deepens to red-purple and holds through summer, turning deep purple in fall. Rounded and upright, tidier than most ninebarks, with pinkish-white flowers in late spring."}]
 ]);
 group(VASE, [
-  ["Smokebush 'Lilla'", 4, 4, 0xE8A0B0, {sci:"Cotinus coggygria 'Lilla'", sun:FULL, zone:[4,8], bloom:["06-15","08-20"], bloomLabel:"Smoke", foliage:0x5a2030, fall:0xB8281E, opt:{head:"smoke", leafTex:"leaf:heart"}, note:"A dwarf smokebush that stays a four-foot shrub: wine-red leaves under pink smoke. The full-size smoke trees are in the tree library."}],
-  ["Viburnum 'Blue Muffin'", 6, 5, 0x3A4FB0, {sci:"Viburnum dentatum 'Christom'", bloom:["08-05","10-10"], bloomLabel:"Blue berries", fall:0x8a2a3a, opt:{head:"berries"}, note:"White flower clusters in June, then bright blue berries the birds strip in fall."}],
-  ["Cranberrybush 'Bailey Compact'", 5.5, 5.5, 0xC8202A, {sci:"Viburnum trilobum 'Bailey Compact'", zone:[2,7], bloom:["08-15","10-30"], bloomLabel:"Red berries", fall:0xA8202A, opt:{head:"berries", leafTex:"leaf:lobed"}, note:"A dense native viburnum: red berries and deep red fall colour."}],
-  ["Summersweet 'Ruby Spice'", 5, 4, 0xE06A9A, {sci:"Clethra alnifolia 'Ruby Spice'", zone:[4,9], sun:ANY, bloom:["07-15","08-25"], fall:0xD8B83A, opt:{head:"spike"}, note:"Fragrant rose-pink bottlebrushes in late summer, even in shade."}],
-  ["Mock Orange 'Snow White Fantasy'", 5.5, 4.5, 0xF7F7F2, {sci:"Philadelphus 'Snow White Fantasy'", sun:FULL, zone:[4,8], bloom:["06-05","06-30"], flower2:0xE8D880, opt:{head:"single", headSize:.22}, note:"Double, orange-blossom-scented white flowers in June, with some rebloom."}]
+  ["Smokebush 'Lilla'", 4, 4, 0xE8A0B0, {sci:"Cotinus coggygria 'Lilla'", sun:FULL, zone:[4,8], bloom:["06-15","08-20"], bloomLabel:"Smoke", foliage:0x5a2030, fall:0xB8281E, opt:{head:"smoke", leaf:"round", cover:.07, from:.4, leafSize:.42}, note:"A dwarf smokebush that stays a four-foot shrub: wine-red leaves under pink smoke. The full-size smoke trees are in the tree library."}],
+  ["Viburnum 'Blue Muffin'", 6, 5, 0x3A4FB0, {sci:"Viburnum dentatum 'Christom'", bloom:["08-05","10-10"], bloomLabel:"Blue berries", fall:0x8a2a3a, opt:{head:"berries", leaf:"round", cover:.2}, note:"White flower clusters in June, then bright blue berries the birds strip in fall."}],
+  ["Cranberrybush 'Bailey Compact'", 5.5, 5.5, 0xC8202A, {sci:"Viburnum trilobum 'Bailey Compact'", zone:[2,7], bloom:["08-15","10-30"], bloomLabel:"Red berries", fall:0xA8202A, opt:{head:"berries", leaf:"lobed", cover:.2}, note:"A dense native viburnum: red berries and deep red fall colour."}],
+  ["Summersweet 'Ruby Spice'", 5, 4, 0xE06A9A, {sci:"Clethra alnifolia 'Ruby Spice'", zone:[4,9], sun:ANY, bloom:["07-15","08-25"], fall:0xD8B83A, opt:{head:"spike", cover:.4, headSize:.46, from:.25}, note:"Fragrant rose-pink bottlebrushes in late summer, even in shade."}],
+  ["Mock Orange 'Snow White Fantasy'", 5.5, 4.5, 0xF7F7F2, {sci:"Philadelphus 'Snow White Fantasy'", sun:FULL, zone:[4,8], bloom:["06-05","06-30"], flower2:0xE8D880, opt:{head:"single", headSize:.26, headTex:"flower:rosette", cover:.8, leafSize:.38, from:.15}, note:"Double, orange-blossom-scented white flowers in June, with some rebloom."}]
 ]);
 
 /* S5 — cut-leaf shrubs */
 group({model:"sumac", cat:"shrub", sun:FP, zone:[4,8], foliage:0x4a7436, stem:0x6a5a44, winter:"bare", symbol:"foliage"}, [
-  ["Sumac 'Tiger Eyes'", 6, 6, null, {sci:"Rhus typhina 'Bailtiger'", sun:FULL, foliage:0xC8D83A, stem:0xC88A8A, fall:0xE0642A, opt:{leafTex:"leaf:lacy"}, note:"Chartreuse cut leaves on fuzzy pink stems, orange and scarlet in fall. Suckers slowly."}],
-  ["Elderberry 'Black Lace'", 7, 7, 0xF0B4C8, {sci:"Sambucus nigra 'Eva'", bloom:["06-10","07-05"], foliage:0x2a1820, opt:{leafTex:"leaf:lacy", head:"flat", headSize:.6}, note:"Lacy near-black foliage like a Japanese maple, with flat pink flower heads in June."}],
-  ["Elderberry 'Lemony Lace'", 4, 4.5, 0xF4F4EA, {sci:"Sambucus racemosa 'SMNSRD4'", zone:[3,7], bloom:["05-10","06-01"], foliage:0xD0D83A, opt:{leafTex:"leaf:lacy", head:"flat", headSize:.4}, note:"Finely cut gold foliage, red-tinged when new."}],
-  ["Ash Leaf Spirea 'Matcha Ball'", 2.75, 2.75, 0xF2EAC8, {sci:"Sorbaria sorbifolia 'Levgreen'", zone:[3,7], bloom:["07-01","07-30"], foliage:0x9ab83a, opt:{leafTex:"leaf:pinnate", head:"flat", headSize:.4}, note:"A tidy ball of ferny, tea-green leaves flushed peach in spring."}]
+  ["Sumac 'Tiger Eyes'", 6, 6, null, {sci:"Rhus typhina 'Bailtiger'", sun:FULL, foliage:0xC8D83A, stem:0xC88A8A, fall:0xE0642A, opt:{open:1, frond:1.25, leafTex:"leaf:cutleaf"}, note:"Chartreuse cut leaves on fuzzy pink stems, orange and scarlet in fall. Suckers slowly."}],
+  ["Elderberry 'Black Lace'", 7, 7, 0xF0B4C8, {sci:"Sambucus nigra 'Eva'", bloom:["06-10","07-05"], foliage:0x35202a, opt:{head:"corymb", headSize:.62, frond:.85, cover:.34}, note:"Lacy near-black foliage like a Japanese maple, with flat pink flower heads in June."}],
+  ["Elderberry 'Lemony Lace'", 4, 4.5, 0xF4F4EA, {sci:"Sambucus racemosa 'SMNSRD4'", zone:[3,7], bloom:["05-10","06-01"], foliage:0xD0D83A, opt:{head:"corymb", headSize:.34, frond:.75, cover:.2}, note:"Finely cut gold foliage, red-tinged when new."}],
+  ["Ash Leaf Spirea 'Matcha Ball'", 2.75, 2.75, 0xF2EAC8, {sci:"Sorbaria sorbifolia 'Levgreen'", zone:[3,7], bloom:["07-01","07-30"], foliage:0x9ab83a, opt:{leafTex:"leaf:pinnate-one", head:"corymb", headSize:.36, frond:.68, cover:.16}, note:"A tidy ball of ferny, tea-green leaves flushed peach in spring."}]
 ]);
 
 /* S6 — mounding shrubs */
 const SPI = {model:"spirea", cat:"shrub", sci:"Spiraea japonica", sun:FULL, zone:[4,8], bloom:["06-10","07-25"], foliage:0x5a8a45, stem:0x6a5040, winter:"bare",
              note:"A fine-textured mound topped with flat flower clusters in early summer; shear for more."};
 group(SPI, [
-  ["Spirea 'Superstar'", 2.5, 3.5, 0xC8327A, {sci:"Spiraea × bumalda 'Denistar'", k:"spirea-superstar", zone:[3,8], foliage:0x3f6a34, fall:0x9a4a2a, bloom:["06-05","07-10"],
+  ["Spirea 'Superstar'", 2.5, 3.5, 0xC8327A, {sci:"Spiraea × bumalda 'Denistar'", k:"spirea-superstar", zone:[3,8], foliage:0x3f6a34, foliage2:0x8a3a2a, fall:0x9a4a2a, bloom:["06-05","07-10"],
     note:"A compact, rounded spirea. New growth comes scarlet, then deep green under dark pink flowers in June; bronze-red in fall. Shear after bloom for a second flush in August."}],
-  ["Spirea 'Goldflame'", 3, 3.5, 0xD8588F, {k:"spirea-goldflame", foliage:0xA7B24A, fall:0xC8642C, note:"New growth in burnt orange, then gold; rosy flowers; coppery in fall."}],
-  ["Spirea 'Glow Girl'", 3.5, 3.5, 0xF7F7F2, {sci:"Spiraea betulifolia 'Tor Gold'", zone:[3,9], bloom:["05-28","06-25"], foliage:0xC8D83A, fall:0xD8782A}],
-  ["Spirea 'Double Play Blue Kazoo'", 2.5, 2.5, 0xF7F7F2, {sci:"Spiraea media 'SMSMBK'", zone:[3,8], foliage:0x7f9aa0, fall:0xA83A3A, note:"Blue-green leaves with burgundy new growth and white flowers."}],
-  ["Spirea 'Magic Carpet'", 1.75, 2.25, 0xC8327A, {foliage:0xC8B83A, fall:0xB8442A, opt:{low:true}}],
-  ["Spirea 'Double Play Doozie'", 2.5, 2.5, 0xC8284A, {zone:[3,8], bloom:["06-01","09-20"], foliage:0x6f8f3a, note:"Red new growth and red-pink flowers that keep coming without deadheading."}],
-  ["Birchleaf Spirea 'Tor'", 2.75, 2.75, 0xF7F7F2, {sci:"Spiraea betulifolia 'Tor'", zone:[3,9], bloom:["05-28","06-25"], foliage:0x3f6a34, fall:0xC8402A, note:"A dense green ball with white flowers and orange-red-purple fall colour."}],
-  ["Potentilla 'Dakota Sunspot'", 2.5, 2.75, 0xF2D21E, {sci:"Dasiphora fruticosa 'Fargo'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x5a8a4a, flower2:0xE8B81E, opt:{head:"single", leafTex:"leaf:fine"}, note:"Bright yellow flowers from June to frost. Bred in Fargo."}],
-  ["Potentilla 'Mandarin Tango'", 2, 2.5, 0xE0642A, {sci:"Dasiphora fruticosa 'Jefman'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x5a8a4a, flower2:0xF2C230, opt:{head:"single", leafTex:"leaf:fine"}, note:"Orange flowers with a red centre, best colour in cool weather."}],
-  ["Sumac 'Gro-Low'", 1.75, 7, null, {sci:"Rhus aromatica 'Gro-Low'", zone:[3,9], sun:FP, foliage:0x2f6a2e, fall:0xC8402A, symbol:"foliage", opt:{low:true, leafTex:"leaf:ovate", head:null}, note:"A wide, glossy-leaved groundcover shrub for banks; orange-red in fall."}]
+  ["Spirea 'Goldflame'", 3, 3.5, 0xD8588F, {k:"spirea-goldflame", foliage:0xA7B24A, foliage2:0xD06A30, fall:0xC8642C, note:"New growth in burnt orange, then gold; rosy flowers; coppery in fall."}],
+  ["Spirea 'Glow Girl'", 3.5, 3.5, 0xF7F7F2, {sci:"Spiraea betulifolia 'Tor Gold'", zone:[3,9], bloom:["05-28","06-25"], foliage:0xC8D83A, foliage2:0xE0C848, fall:0xD8782A, opt:{leaf:"birch"}}],
+  ["Spirea 'Double Play Blue Kazoo'", 2.5, 2.5, 0xF7F7F2, {sci:"Spiraea media 'SMSMBK'", zone:[3,8], foliage:0x5f8378, foliage2:0x8a5a5a, fall:0xA83A3A, opt:{leaf:"birch", cover:.4}, note:"Blue-green leaves with burgundy new growth and white flowers."}],
+  ["Spirea 'Magic Carpet'", 1.75, 2.25, 0xC8327A, {foliage:0xC8B83A, foliage2:0xD0562E, fall:0xB8442A, opt:{low:true}}],
+  ["Spirea 'Double Play Doozie'", 2.5, 2.5, 0xC8284A, {zone:[3,8], bloom:["06-01","09-20"], foliage:0x5f8438, foliage2:0xA83A2E, note:"Red new growth and red-pink flowers that keep coming without deadheading."}],
+  ["Birchleaf Spirea 'Tor'", 2.75, 2.75, 0xF7F7F2, {sci:"Spiraea betulifolia 'Tor'", zone:[3,9], bloom:["05-28","06-25"], foliage:0x3f6a34, fall:0xC8402A, opt:{leaf:"birch", cover:.42}, note:"A dense green ball with white flowers and orange-red-purple fall colour."}],
+  ["Potentilla 'Dakota Sunspot'", 2.5, 2.75, 0xF2D21E, {sci:"Dasiphora fruticosa 'Fargo'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x5a8a4a, flower2:0xE8B81E, opt:{head:"single", leaf:"fine", headTex:"flower:buttercup", cover:.5}, note:"Bright yellow flowers from June to frost. Bred in Fargo."}],
+  ["Potentilla 'Mandarin Tango'", 2, 2.5, 0xE0642A, {sci:"Dasiphora fruticosa 'Jefman'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x5a8a4a, flower2:0xF2C230, opt:{head:"single", leaf:"fine", headTex:"flower:buttercup", cover:.5}, note:"Orange flowers with a red centre, best colour in cool weather."}],
+  ["Sumac 'Gro-Low'", 1.75, 7, null, {sci:"Rhus aromatica 'Gro-Low'", zone:[3,9], sun:FP, foliage:0x2f6a2e, fall:0xC8402A, symbol:"foliage", opt:{low:true, leaf:"three", head:null}, note:"A wide, glossy-leaved groundcover shrub for banks; orange-red in fall."}]
 ]);
 
 /* S7 — lilacs */
@@ -415,17 +415,17 @@ group({model:"lilac", cat:"shrub", sci:"Syringa", sun:FULL, zone:[3,7], bloom:["
 const BAR = {model:"dense", cat:"shrub", sci:"Berberis thunbergii", sun:FULL, zone:[4,8], foliage:0x8a1f30, stem:0x5a3a34, winter:"bare", symbol:"foliage",
              note:"A dense, thorny mound grown for its foliage colour. Deer leave it alone."};
 group(BAR, [
-  ["Barberry 'Crimson Pygmy'", 1.75, 2.75, null, {foliage:0x8a1f30, fall:0xC8281E}],
+  ["Barberry 'Crimson Pygmy'", 1.75, 2.75, null, {foliage:0x54202a, foliage2:0x86303a, fall:0xC8281E, opt:{low:true}}],
   ["Barberry 'Concorde'", 1.5, 2, null, {foliage:0x4a1f3a, fall:0xA8202A}],
-  ["Barberry 'Golden Nugget'", 1, 1.5, null, {foliage:0xD8B83A, fall:0xE0782A}],
-  ["Barberry 'Sunjoy Tangelo'", 3.5, 3.5, null, {foliage:0xE0782A, foliage2:0xC8D83A, opt:{leafTex:"leaf:small+edge"}, note:"Orange leaves that develop a chartreuse edge."}],
-  ["Boxwood 'Green Velvet'", 3, 3.5, null, {sci:"Buxus 'Green Velvet'", sun:FP, zone:[4,9], foliage:0x3a6a2e, winter:"evergreen", stem:0x5a4a3a, opt:{round:true}, k:"boxwood-green-velvet", note:"A hardy evergreen ball that holds its green through winter. Shelter it from winter wind."}]
+  ["Barberry 'Golden Nugget'", 1, 1.5, null, {foliage:0xCDBE3C, foliage2:0xE0D060, fall:0xE0782A, opt:{low:true}}],
+  ["Barberry 'Sunjoy Tangelo'", 3.5, 3.5, null, {foliage:0xE0782A, foliage2:0xC8D83A, opt:{edge:true}, note:"Orange leaves that develop a chartreuse edge."}],
+  ["Boxwood 'Green Velvet'", 3, 3.5, null, {sci:"Buxus 'Green Velvet'", sun:FP, zone:[4,9], foliage:0x3a6a2e, winter:"evergreen", stem:0x5a4a3a, foliage2:0x6a9440, opt:{leaf:"box"}, k:"boxwood-green-velvet", note:"A hardy evergreen ball that holds its green through winter. Shelter it from winter wind."}]
 ]);
 group({...BAR, model:"columnar", note:"A narrow exclamation point of coloured foliage."}, [
   ["Barberry 'Golden Rocket'", 4.5, 1.75, null, {foliage:0xD0C83A, fall:0xE0782A}],
-  ["Barberry 'Orange Rocket'", 4.5, 2, null, {foliage:0xD8643A, fall:0xC8281E, note:"Coral-orange new growth that turns ruby red in fall."}],
-  ["Barberry 'Toscana'", 4, 2.25, null, {foliage:0x8a2030, foliage2:0xD8C83A, fall:0xC8281E, opt:{leafTex:"leaf:small+edge"}, note:"Red leaves with a thin gold edge."}],
-  ["Buckthorn 'Fine Line'", 6, 2.5, null, {sci:"Frangula alnus 'Ron Williams'", sun:FP, zone:[2,7], foliage:0x4a7a3a, fall:0xD8B83A, opt:{leafTex:"leaf:needle"}, note:"A feathery column of narrow leaves for hedges and tight corners."}]
+  ["Barberry 'Orange Rocket'", 4.5, 2, null, {foliage:0xC8553A, foliage2:0xE8805A, fall:0xC8281E, note:"Coral-orange new growth that turns ruby red in fall."}],
+  ["Barberry 'Toscana'", 4, 2.25, null, {foliage:0x8a2030, foliage2:0xD8C83A, fall:0xC8281E, opt:{edge:true}, note:"Red leaves with a thin gold edge."}],
+  ["Buckthorn 'Fine Line'", 6, 2.5, null, {sci:"Frangula alnus 'Ron Williams'", sun:FP, zone:[2,7], foliage:0x4a7a3a, fall:0xD8B83A, opt:{fern:true}, note:"A feathery column of narrow leaves for hedges and tight corners."}]
 ]);
 
 /* ================================================================ EVERGREENS */

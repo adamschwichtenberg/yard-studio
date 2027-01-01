@@ -293,7 +293,7 @@ export function plantLayers(p, season){
       out.push({geometry:L.geometry, material:plainMaterial(BARK), scale:[1, 1], shadow:true});
     } else if(L.role === "mass"){
       if(!leafy) continue;
-      out.push({geometry:L.geometry, material:plainMaterial(fol.clone().multiplyScalar(.6), 1), scale:[1, 1], shadow:true});
+      out.push({geometry:L.geometry, material:plainMaterial(fol.clone().multiplyScalar(.3), 1), scale:[1, 1], shadow:true});
     }
   }
   return out;

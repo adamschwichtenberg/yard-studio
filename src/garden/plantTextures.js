@@ -158,6 +158,33 @@ function twig(o){
     leaves.slice(cut).forEach(f=>leaf(g, f.x, f.y, f.ll, f.ll*f.w, f.a, f.l, {edge, lobes, tip}));
   };
 }
+/* The end of a leafy shoot looked at from its tip: rings of leaves round the
+   bud, the oldest lowest and widest. `young` paints the innermost ring in the
+   second colour (a spirea's coppery new growth).
+     n      leaves in the outer ring       rings   how many rings
+     asp    leaf width / length            tip     where a leaf is widest
+     three  leaves in threes (Gro-Low)     lobes   three-lobed leaves */
+function whorl(o){
+  return (g, N, r)=>{
+    const {n = 6, rings = 3, asp = .5, tip = .75, lobes = 0, three = false, edge = false, young = false, teeth = 0} = o;
+    for(let k = 0; k < rings; k++){
+      const m = Math.max(3, Math.round(n*(1 - .16*k))), R = N*.485*(1 - .8*k/rings);
+      for(let i = 0; i < m; i++){
+        const a = (i + (k%2)*.5 + (r() - .5)*.35)/m*TAU, L = R*(.84 + .16*r()), l = .5 + .36*(k + 1)/rings + (r() - .5)*.18;
+        const x = N/2 + Math.sin(a)*R*.06, y = N/2 - Math.cos(a)*R*.06, w = asp*(r() < .25 ? .6 : 1);
+        /* each leaf throws shade on the ring below */
+        if(k) { g.save(); g.globalCompositeOperation = "source-atop"; leafShade(g, x, y, L*1.05, L*w*1.25, a + .1); g.restore(); }
+        const opt = {edge, tip, lobes, m:young && k === rings - 1 ? 1 : young && k === rings - 2 ? .45 : 0, vein:N > 128};
+        if(three){ for(const s of [-.95, .95, 0]) leaf(g, x + Math.sin(a)*L*.34, y - Math.cos(a)*L*.34, L*(s ? .5 : .64), L*.4, a + s, l*(s ? .9 : 1), opt); }
+        else leaf(g, x, y, L, L*w, a, l, opt);
+      }
+    }
+  };
+}
+function leafShade(g, x, y, len, wid, ang){
+  g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = "rgba(0,0,0,.28)";
+  g.beginPath(); g.ellipse(0, -len*.5, wid*.5, len*.52, 0, 0, TAU); g.fill(); g.restore();
+}
 /* a pinnate leaf: leaflets in pairs along a midrib; `sub` makes each one a small frond */
 function compound(o){
   return (g, N, r)=>{
@@ -796,6 +823,10 @@ function single(o){
     }
   };
 }
+/* a small double flower: three rings of blunt petals (mock orange) */
+function double5(){
+  return (g, N)=>{ for(const [k, n, l, rot] of [[1, 6, .8, 0], [.74, 6, .9, .5], [.46, 5, 1, .2]]) floret(g, N/2, N/2, N*.48*k, n, l, {eye:k < .5 ? .3 : 0, eyeL:.85, rot, pw:.66, notch:true}); };
+}
 /* berries in a loose bunch, seen from above */
 function berries(){
   return (g, N, r)=>{
@@ -825,6 +856,18 @@ const KINDS = {
   "leaf:fine":       [512, twig({len:.055, asp:.55, gap:.5, sides:8, sub:true})],
   "leaf:needle":     [512, sprig({n:110, len:.1, asp:.13, branches:5})],
   "leaf:carpet":     [256, carpet({})],
+  /* shoot tips seen end-on */
+  "leaf:whorl":        [256, whorl({n:5, rings:3, asp:.5})],
+  "leaf:whorl+edge":   [256, whorl({n:5, rings:3, asp:.5, edge:true})],
+  "leaf:whorl-round":  [256, whorl({n:5, rings:3, asp:.74, tip:.85})],
+  "leaf:whorl-lobed":  [256, whorl({n:5, rings:2, asp:.5, lobes:1})],
+  "leaf:whorl-spirea": [256, whorl({n:8, rings:4, asp:.42, young:true})],
+  "leaf:whorl-birch":  [256, whorl({n:7, rings:4, asp:.58, tip:.85, young:true})],
+  "leaf:whorl-spoon":  [256, whorl({n:8, rings:4, asp:.42, tip:1, young:true})],
+  "leaf:whorl-spoon+edge": [256, whorl({n:8, rings:3, asp:.54, tip:1, edge:true})],
+  "leaf:whorl-box":    [256, whorl({n:8, rings:4, asp:.46, tip:.85, young:true})],
+  "leaf:whorl-fine":   [256, whorl({n:17, rings:4, asp:.22})],
+  "leaf:whorl-three":  [256, whorl({n:5, rings:3, three:true})],
   /* conifers */
   "leaf:spruce":     [512, conifer({shoots:10, needle:.042, spread:.95, step:.009, fan:.8, reach:.46, fork:true, width:.007})],
   "leaf:pine":       [512, conifer({shoots:5, needle:.17, tufts:true, fan:.7, reach:.42, width:.005})],
@@ -839,6 +882,9 @@ const KINDS = {
   "leaf:lacy":       [512, compound({pairs:8, asp:.2, len:.3, sub:1, taper:.45})],
   "leaf:fern":       [512, compound({pairs:17, asp:.13, len:.3, lance:true})],
   "leaf:ferny":      [512, compound({pairs:5, asp:.42, len:.16, three:true, taper:.4})],
+  "leaf:cutleaf":    [512, compound({pairs:8, asp:.2, len:.34, sub:1, taper:.5, wideSub:1.5})],
+  "leaf:pinnate-one":[256, compound({pairs:9, asp:.24, len:.42, lance:true})],
+  "leaf:frond-fine": [256, compound({pairs:8, asp:.13, len:.5, lance:true})],
   /* single leaves */
   "leaf:hydrangea":    [256, oneLeaf()],
   "leaf:one-cone":     [256, oneLeaf({wide:.4, peak:.66, full:1.05, teeth:.05, veins:6, quilt:.07})],
@@ -914,6 +960,8 @@ const KINDS = {
   "flower:flag":         [256, flag()],
   "flower:single":       [128, single({})],
   "flower:single6":      [128, single({n:6, pw:.5})],
+  "flower:rosette":      [128, double5()],
+  "flower:buttercup":    [128, single({n:5, pw:.98, eye:.2})],
   "flower:berries":      [256, berries()]
 };
 export const TEXTURE_KINDS = Object.keys(KINDS);
