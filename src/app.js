@@ -1374,6 +1374,14 @@ function baseState(){
     sel:null
   };
 }
+/* Upright mugo pines were pyramids and spires; they now grow as teardrops. Done once per plan. */
+function mugoTeardrops(plan){
+  for(const o of plan.objects || []){
+    if(o.type !== "tree" || !["pyramidal","columnar","teardrop","spire"].includes(o.shape)) continue;
+    if(PRESETS.some(p=>p.s === "drop" && (p.cv === o.cv || p.n === o.name))) o.shape = "drop";
+  }
+  plan.mugoShape = 1;
+}
 /* The yard that opens first: a real Fargo lot, planted this year. */
 function freshState(){
   const d = JSON.parse(JSON.stringify(DEFAULT_PLAN));
@@ -1381,6 +1389,7 @@ function freshState(){
     o.id = nid();
     if(o.type === "tree" && o.planted != null) o.planted = +String(o.planted).slice(0,4);
   }
+  if(!d.mugoShape) mugoTeardrops(d);
   return Object.assign(baseState(), d, {date:isoToday(), sel:null});
 }
 let S = freshState();
@@ -8072,12 +8081,7 @@ function loadState(data, frame){
     for(const o of S.objects || []) if(o.type === "tree" && (o.name === "Flowering crabapple" || o.name === "Snowbound Crabapple")) o.name = "Snowdrift Crabapple";
     /* deciduous trees now leaf out two weeks earlier than the old default */
     if(S.leafOut === "05-05") S.leafOut = "04-21";
-    /* upright mugo pines were pyramids and spires; they now grow as teardrops */
-    if(!data.mugoShape) for(const o of S.objects || []){
-      if(o.type !== "tree" || !["pyramidal","columnar","teardrop","spire"].includes(o.shape)) continue;
-      if(PRESETS.some(p=>p.s === "drop" && (p.cv === o.cv || p.n === o.name))) o.shape = "drop";
-    }
-    S.mugoShape = 1;
+    if(!data.mugoShape) mugoTeardrops(S);
     /* plans saved before time zones existed used a fixed offset */
     if(!("tzMode" in data)){ S.tzMode = "manual"; S.place = ""; }
     S.fence = Object.assign({on:true, style:"picket", height:5, density:.5, sides:[]}, data.fence||{});
