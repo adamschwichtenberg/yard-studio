@@ -32,10 +32,24 @@ export function showSeason(p){
   const day = new Date((d(p.bloom.from) + (d(p.bloom.to) - d(p.bloom.from))*.4)*86400000);
   return {md:String(day.getUTCMonth()+1).padStart(2,"0")+"-"+String(day.getUTCDate()).padStart(2,"0"), growing:true, fall:0};
 }
+/* a stake with a band a foot, to tell sizes by */
+function stake(h){
+  const g = new THREE.Group(), n = Math.max(1, Math.ceil(h)), shape = new THREE.CylinderGeometry(.5, .5, 1, 10);
+  for(let i=0;i<n;i++){
+    const band = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({color:i%2 ? 0xC4472F : 0xF2ECDC, roughness:.9}));
+    const r = Math.max(.05, h*.022); band.scale.set(r, 1, r); band.position.y = i + .5;
+    g.add(band);
+  }
+  return g;
+}
 const cache = new Map();
-/* a data URL of plant `p`; `season` defaults to its best day */
-export function plantThumb(p, {season, width = 320, height = 240, turn = .6} = {}){
-  const key = [p.k, p.custom ? [p.h, p.w, p.foliage, p.flower] : "", season ? JSON.stringify(season) : "", width, height].join("|");
+const keyOf = (p, {season, width = 320, height = 240, frame} = {})=>[p.k, p.custom ? [p.h, p.w, p.foliage, p.flower, p.bloom?.from, p.bloom?.to] : "", season ? JSON.stringify(season) : "", width, height, frame ? [frame.h, frame.w] : ""].join("|");
+/* the picture if it has been drawn before */
+export const thumbReady = (p, opts)=>cache.get(keyOf(p, opts));
+/* A data URL of plant `p`; `season` defaults to its best day. With `frame`, the
+   size in feet {h, w} to leave room for, plants drawn apart share one scale. */
+export function plantThumb(p, {season, width = 320, height = 240, turn = .6, frame} = {}){
+  const key = keyOf(p, {season, width, height, frame});
   let url = cache.get(key);
   if(url) return url;
   const {renderer, scene, camera, ground, holder} = studio();
@@ -45,8 +59,10 @@ export function plantThumb(p, {season, width = 320, height = 240, turn = .6} = {
   const plant = plantPreview(p, season || showSeason(p));
   plant.rotation.y = turn;
   holder.add(plant);
-  const H = Math.max(.35, p.h), W = Math.max(.5, p.w);
+  const H = Math.max(.35, frame?.h ?? p.h), W = Math.max(.5, frame ? frame.w*1.3 : p.w);
   ground.scale.setScalar(W*.62);
+  let post = null;
+  if(frame){ post = stake(frame.h); post.position.x = -W*.5; holder.add(post); }
   camera.aspect = width/height;
   /* seen from a little above, the footprint adds to the height on screen */
   const el = .3, tall = H*Math.cos(el) + W*Math.sin(el);
@@ -57,6 +73,7 @@ export function plantThumb(p, {season, width = 320, height = 240, turn = .6} = {
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   url = renderer.domElement.toDataURL("image/png");
+  post?.traverse(o=>{ o.geometry?.dispose(); o.material?.dispose(); });
   cache.set(key, url);
   return url;
 }

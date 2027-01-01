@@ -18,10 +18,11 @@ import { LotMap } from "./lotmap.js";
 import { store, newPlanId, canUseFiles, pickSaveFile, pickOpenFile, filePermission, writeFile, readFile, fileName } from "./planstore.js";
 import { PLANTS, CATEGORIES, plantByKey, symbolColor, sunClass, SUN_LABEL, sunNeeds, bloomText, bedLegend, winterHabit, setCustomPlants, customPlants } from "./garden/plants.js";
 import { symbolPath, MODELS } from "./garden/models.js";
-import { plantThumb } from "./garden/thumbs.js";
-import { treeThumb } from "./botany/treeThumbs.js";      // only for scripts/tree-pictures.mjs; not in the built app
+import { plantThumb, thumbReady } from "./garden/thumbs.js";
+import { treeThumb } from "./botany/treeThumbs.js";
 import TREE_PICTURES from "./botany/treePictures.json";
 import { treeFolders, bedFolders, trail } from "./plantFolders.js";
+import { cleanShelf, flip, usedNow, addFolder, shelfFolders } from "./plantShelf.js";
 import { LEAF_COLORS, leafColor, TREE_FORMS, treeForm, BED_FORMS, bedForm, monthsOf } from "./plantFacets.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
@@ -1349,13 +1350,28 @@ function bloomDays(p){
   const out = mdDay(leafDates(t).out);
   return {from:out + orn.from, to:out + orn.to, orn};
 }
-/* Draws the library's picture of a preset for scripts/tree-pictures.mjs: grown up, and in flower if it has a show to put on. */
-function presetPicture(p){
+/* Draws a preset from its model, grown up, and in flower if it has a show to put on.
+   scripts/tree-pictures.mjs stores these small; a quick look draws one large. */
+function presetPicture(p, size){
   const t = presetTree(p, 1), orn = p.bloom && p.gn !== "Maples" && bloomDays(p)?.orn;   // a maple is known by its leaves, not its flowers
   const at = orn && !orn.md ? orn.from + (orn.to - orn.from)*.4 : 60;
   const md = orn?.md ? new Date((mdDay(orn.md[0]) + (mdDay(orn.md[1]) - mdDay(orn.md[0]))*.4)*86400000).toISOString().slice(5, 10) : undefined;
   return treeThumb(p.n, t, {bare:at < 0, season:{grow:clamp(at/16, 0, 1), fall:0, drop:0, day:at, md, sinceDrop:-99},
-    crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r});
+    crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r}, size);
+}
+/* The same tree in the middle of a month, or in fall color for month "fall", as it would stand in this yard. */
+function presetInMonth(p, m, size){
+  const t = presetTree(p, 1);
+  return onMonth(m, t, ()=>treeThumb(p.n+"|"+m+"|"+S.leafOut+"|"+S.leafDrop, t, {bare:!t.evergreen && !leafOn(t), season:seasonNow(t),
+    crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r}, size));
+}
+/* Runs `make` with the plan's date set to the middle of month `m`, counted as
+   the seasons fall in the north; "fall" is ten days before tree `t` (or the
+   yard, without one) drops its leaves, when its color is at its best. */
+function onMonth(m, t, make){
+  const date = S.date, leaf = S.leafSeason, md = m === "fall" ? mdShift(leafDates(t).drop, -10) : String(m).padStart(2, "0")+"-15";
+  S.date = date.slice(0, 5)+(S.lat < 0 ? String((+md.slice(0, 2) + 5)%12 + 1).padStart(2, "0")+"-"+String(Math.min(28, +md.slice(3))).padStart(2, "0") : md); S.leafSeason = true;
+  try{ return make(); } finally { S.date = date; S.leafSeason = leaf; }
 }
 /* The planting bed in the starting yard: tall at the back, low along the front. */
 function starterPlanting(x, y){
@@ -4766,6 +4782,7 @@ function addObject(kind, p){
   S.objects.push(o);
   rebuildObject(o);
   if(o.type === "tree"){
+    plantUsed("trees", o.name);
     const ahead = yearsAhead();
     toast(`Planted this year at ${uL(o.plantH, 1)}; grows toward ${uL(o.height)}.`
       + (ahead > 0 ? ` Showing it ${ahead} yr${ahead === 1 ? "" : "s"} on.` : ` “Trees in” on the sun card looks ahead.`));
@@ -4876,6 +4893,7 @@ function stampPlant(g){
   if(!near){ toast("Click inside the bed to plant. Esc stops placing."); return; }
   bed.plants.push({id:nid(), k:design.stamp, x:+l.x.toFixed(2), y:+l.y.toFixed(2)});
   rebuildObject(bed);
+  plantUsed("plants", design.stamp);
   scheduleCompute(); panelFor = null; drawPanel(); drawList();
 }
 function removePlant(id){
@@ -4927,7 +4945,7 @@ function enterDesign(o){
   if(S.sel !== o.id) select(o.id);
   setTool("select");
   /* The view stays exactly as it is: the bed is edited from wherever you are looking. */
-  design = {bedId:o.id, sel:null, stamp:null, edit:null, cat:"all", size:"all", colour:"", q:"", view:"symbols",
+  design = {bedId:o.id, sel:null, stamp:null, edit:null, filters:false, view:"symbols",
             sunWasOpen:!$("sunpanel").classList.contains("min")};
   document.body.classList.add("designing");
   /* the sun card would sit on top of the bed; tuck it away while designing */
@@ -5283,15 +5301,17 @@ function swatchSVG(p, no){
 }
 const fmtFt = v=>v < 1 ? Math.round(v*12)+" in" : (+v.toFixed(1))+" ft";
 const plantSize = p=>fmtFt(p.h)+" tall · "+fmtFt(p.w)+" wide";
-/* hours of direct sun where one plant stands, from the bed's sun readings */
+/* Hours of direct sun a day where one plant stands, May to September (or
+   November to March south of the equator). Null until it has been measured. */
 function sunAtPlant(bed, pl){
-  const st = bedStats.get(bed.id);
-  if(!st || !st.fr) return null;
-  const N = st.N, ix = clamp(Math.round(((pl.x-st.fr.cx)/st.fr.w + .5)*(N-1)), 0, N-1),
-        iy = clamp(Math.round(((pl.y-st.fr.cy)/st.fr.h + .5)*(N-1)), 0, N-1);
-  return st.grid[iy*N+ix];
+  const g = bedSeason(bed)?.growing;
+  if(!g) return null;
+  const at = (v, c, size)=>clamp((v - c)/size + .5, 0, 1)*(g.N - 1), u = at(pl.x, g.fr.cx, g.fr.w), v = at(pl.y, g.fr.cy, g.fr.h);
+  const i = Math.min(g.N - 2, Math.floor(u)), j = Math.min(g.N - 2, Math.floor(v)), q = (a, b)=>g.grid[b*g.N + a];
+  const mix = (a, b, f)=>a + (b - a)*f;
+  return mix(mix(q(i, j), q(i+1, j), u - i), mix(q(i, j+1), q(i+1, j+1), u - i), v - j);
 }
-/* plants in this bed standing where the sun does not suit them, on the plan's date */
+/* plants in this bed standing where the sun does not suit them while they grow */
 function sunMisfits(bed){
   const out = [];
   for(const pl of bed.plants || []){
@@ -5311,40 +5331,13 @@ function legendHTML(bed, pick){
 function plantCardHTML(bed, pl){
   const p = plantByKey(pl.k), no = bedLegend(bed).find(r=>r.k === pl.k)?.no;
   const h = sunAtPlant(bed, pl), cls = h == null ? null : sunClass(h, S.fullSun), ok = cls && p.sun.includes(cls);
-  const day = new Date(S.date+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
   return `<div class="isec plantcard"><div class="prow">${swatchSVG(p, no)}<span class="tx"><b>${escapeHTML(p.n)}</b><i>${escapeHTML(p.sci || "")}</i></span></div>
     <div class="chips sm"><span>${plantSize(p)}</span><span>${bloomText(p)}</span><span>${sunNeeds(p)}</span><span>Zones ${p.zone[0]}–${p.zone[1]}</span></div>
     ${h == null ? `<p class="hint">Measuring the sun on this spot…</p>`
-      : `<div class="fit ${ok ? "ok" : "bad"}"><svg class="ic"><use href="#i-${ok ? "check" : "close"}"/></svg><span>This spot gets <b class="num">${h.toFixed(1)} h</b> of direct sun on ${day}: ${SUN_LABEL[cls].toLowerCase()}. ${ok ? "That suits it." : "It wants "+sunNeeds(p).toLowerCase()+"."}</span></div>`}
+      : `<div class="fit ${ok ? "ok" : "bad"}"><svg class="ic"><use href="#i-${ok ? "check" : "close"}"/></svg><span>This spot gets <b class="num">${h.toFixed(1)} h</b> of direct sun a day from ${S.lat < 0 ? "November to March" : "May to September"}: ${SUN_LABEL[cls].toLowerCase()}. ${ok ? "That suits it." : "It wants "+sunNeeds(p).toLowerCase()+"."}</span></div>`}
     ${p.note ? `<p class="profile">${escapeHTML(p.note)}</p>` : ""}
     <div class="btnrow"><button class="btn" data-stamp="${escapeHTML(pl.k)}">Place more</button><button class="btn" data-custom="${escapeHTML(pl.k)}" title="Set your own size, colours and bloom time for this plant">${p.custom ? "Edit size & colour" : "Customize size & colour"}</button></div>
     <div class="btnrow"><button class="btn danger" data-act="delplant">Remove plant</button></div></div>`;
-}
-const PAL_SIZES = [["all","Any height"],["xs","Under 1 ft"],["s","1 to 2 ft"],["m","2 to 4 ft"],["l","4 to 6 ft"],["xl","Over 6 ft"]];
-const PAL_SIZE_RANGE = {xs:[0, 1], s:[1, 2], m:[2, 4], l:[4, 6], xl:[6, 99]};
-function paletteMatches(p){
-  if(design.cat !== "all" && p.cat !== design.cat) return false;
-  const sz = PAL_SIZE_RANGE[design.size];
-  if(sz && (p.h < sz[0] || p.h >= sz[1]) && !(p.h === sz[1] && sz[1] === 99)) return false;
-  if(design.colour === "foliage"){ if(p.flower != null) return false; }
-  else if(design.colour && !plantColours(p).includes(design.colour)) return false;
-  if(!design.q) return true;
-  const hay = (p.n+" "+(p.sci||"")+" "+p.cat+" "+(p.note||"")).toLowerCase();
-  return design.q.split(/\s+/).every(w=>hay.includes(w));
-}
-function paletteRowsHTML(bed){
-  const st = bedStats.get(bed.id), cls = st ? sunClass(st.avg, S.fullSun) : null;
-  let rows = "", last = null;
-  const mine = customPlants().filter(paletteMatches);
-  for(const p of [...mine, ...PLANTS]){
-    if(!p.custom && !paletteMatches(p)) continue;
-    const head = p.custom ? "My plants" : MODELS[p.model]?.label || "";
-    if(head !== last){ last = head; rows += `<div class="palhead">${escapeHTML(head)}</div>`; }
-    rows += `<button class="prow" data-stamp="${escapeHTML(p.k)}" aria-pressed="${design.stamp === p.k}">
-      ${swatchSVG(p)}<span class="tx"><b>${escapeHTML(p.n)}</b><i>${plantSize(p)} · ${bloomText(p)}</i></span>
-      ${cls && !p.sun.includes(cls) ? `<span class="pwarn" title="This bed averages ${SUN_LABEL[cls].toLowerCase()}; it wants ${sunNeeds(p).toLowerCase()}">${sunNeeds(p)}</span>` : ""}</button>`;
-  }
-  return rows || `<p class="hint">No plants match.</p>`;
 }
 function designPanelHTML(o){
   const pl = designPlant(), stamp = design.stamp ? plantByKey(design.stamp) : null;
@@ -5358,12 +5351,11 @@ function designPanelHTML(o){
         <button class="btn sizeit" data-custom="${escapeHTML(stamp.k)}">${stamp.custom ? "Edit size & colour" : "Customize size & colour"}</button></div>` : "")
     + (design.edit ? customEditorHTML(design.edit) : "")
     + `<div class="isec"><div class="fh"><h4>Plant palette</h4><span>Pick one, then click in the bed</span></div>
-      <div class="btnrow" style="margin:0 0 10px"><button class="btn accent" data-act="plantlib">Browse the plant library</button></div>
-      <div class="seg tiny pcats">${[{k:"all", label:"All"}, ...CATEGORIES].map(c=>`<button data-plantcat="${c.k}" aria-pressed="${design.cat === c.k}">${c.label}</button>`).join("")}</div>
-      <div class="pfilters"><select data-plantsize aria-label="Filter by height">${PAL_SIZES.map(([k, label])=>`<option value="${k}" ${design.size === k ? "selected" : ""}>${label}</option>`).join("")}</select>
-        <select data-plantcolour aria-label="Filter by flower colour"><option value="">Any colour</option>${COLOURS.map(([k, label])=>`<option value="${k}" ${design.colour === k ? "selected" : ""}>${label} flowers</option>`).join("")}<option value="foliage" ${design.colour === "foliage" ? "selected" : ""}>Foliage only</option></select></div>
-      <label class="search psearch"><svg class="ic"><use href="#i-search"/></svg><input type="search" data-plantsearch placeholder="Search plants" value="${escapeHTML(design.q)}" aria-label="Search plants"></label>
-      <div class="palette">${paletteRowsHTML(o)}</div></div>`
+      <label class="search psearch"><svg class="ic"><use href="#i-search"/></svg><input type="search" data-plantsearch placeholder="Search plants" value="${escapeHTML(plib.q)}" aria-label="Search plants"></label>
+      <div class="palbar"></div>
+      <div class="palfilters" ${design.filters ? "" : "hidden"}>${filtersHTML("plants")}</div>
+      <div class="palette"></div>
+      <div class="btnrow"><button class="btn" data-act="plantlib">Open the full plant library</button></div></div>`
     + `<div class="isec"><div class="fh"><h4>Planting key</h4><span>${o.plants.length} plant${o.plants.length === 1 ? "" : "s"}</span></div>${legendHTML(o, true)}</div>`
     + `<p class="hint">Drag a plant to move it. Alt-drag copies it. Delete removes the selected plant. Plants can overlap and reach past the bed edge.</p>`
     + `<div class="swrow"><span>Lock the bed in place</span><input type="checkbox" class="sw" data-key="locked" ${o.locked ? "checked" : ""} aria-label="Lock the bed in place"></div>`
@@ -5372,7 +5364,7 @@ function designPanelHTML(o){
 function plantKeyHTML(o){
   const miss = sunMisfits(o);
   return `<div class="fh"><h4>Planting key</h4><span>${o.plants.length} plant${o.plants.length === 1 ? "" : "s"}</span></div>${legendHTML(o, false)}`
-    + (miss.length ? `<div class="warn">${miss.length} plant${miss.length === 1 ? " stands" : "s stand"} where the sun does not suit ${miss.length === 1 ? "it" : "them"} on this date. Open the designer and select one to see why.</div>` : "");
+    + (miss.length ? `<div class="warn">${miss.length} plant${miss.length === 1 ? " stands" : "s stand"} where the sun does not suit ${miss.length === 1 ? "it" : "them"}. Open the designer and select one to see why.</div>` : "");
 }
 /* ---------- edging ---------- */
 /* piece sizes read in inches, or centimetres */
@@ -5802,8 +5794,8 @@ function inspectorHeader(o){
     if(st) t += st.avg >= S.fullSun ? `<span class="tagp brass">Full sun</span>` : st.avg >= 4 ? `<span class="tagp sky">Part sun</span>` : `<span class="tagp">Shade</span>`;
     t += `<span class="tagp">${dl(o.w)} × ${uL(o.h)} · ${uArea(o.w*o.h)}</span>`;
   } else if(o.type === "planting"){
-    const st = bedStats.get(o.id);
-    if(st) t += st.avg >= S.fullSun ? `<span class="tagp brass">Full sun</span>` : st.avg >= 4 ? `<span class="tagp sky">Part sun</span>` : `<span class="tagp">Shade</span>`;
+    const sun = growingSun(o), cls = sun == null ? null : sunClass(sun, S.fullSun);
+    if(cls) t += cls === "full" ? `<span class="tagp brass">Full sun</span>` : cls === "part" ? `<span class="tagp sky">Part sun</span>` : `<span class="tagp">Shade</span>`;
     t += `<span class="tagp">${uArea(polyArea(bedOutline(o)))}</span><span class="tagp leaf">${o.plants.length} plant${o.plants.length === 1 ? "" : "s"}</span>`;
   } else if(o.type === "boundary"){
     t += `<span class="tagp">${uArea(polyArea(S.boundary))}</span><span class="tagp">${S.boundary.length} corners</span>`;
@@ -5832,7 +5824,7 @@ function bedInsightsHTML(o){
   if(!st) return `<div class="isec"><p class="hint" style="margin:0">Measuring the sun on this bed…</p></div>`;
   const ed = dayEdges(), dayMin = Math.max(0, ed.set - ed.rise), dayH = dayMin/60;
   const C = 2*Math.PI*54, frac = dayH > 0 ? clamp(st.avg/dayH, 0, 1) : 0;
-  const fit = isPlanting(o) ? plantingFit(st.avg) : fitsFor(st.avg);
+  const fit = isPlanting(o) ? plantingFit(growingSun(o) ?? st.avg) : fitsFor(st.avg);
   let html = `<div class="isec ring"><svg viewBox="0 0 132 132" role="img" aria-label="${st.avg.toFixed(1)} of ${dayH.toFixed(1)} hours of daylight reach this bed">
       <circle cx="66" cy="66" r="54" fill="none" stroke="#243029" stroke-width="10"/>
       <circle cx="66" cy="66" r="54" fill="none" stroke="#D4A85A" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 66 66)"/>
@@ -5862,51 +5854,72 @@ function bedInsightsHTML(o){
   return html;
 }
 /* Average sun hours at a few points on a bed on the 15th of each growing
-   month. Computed after the panel draws, then cached until the plan changes. */
+   month, and across the whole bed while plants grow. Measured a month at a
+   time after the panel draws, then cached until something that shades it changes. */
 const seasonCache = new Map();
-let seasonTimer = 0;
+let seasonTimer = 0, seasonJob = null;
+/* everything that could change a bed's sun: the plan less the time of day, the selection and the bed's own plants, which don't shade it here */
+const seasonSig = o=>JSON.stringify({...S, objects:S.objects.map(x=>x === o ? {...x, plants:0} : x), date:S.date.slice(0, 7), sel:0, minutes:0, title:0});
 function bedSeason(o){
   const key = [o.id, o.x, o.y, o.w, o.h, o.rot, sceneVer, S.lat, S.lon, S.fullSun].join("|");   // sceneVer covers outline edits
   const hit = seasonCache.get(o.id);
   if(hit && hit.key === key) return hit.val;
+  if(seasonJob?.key === key) return hit ? hit.val : null;
+  const sig = seasonSig(o);
+  if(hit && hit.sig === sig){ hit.key = key; return hit.val; }
   clearTimeout(seasonTimer);
-  seasonTimer = setTimeout(()=>{
-    const val = computeBedSeason(o);
-    seasonCache.set(o.id, {key, val});
+  const job = seasonJob = {key, steps:seasonSteps(o)};
+  const step = ()=>{
+    const {done, value:val} = job.steps.next();
+    if(!done){ seasonTimer = setTimeout(step, 8); return; }
+    seasonJob = null;
+    seasonCache.set(o.id, {key, sig, val});
     if(!$("library").hidden && libKind === "plants") drawLibrary();
-    if(selected() === o){ const box = props.querySelector(".bedins"); if(box) holdPanelStill(()=>{ box.innerHTML = bedInsightsHTML(o); }); }
-  }, 60);
+    const now = selected();
+    if(now?.id === o.id){
+      inspectorHeader(now);
+      const box = props.querySelector(".bedins"), pk = props.querySelector(".plkey");
+      if(box) holdPanelStill(()=>{ box.innerHTML = bedInsightsHTML(now); if(pk) pk.innerHTML = plantKeyHTML(now); });
+      if(design){ drawPanel(); holdPanelStill(()=>drawPalette()); }      // their sun notes
+    }
+  };
+  seasonTimer = setTimeout(step, 60);
   return hit ? hit.val : null;         // the last measure stands until the new one is in
 }
-function computeBedSeason(o){
-  const saveDate = S.date, south = S.lat < 0;
+/* one month a step; the plan's date is put back between them */
+function* seasonSteps(o){
+  const year = S.date.slice(0, 4), cur = +S.date.slice(5, 7) - 1, south = S.lat < 0;
   const months = south ? [9,10,11,0,1,2,3] : [3,4,5,6,7,8,9];
   const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const cur = +saveDate.slice(5,7) - 1, a = (o.rot||0)*DEG, pts = [], fr = bedFrame(o);
+  const a = (o.rot||0)*DEG, pts = [], fr = bedFrame(o), N = 5, at = (u, v)=>{ const q = rot2(fr.cx + u*fr.w, fr.cy + v*fr.h, a); return {x:o.x+q.x, y:o.y+q.y}; };
   for(const [u,v] of [[0,0],[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]){
-    const lx = fr.cx + u*fr.w, ly = fr.cy + v*fr.h;
-    if(fr.outline && (u || v) && !pointInPoly(fr.outline, lx, ly)) continue;
-    const q = rot2(lx, ly, a); pts.push({x:o.x+q.x, y:o.y+q.y});
+    if(fr.outline && (u || v) && !pointInPoly(fr.outline, fr.cx + u*fr.w, fr.cy + v*fr.h)) continue;
+    pts.push(at(u, v));
   }
+  const spots = isPlanting(o) ? Array.from({length:N*N}, (_, i)=>at(i%N/(N-1) - .5, Math.floor(i/N)/(N-1) - .5)) : [], grid = spots.map(()=>0);
   const out = [];
-  try{
-    for(const m of months){
-      S.date = saveDate.slice(0,4)+"-"+String(m+1).padStart(2,"0")+"-15";
+  for(const m of months){
+    const saveDate = S.date, grows = m !== months[0] && m !== months[6];
+    let sum = 0;
+    try{
+      S.date = year+"-"+String(m+1).padStart(2,"0")+"-15";
       edgeCache.key = null;
       const {rise, set} = dayEdges();
-      let sum = 0;
       for(let t=rise; t<=set; t+=20){
         const c = casters(t);
         if(!c) continue;
         let f = 0;
         for(const p of pts) f += sunFraction(c, p.x, p.y, o.id);
         sum += f/pts.length*(20/60);
+        if(grows) for(let i=0;i<spots.length;i++) grid[i] += sunFraction(c, spots[i].x, spots[i].y, o.id)*(20/60)/5;
       }
-      out.push({label:names[m], v:sum, cur:m === cur});
+    } finally {
+      S.date = saveDate; edgeCache.key = null;
     }
-  } finally {
-    S.date = saveDate; edgeCache.key = null;
+    out.push({label:names[m], v:sum, cur:m === cur});
+    yield;
   }
+  if(spots.length) out.growing = {N, fr:{cx:fr.cx, cy:fr.cy, w:fr.w, h:fr.h}, grid};
   return out;
 }
 
@@ -6096,6 +6109,7 @@ function renderPanel(){
   const menu = document.activeElement?.tagName === "SELECT" && props.contains(document.activeElement) ? document.activeElement : null;
   const at = menu && Object.entries(menu.dataset)[0];
   props.innerHTML = html;
+  if(design) drawPalette();
   if(at && samePanel) [...props.querySelectorAll("select")].find(m=>m.dataset[at[0]] === at[1])?.focus({preventScroll:true});
   /* redrawing the same panel leaves it where it was scrolled to */
   if(samePanel) body.scrollTop = keepScroll;
@@ -6166,21 +6180,7 @@ const GEOKEYS = new Set(["height","spread","density","shape","evergreen","w","h"
 props.addEventListener("input", e=>{
   const o = selected();
   if(!o) return;
-  if(e.target.hasAttribute("data-plantsearch")){
-    /* filter in place so the search box keeps its focus */
-    if(!design) return;
-    design.q = e.target.value.trim().toLowerCase();
-    const host = props.querySelector(".palette");
-    if(host) host.innerHTML = paletteRowsHTML(o);
-    return;
-  }
-  if(e.target.hasAttribute("data-plantsize") || e.target.hasAttribute("data-plantcolour")){
-    if(!design) return;
-    if(e.target.hasAttribute("data-plantsize")) design.size = e.target.value; else design.colour = e.target.value;
-    const host = props.querySelector(".palette");
-    if(host){ host.innerHTML = paletteRowsHTML(o); host.scrollTop = 0; }
-    return;
-  }
+  if(design && paletteInput(e.target)) return;
   if(e.target.hasAttribute("data-cust")){ customInput(e.target); return; }
   if(e.target.hasAttribute("data-edging")){ edgingInput(o, e.target); return; }
   if(e.target.hasAttribute("data-trainon")){
@@ -6307,15 +6307,7 @@ props.addEventListener("click", e=>{
     if(st){ setStamp(st.dataset.stamp === design.stamp ? null : st.dataset.stamp); return; }
     const pv = e.target.closest("[data-plantview]");
     if(pv){ setPlantView(pv.dataset.plantview); return; }
-    const pc = e.target.closest("[data-plantcat]");
-    if(pc){
-      /* filter in place: the rest of the panel stays put */
-      design.cat = pc.dataset.plantcat;
-      props.querySelectorAll("[data-plantcat]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.plantcat === design.cat));
-      const host = props.querySelector(".palette");
-      if(host){ host.innerHTML = paletteRowsHTML(selected()); host.scrollTop = 0; }
-      return;
-    }
+    if(paletteClick(e)) return;
   }
   const btn = e.target.closest("button[data-act]");
   if(!btn) return;
@@ -7175,15 +7167,18 @@ function openLibrary(mode, kind){
     ? `<span>Replacing <b>${escapeHTML(o.name)}</b>. It keeps its place in the yard; size and shape change to the new species.</span>`
     : `<span>Pick a tree, then click the yard where it goes. Esc cancels.</span>`;
   $("library").hidden = false;
-  buildFilters();
+  $("libfilterlist").innerHTML = filtersHTML(libKind);
   drawLibrary();
   setTimeout(()=>tourTip("library"), 400);
   /* Reopen where you left off, so changing species can step along the list. */
   $("libgrid").scrollTop = libScroll[libKind];
-  setTimeout(()=>$("libsearch").focus({preventScroll:true}), 30);
+  setTimeout(()=>{ if(!look) $("libsearch").focus({preventScroll:true}); }, 30);
 }
 const libScroll = {trees:0, plants:0};
-function closeLibrary(){ libScroll[libKind] = $("libgrid").scrollTop; $("library").hidden = true; stopPictures(); }
+function closeLibrary(){
+  libScroll[libKind] = $("libgrid").scrollTop; $("library").hidden = true; stopPictures(); libNaming = null;
+  if(design) drawPalette();     // it shares the library's folder, filters and favorites
+}
 /* A tree's outline filling a small square, for icons and folders, where size is given in words. */
 function libIcon(p){
   const sh = SHAPES[p.s] || SHAPES.round, k = Math.min(54/p.h, 56/p.w), top = 60 - p.h*k;
@@ -7192,8 +7187,8 @@ function libIcon(p){
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="${cb.toFixed(1)}" x2="32" y2="60" stroke="#8A7560" stroke-width="2"/>
     <path d="${crownPath(sh.r, 32, top, cb, p.w/2*k, 20)}" fill="#${col.getHexString()}" fill-opacity=".55" stroke="${line}"/></svg>`;
 }
-function libSilhouette(p){
-  const sh = SHAPES[p.s] || SHAPES.round, k = 84/LIB_TALLEST, g = 94, cx = 140;
+function libSilhouette(p, {W = 280, H = 96, k = 84/LIB_TALLEST, person = .62} = {}){
+  const sh = SHAPES[p.s] || SHAPES.round, g = H - 2, cx = W/2;
   const top = g - p.h*k, cbFt = p.cb ?? (Number.isFinite(sh.baseFt) ? sh.baseFt : p.h*sh.base), cb = g - cbFt*k, half = p.w/2*k;
   const col = new THREE.Color(p.leaf ?? 0x46702c);
   const hex = "#"+col.getHexString(), line = "#"+col.clone().lerp(new THREE.Color(0xC9D8B8), .5).getHexString();
@@ -7206,12 +7201,12 @@ function libSilhouette(p){
       dots += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="1.6" fill="${bloom}"/>`;
     }
   }
-  return `<svg viewBox="0 0 280 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    <line x1="0" y1="94" x2="280" y2="94" stroke="#2C3631"/>
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <line x1="0" y1="${g}" x2="${W}" y2="${g}" stroke="#2C3631"/>
     <path d="${crownPath(sh.r, cx, top, cb, half, 24)}" fill="${hex}" fill-opacity=".45" stroke="${line}" stroke-width="1.1"/>
     ${dots}
-    <line x1="${cx}" y1="${cb.toFixed(1)}" x2="${cx}" y2="94" stroke="#8A7560" stroke-width="2.4"/>
-    <g transform="translate(236 82) scale(.62)" fill="rgba(236,231,218,.4)">${PERSON}</g>
+    <line x1="${cx}" y1="${cb.toFixed(1)}" x2="${cx}" y2="${g}" stroke="#8A7560" stroke-width="2.4"/>
+    <g transform="translate(${W - 4 - 6*person - (W === 280 ? 36 : 0)} ${g - 19*person}) scale(${person})" fill="rgba(236,231,218,.4)">${PERSON}</g>
   </svg>`;
 }
 function treeFound(p){
@@ -7233,7 +7228,7 @@ function pickButton(p, c){
 }
 function treeCard(p, c){
   const isCur = c.cur === p.n, count = c.here.get(p.n) || 0, cold = tooCold(p, c);
-  return `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${picBox(p, libSilhouette(p))}
+  return `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${lookable(p.n, picBox(p, libSilhouette(p)))}${marksHTML("trees", p.n)}
     <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? (count > 1 ? count+" in your yard" : "In your yard") : ""}</span></div>
     <div class="la">${escapeHTML(p.sci || "")}</div>
     <div class="ft"><div class="mt"><span>${dl(p.h)} × ${uL(p.w)}</span><span class="sh">${shadeClass(p.d)}</span>${p.bloom ? `<span class="bl">Blooms</span>` : ""}${p.z ? `<span class="zn" title="${cold ? "Not hardy in zone "+c.zone : "USDA hardiness zones"}">Zones ${p.z[0]}–${p.z[1]}</span>` : ""}</div>
@@ -7245,7 +7240,13 @@ const picBox = (p, art)=>{
   const real = prefs.treePics && TREE_PICTURES[p.n];
   return `<div class="pic${real ? " real" : ""}">${real ? `<img src="data:image/webp;base64,${real}" alt="" loading="lazy" decoding="async">` : art}</div>`;
 };
-const libTile = (attrs, pic, name, size, count, cls = "")=>`<button class="ltile${cls}" ${attrs} title="${escapeHTML(name)}, ${size}">${pic}<span class="tx"><b>${escapeHTML(name)}</b><i>${size}</i></span>${count ? `<span class="tg here" title="In your yard">${count}</span>` : ""}</button>`;
+const libTile = (kind, key, attrs, pic, name, size, count, cls = "", extra = "")=>`<div class="ltilew"><button class="ltile${cls}" ${attrs} title="${escapeHTML(name)}, ${size}">${pic}<span class="tx"><b>${escapeHTML(name)}</b><i>${size}</i></span>${extra}${count ? `<span class="tg here" title="In your yard">${count}</span>` : ""}</button>${marksHTML(kind, key, true)}</div>`;
+/* the small buttons on every plant: favorite, compare and, where its picture isn't a button, quick look */
+function marksHTML(kind, key, look){
+  const k = escapeHTML(key), fav = shelf[kind].fav.includes(key), cmp = comparing[kind].includes(key);
+  return `<span class="marks"><button data-fav="${k}" aria-pressed="${fav}" title="Favorite"><svg class="ic"><use href="#i-star"/></svg></button><button data-cmp="${k}" aria-pressed="${cmp}" title="Compare"><svg class="ic"><use href="#i-compare"/></svg></button>${look ? `<button data-look="${k}" title="Quick look"><svg class="ic"><use href="#i-eye"/></svg></button>` : ""}</span>`;
+}
+const lookable = (key, pic)=>`<button class="lookpic" data-look="${escapeHTML(key)}" title="Quick look">${pic}</button>`;
 const TREE_COLUMNS = [
   {k:"name", label:"Name", by:p=>p.n},
   {k:"h", label:"Height", by:p=>p.h, html:p=>uL(p.h), num:true},
@@ -7267,20 +7268,46 @@ const SIZE_NAMES = ["List", "Small icons", "Compact cards", "Large cards", "Extr
 const libPlace = {trees:{at:"trees", sort:null}, plants:{at:"plants", sort:null}};
 const LIB_KINDS = {
   trees:{
-    one:"tree", many:"trees", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"],["gr:-1","Fastest growing"],["gr:1","Slowest growing"]], root:treeFolders(PRESETS), found:treeFound, query:()=>lib.q,
+    one:"tree", many:"trees", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"],["gr:-1","Fastest growing"],["gr:1","Slowest growing"]], root:treeFolders(PRESETS), key:p=>p.n, find:k=>PRESETS.find(p=>p.n === k), found:treeFound, query:()=>lib.q,
     sync:()=>{}, context:treeContext, columns:TREE_COLUMNS, card:treeCard, button:pickButton,
     icon:p=>picBox(p, libIcon(p)),
-    tile:(p, c)=>libTile(c.cur === p.n ? "disabled" : `data-pick="${PRESETS.indexOf(p)}"`, picBox(p, libIcon(p)), p.n, `${dl(p.h)} × ${uL(p.w)}`, c.here.get(p.n), (tooCold(p, c) ? " cold" : "") + (c.cur === p.n ? " cur" : "")),
+    tile:(p, c)=>libTile("trees", p.n, c.cur === p.n ? "disabled" : `data-pick="${PRESETS.indexOf(p)}"`, picBox(p, libIcon(p)), p.n, `${dl(p.h)} × ${uL(p.w)}`, c.here.get(p.n), (tooCold(p, c) ? " cold" : "") + (c.cur === p.n ? " cur" : "")),
     cls:(p, c)=>c.cur === p.n ? "cur" : "", name:p=>p.n, sub:p=>p.sci
   },
   plants:{
-    one:"plant", many:"plants", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"]], root:bedFolders(PLANTS), found:p=>plantFound(p), query:()=>plib.q,
+    one:"plant", many:"plants", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"]], get root(){ return plantRoot(); }, key:p=>p.k, find:k=>{ const p = plantByKey(k); return p.k === k ? p : null; }, found:p=>plantFound(p), query:()=>plib.q,
     sync:()=>syncPlantNote(), context:()=>plantContext(), get columns(){ return PLANT_COLUMNS; }, card:(p, c)=>plantLibCard(p, c), button:(p, c)=>plantButton(p, c),
     icon:p=>`<div class="pic"><img src="${NO_PICTURE}" data-thumb="${escapeHTML(p.k)}" alt=""></div>`,
-    tile:(p, c)=>libTile(`data-plant="${escapeHTML(p.k)}"`, LIB_KINDS.plants.icon(p), p.n, `${fmtFt(p.h)} × ${fmtFt(p.w)}`, c.here.get(p.k)),
+    tile:(p, c)=>libTile("plants", p.k, `data-plant="${escapeHTML(p.k)}"`, LIB_KINDS.plants.icon(p), p.n, `${fmtFt(p.h)} × ${fmtFt(p.w)}`, c.here.get(p.k)),
     cls:()=>"", name:p=>p.n, sub:p=>p.sci
   }
 };
+/* the bed plants' folders, with the person's own varieties first when there are any */
+const PLANT_ROOT = bedFolders(PLANTS);
+function plantRoot(){
+  const own = customPlants();
+  return own.length ? {...PLANT_ROOT, items:[...own, ...PLANTS], kids:[{id:"plants/own", label:"My varieties", items:own, kids:[]}, ...PLANT_ROOT.kids]} : PLANT_ROOT;
+}
+/* ---------- favorites, recently used and the person's own folders ---------- */
+const shelf = cleanShelf(prefs.shelf), comparing = {trees:[], plants:[]};
+function saveShelf(){ prefs.shelf = shelf; savePrefs(); }
+function plantUsed(kind, key){ usedNow(shelf[kind], key); saveShelf(); }
+const shelfOf = (kind, c)=>shelfFolders(shelf[kind], LIB_KINDS[kind].find, [...c.here.keys()]);
+/* the folders from the top down to where this library stands */
+function pathOf(kind, root, mine){
+  const at = libPlace[kind].at;
+  return at.startsWith("mine/") ? [root, mine.find(f=>f.id === at)].filter(Boolean) : trail(root, at);
+}
+/* the shelf as it stands above the other folders; `live` leaves only what the filters let through */
+let libNaming = null;       // "new", or the id of the folder being renamed
+function shelfHTML(K, mine, live){
+  return mine.map(f=>{ const n = live(f).length; return `<button class="lfolder mine${n ? "" : " none"}" data-folder="${f.id}"><svg class="ic"><use href="#i-${f.icon}"/></svg><span class="tx"><b>${escapeHTML(f.label)}</b><i>${n} ${n === 1 ? K.one : K.many}</i></span></button>`; }).join("")
+    + (libNaming === "new" ? nameForm("", "Add") : `<button class="lfolder add" data-newfolder><svg class="ic"><use href="#i-plus"/></svg><span class="tx"><b>New folder</b></span></button>`);
+}
+const nameForm = (label, go)=>`<form class="nameform" data-nameform><input type="text" maxlength="32" value="${escapeHTML(label)}" placeholder="Folder name" aria-label="Folder name"><button class="btn">${go}</button></form>`;
+const SHELF_EMPTY = {"mine/fav":"No favorites yet. Use the star on any plant to keep it here.", "mine/recent":"Nothing yet. What you plant shows up here, latest first.", "mine/yard":"None in your yard yet."};
+/* a folder with nothing in it, told apart from one the filters have emptied */
+const emptyText = (K, folder)=>folder.items.length || !folder.id.startsWith("mine/") ? `No ${K.many} here match.` : SHELF_EMPTY[folder.id] || "This folder is empty. Open a plant's quick look and choose the folder there.";
 /* view size, 0 (list) to 4; older saves hold "large" or "compact" */
 function libSizeNow(){ const v = prefs.libSize; return v === "compact" ? 2 : Number.isInteger(v) ? clamp(v, 0, 4) : 3; }
 const COLOURS = [["red","Red",0xC8202A],["orange","Orange",0xE87A1C],["yellow","Yellow",0xF2C230],["pink","Pink",0xE88AB0],
@@ -7311,8 +7338,8 @@ function fitsSpot(p, c){
   const z = p.z || p.zone;
   return !(c.zone && z && (c.zone < z[0] || c.zone > z[1])) && !(c.cls && p.sun && !p.sun.includes(c.cls));
 }
-function runFilters(K, folder, c){
-  const kind = libKind, F = libFilters[kind], groups = FILTER_GROUPS[kind], stops = RANGE_STOPS[kind], last = stops.length - 1;
+function runFilters(kind, K, folder, c){
+  const F = libFilters[kind], groups = FILTER_GROUPS[kind], stops = RANGE_STOPS[kind], last = stops.length - 1;
   const shown = new Set(), counts = Object.fromEntries(groups.map(g=>[g.k, {}])), here = new Set(folder.items);
   const inRange = (v, [lo, hi])=>v >= stops[lo] && (hi === last || v <= stops[hi]);
   for(const p of K.root.items){
@@ -7325,24 +7352,24 @@ function runFilters(K, folder, c){
   const ranged = Object.values(F.range).filter(([lo, hi])=>lo > 0 || hi < last).length;
   return {shown, counts, active:(F.fits ? 1 : 0) + ranged + groups.reduce((t, g)=>t + F.sets[g.k].size, 0)};
 }
-function rangeText([lo, hi]){
-  const stops = RANGE_STOPS[libKind], top = hi === stops.length - 1;
+function rangeText(kind, [lo, hi]){
+  const stops = RANGE_STOPS[kind], top = hi === stops.length - 1;
   return top ? (lo ? `${uL(stops[lo])} and up` : "Any") : lo ? `${dl(stops[lo])}–${uL(stops[hi])}` : `Up to ${uL(stops[hi])}`;
 }
 /* The panel is built when the library opens and only updated after that, so a slider can be dragged while the list changes. */
-function buildFilters(){
-  const max = RANGE_STOPS[libKind].length - 1;
+function filtersHTML(kind){
+  const max = RANGE_STOPS[kind].length - 1;
   const range = (k, label)=>`<div class="fgroup"><div class="fh"><h2>${label}</h2><span class="num" data-says="${k}"></span></div><div class="dual">
       <input type="range" data-range="${k}" data-end="0" min="0" max="${max}" aria-label="Smallest ${label.toLowerCase()}">
       <input type="range" data-range="${k}" data-end="1" min="0" max="${max}" aria-label="Largest ${label.toLowerCase()}"></div></div>`;
-  $("libfilterlist").innerHTML = `<div class="fgroup fits"><label><b></b><input type="checkbox" class="sw" id="libfits"></label><p></p>
-      <select id="libzone" aria-label="Your hardiness zone"><option value="auto"></option>${[2,3,4,5,6,7,8,9].map(z=>`<option value="${z}">Zone ${z}</option>`).join("")}</select></div>`
+  return `<div class="fgroup fits"><label><b></b><input type="checkbox" class="sw" data-fits></label><p></p>
+      <select data-zone aria-label="Your hardiness zone"><option value="auto"></option>${[2,3,4,5,6,7,8,9].map(z=>`<option value="${z}">Zone ${z}</option>`).join("")}</select></div>`
     + range("h", "Mature height") + range("w", "Mature spread")
-    + FILTER_GROUPS[libKind].map(g=>`<div class="fgroup"><h2>${g.label}</h2><div class="fchips ${g.k}">${g.opts.map(([v, label, hex])=>
+    + FILTER_GROUPS[kind].map(g=>`<div class="fgroup"><h2>${g.label}</h2><div class="fchips ${g.k}">${g.opts.map(([v, label, hex])=>
         `<button data-f="${g.k}" data-v="${v}">${hex == null ? "" : `<i style="background:#${hex.toString(16).padStart(6, "0")}"></i>`}${label}<span></span></button>`).join("")}</div></div>`).join("");
 }
-function syncFilters(counts, active, c, says){
-  const F = libFilters[libKind], max = RANGE_STOPS[libKind].length - 1, panel = $("libfilters"), auto = placeZone();
+function syncFilters(panel, kind, counts, c){
+  const F = libFilters[kind], max = RANGE_STOPS[kind].length - 1, auto = placeZone();
   panel.querySelectorAll("button[data-f]").forEach(b=>{
     const on = F.sets[b.dataset.f].has(b.dataset.v), n = counts[b.dataset.f][b.dataset.v] || 0;
     b.setAttribute("aria-pressed", on); b.disabled = !n && !on;
@@ -7353,37 +7380,74 @@ function syncFilters(counts, active, c, says){
     const [lo, hi] = F.range[k], dual = panel.querySelector(`[data-range="${k}"]`).parentElement, [a, b] = dual.children;
     a.value = lo; b.value = hi;
     a.style.zIndex = lo === max ? 3 : "";   /* both thumbs at the top: keep the lower one reachable */
-    a.setAttribute("aria-valuetext", uL(RANGE_STOPS[libKind][lo])); b.setAttribute("aria-valuetext", hi === max ? "No limit" : uL(RANGE_STOPS[libKind][hi]));
+    a.setAttribute("aria-valuetext", uL(RANGE_STOPS[kind][lo])); b.setAttribute("aria-valuetext", hi === max ? "No limit" : uL(RANGE_STOPS[kind][hi]));
     dual.style.setProperty("--a", lo/max*100+"%"); dual.style.setProperty("--b", hi/max*100+"%");
-    panel.querySelector(`[data-says="${k}"]`).textContent = rangeText(F.range[k]);
+    panel.querySelector(`[data-says="${k}"]`).textContent = rangeText(kind, F.range[k]);
   }
-  const bed = libKind === "plants" ? c.bed : null, fits = panel.querySelector(".fits"), name = bed ? "Fits this spot" : "Fits my yard";
-  fits.querySelector("b").textContent = name;
+  const bed = kind === "plants" ? c.bed : null, fits = panel.querySelector(".fits");
+  fits.querySelector("b").textContent = fitsName(kind, c);
   fits.querySelector("p").textContent = [c.zone ? "Hardy in zone "+c.zone : "Choose your zone to use this",
     bed ? (c.cls ? SUN_LABEL[c.cls].toLowerCase()+" in the growing season, about "+c.sun.toFixed(1)+" h a day in "+bed.name : "measuring the sun in "+bed.name+"…") : ""].filter(Boolean).join(". ").replace(/\. (.)/, (m, x)=>". "+x.toUpperCase())
-    + (libKind === "plants" && !bed ? ". Select a bed to match its sun too." : "");
-  $("libfits").checked = F.fits; $("libfits").disabled = !c.zone && !c.cls && !F.fits;
-  $("libzone").options[0].textContent = auto ? `Zone ${auto}, from your location` : "Zone not set";
-  $("libzone").value = lib.zone;
+    + (kind === "plants" && !bed ? ". Select a bed to match its sun too." : "");
+  const sw = fits.querySelector("[data-fits]"), zone = fits.querySelector("[data-zone]");
+  sw.checked = F.fits; sw.disabled = !c.zone && !c.cls && !F.fits;
+  zone.options[0].textContent = auto ? `Zone ${auto}, from your location` : "Zone not set";
+  zone.value = lib.zone;
+}
+const fitsName = (kind, c)=>kind === "plants" && c.bed ? "Fits this spot" : "Fits my yard";
+/* the filters in use, each a button that takes it off */
+function tagsHTML(kind, c){
+  const F = libFilters[kind];
   const tag = (k, text, v = "")=>`<button data-tag="${k}" data-v="${v}" title="Remove this filter">${escapeHTML(text)}<svg class="ic"><use href="#i-close"/></svg></button>`;
-  const tags = [F.fits ? tag("fits", name) : "", ...[["h", "Height"], ["w", "Spread"]].map(([k, label])=>rangeText(F.range[k]) === "Any" ? "" : tag(k, label+": "+rangeText(F.range[k]).toLowerCase())),
-    ...FILTER_GROUPS[libKind].flatMap(g=>g.opts.filter(([v])=>F.sets[g.k].has(v)).map(([v, label])=>tag(g.k, {leaf:label+" leaves", flower:label+" flowers", month:"In flower in "+label, shade:label+" shade"}[g.k] || label, v)))].join("");
-  $("libtags").hidden = !active;
-  $("libtags").innerHTML = tags + `<button data-tag="all" class="all">Clear all</button>`;
-  $("libfilterbtn").innerHTML = `Filters${active ? `<b>${active}</b>` : ""}`;
-  $("libshow").textContent = "Show "+says;
-  panel.querySelector("[data-clearfilters]").hidden = !active;
+  return [F.fits ? tag("fits", fitsName(kind, c)) : "", ...[["h", "Height"], ["w", "Spread"]].map(([k, label])=>rangeText(kind, F.range[k]) === "Any" ? "" : tag(k, label+": "+rangeText(kind, F.range[k]).toLowerCase())),
+    ...FILTER_GROUPS[kind].flatMap(g=>g.opts.filter(([v])=>F.sets[g.k].has(v)).map(([v, label])=>tag(g.k, {leaf:label+" leaves", flower:label+" flowers", month:"In flower in "+label, shade:label+" shade"}[g.k] || label, v)))].join("")
+    + `<button data-tag="all" class="all">Clear all</button>`;
+}
+/* What a click or a change in a filter panel does, for either place it stands in. True when it changed a filter. */
+function filterClick(kind, e){
+  const F = libFilters[kind], b = e.target.closest("button[data-f]"), t = e.target.closest("button[data-tag]");
+  if(b) flipSet(F.sets[b.dataset.f], b.dataset.v);
+  else if(t){
+    const {tag, v} = t.dataset;
+    if(tag === "all") libFilters[kind] = noFilters(kind);
+    else if(tag === "fits") F.fits = false;
+    else if(F.range[tag]) F.range[tag] = [0, RANGE_STOPS[kind].length - 1];
+    else F.sets[tag].delete(v);
+  }
+  else if(e.target.closest("[data-clearfilters]")) libFilters[kind] = noFilters(kind);
+  else return false;
+  return true;
+}
+const flipSet = (set, v)=>{ if(!set.delete(v)) set.add(v); };
+function filterInput(kind, el){
+  const F = libFilters[kind], key = el.dataset.range;
+  if("fits" in el.dataset) F.fits = el.checked;
+  else if("zone" in el.dataset) lib.zone = el.value;
+  else if(key){
+    const r = F.range[key], end = +el.dataset.end;
+    r[end] = Math.max(end, +el.value);   // the top end stops short of zero feet
+    if(r[0] > r[1]) r[1 - end] = r[end];
+  }
+  else return false;
+  return true;
 }
 function drawLibrary(top = false){
   const K = LIB_KINDS[libKind], at = libPlace[libKind], size = libSizeNow(), details = prefs.libView === "details", grid = $("libgrid");
   K.sync();
-  const path = trail(K.root, at.at), folder = path[path.length - 1], c = K.context();
-  const {shown, counts, active} = runFilters(K, folder, c), live = f=>f.items.filter(p=>shown.has(p));
+  const c = K.context(), root = K.root, mine = shelfOf(libKind, c), path = pathOf(libKind, root, mine), folder = path[path.length - 1];
+  const {shown, counts, active} = runFilters(libKind, K, folder, c), live = f=>f.items.filter(p=>shown.has(p));
   const items = live(folder), says = n=>`${n} ${n === 1 ? K.one : K.many}`;
 
   $("libcrumbs").innerHTML = path.map((f, i)=>i < path.length - 1 ? `<button data-folder="${f.id}">${escapeHTML(f.label)}</button><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>`
-    : `<b aria-current="page">${escapeHTML(f.label)}</b>`).join("") + `<span>${says(items.length)}</span>`;
-  syncFilters(counts, active, c, says(items.length));
+    : `<b aria-current="page">${escapeHTML(f.label)}</b>`).join("") + `<span>${says(items.length)}</span>`
+    + (!folder.own ? "" : libNaming === folder.own ? nameForm(folder.label, "Rename") : `<button data-rename="${folder.own}">Rename</button><button data-dropfolder="${folder.own}">Delete folder</button>`);
+  syncFilters($("libfilters"), libKind, counts, c);
+  $("libtags").hidden = !active;
+  $("libtags").innerHTML = tagsHTML(libKind, c);
+  $("libfilterbtn").innerHTML = `Filters${active ? `<b>${active}</b>` : ""}`;
+  $("libshow").textContent = "Show "+says(items.length);
+  $("libfilters").querySelector("[data-clearfilters]").hidden = !active;
+  syncCompareBar();
   $("libsort").innerHTML = `<option value="">Sort: folder order</option>` + K.sorts.map(([v, label])=>`<option value="${v}">${label}</option>`).join("");
   $("libsort").value = at.sort ? at.sort.k+":"+at.sort.dir : "";
   if(at.sort && !$("libsort").value){   /* sorted by a column of the details view that the menu leaves out */
@@ -7398,10 +7462,11 @@ function drawLibrary(top = false){
   grid.className = (details ? "details" : "sz"+size) + (libKind === "trees" && prefs.treePics ? " pics" : "");
 
   const kids = folder.kids.map(f=>({f, list:live(f)})).filter(k=>k.list.length);
-  let html = kids.length ? `<div class="libfolders">` + kids.map(({f, list})=>`<button class="lfolder" data-folder="${f.id}">${K.icon(list[0])}<span class="tx"><b>${escapeHTML(f.label)}</b><i>${says(list.length)}</i></span></button>`).join("") + `</div>` : "";
+  let html = folder === root ? `<div class="libfolders shelf">${shelfHTML(K, mine, live)}</div>` : "";
+  if(kids.length) html += `<div class="libfolders">` + kids.map(({f, list})=>`<button class="lfolder" data-folder="${f.id}">${K.icon(list[0])}<span class="tx"><b>${escapeHTML(f.label)}</b><i>${says(list.length)}</i></span></button>`).join("") + `</div>`;
   /* searching inside a folder, or filtering it empty: say when there is more outside it */
-  if((K.query() || !items.length) && shown.size > items.length) html += `<button class="libmore" data-folder="${K.root.id}">${says(shown.size - items.length)} outside ${escapeHTML(folder.label)} also match. Show ${K.root.label.toLowerCase()}</button>`;
-  if(!items.length) html += `<p class="libempty">No ${K.many} here match.${active ? ` <button class="btn" data-clearfilters>Clear filters</button>` : ""}</p>`;
+  if((K.query() || (active && !items.length)) && shown.size > items.length) html += `<button class="libmore" data-folder="${root.id}">${says(shown.size - items.length)} outside ${escapeHTML(folder.label)} also match. Show ${root.label.toLowerCase()}</button>`;
+  if(!items.length) html += `<p class="libempty">${emptyText(K, folder)}${active ? ` <button class="btn" data-clearfilters>Clear filters</button>` : ""}</p>`;
   else if(details) html += detailsHTML(K, items, c, at.sort);
   else {
     const group = list=>`<div class="libcards">${list.map(p=>size < 2 ? K.tile(p, c) : K.card(p, c)).join("")}</div>`;
@@ -7428,25 +7493,29 @@ function sorted(K, items, sort){
 function detailsHTML(K, items, c, sort){
   const rows = sorted(K, items, sort).map(p=>({p, v:K.columns.map(col=>col.by(p))}));
   const n = sort ? K.columns.findIndex(col=>col.k === sort.k) : -1;
+  const kind = K === LIB_KINDS.trees ? "trees" : "plants";
   return `<table class="libtable"><thead><tr>${K.columns.map((col, i)=>`<th${i === n ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${col.k}" title="Sort by ${col.label.toLowerCase()}">${col.label}<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>`).join("")}<th><span class="vh">Place</span></th></tr></thead><tbody>${
-    rows.map(({p, v})=>`<tr class="${K.cls(p, c)}"><td class="nm"><div>${K.icon(p)}<span class="tx"><b>${escapeHTML(K.name(p))}</b><i>${escapeHTML(K.sub(p) || "")}</i></span></div></td>${
-      K.columns.slice(1).map((col, i)=>`<td${col.num ? ` class="num"` : ""}>${col.html(p, c, v[i+1])}</td>`).join("")}<td class="go">${K.button(p, c)}</td></tr>`).join("")}</tbody></table>`;
+    rows.map(({p, v})=>`<tr class="${K.cls(p, c)}"><td class="nm"><div>${lookable(K.key(p), K.icon(p))}<span class="tx"><b>${escapeHTML(K.name(p))}</b><i>${escapeHTML(K.sub(p) || "")}</i></span></div></td>${
+      K.columns.slice(1).map((col, i)=>`<td${col.num ? ` class="num"` : ""}>${col.html(p, c, v[i+1])}</td>`).join("")}<td class="go"><div>${marksHTML(kind, K.key(p))}${K.button(p, c)}</div></td></tr>`).join("")}</tbody></table>`;
 }
 /* Bed plants are drawn from their models as they scroll into view, a few at a
    time between frames, so the list never waits for them. */
 let picWatch = null, picTimer = 0;
 const picQueue = new Set();
 function stopPictures(){ picWatch?.disconnect(); picWatch = null; picQueue.clear(); clearTimeout(picTimer); picTimer = 0; }
-function watchPictures(){
+function watchPictures(root = $("libgrid")){
   stopPictures();
+  /* ones drawn before go straight in, so a redraw doesn't blink */
+  const todo = [...root.querySelectorAll("img[data-thumb]")].filter(el=>{ const had = thumbReady(plantByKey(el.dataset.thumb), thumbSize()); if(had) el.src = had; return !had; });
   picWatch = new IntersectionObserver(entries=>{
     for(const en of entries) if(en.isIntersecting) picQueue.add(en.target); else picQueue.delete(en.target);
     nextPicture();
-  }, {root:$("libgrid"), rootMargin:"160px"});
-  $("libgrid").querySelectorAll("img[data-thumb]").forEach(el=>picWatch.observe(el));
+  }, {root, rootMargin:"160px"});
+  todo.forEach(el=>picWatch.observe(el));
 }
 let libScrolled = 0;
-$("libgrid").addEventListener("scroll", ()=>{ libScrolled = performance.now(); }, {passive:true});
+for(const el of [$("libgrid"), props]) el.addEventListener("scroll", ()=>{ libScrolled = performance.now(); }, {passive:true, capture:true});
+const thumbSize = ()=>!$("library").hidden && libSizeNow() === 4 ? {width:640, height:480} : undefined;
 function nextPicture(){
   if(picTimer || !picQueue.size) return;
   picTimer = setTimeout(()=>{
@@ -7465,7 +7534,7 @@ function nextPicture(){
 }
 function drawPicture(el){
   try{
-    el.src = plantThumb(plantByKey(el.dataset.thumb), libSizeNow() === 4 ? {width:640, height:480} : undefined);
+    el.src = plantThumb(plantByKey(el.dataset.thumb), thumbSize());
   } catch(err){ console.warn("No picture for this plant", err); }
 }
 /* ---------- the plant library: perennials, grasses, groundcovers, shrubs ---------- */
@@ -7515,7 +7584,7 @@ function syncPlantNote(){
 const plantButton = (p, c)=>`<button class="btn" data-plant="${escapeHTML(p.k)}">${c.here.get(p.k) ? "Add more" : "Place"}</button>`;
 function plantLibCard(p, c){
   const count = c.here.get(p.k) || 0, misfit = c.cls && !p.sun.includes(c.cls);
-  return `<article class="lcard"><img class="pthumb" src="${NO_PICTURE}" data-thumb="${escapeHTML(p.k)}" alt="">
+  return `<article class="lcard">${lookable(p.k, `<img class="pthumb" src="${NO_PICTURE}" data-thumb="${escapeHTML(p.k)}" alt="">`)}${marksHTML("plants", p.k)}
     <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? count+" planted" : ""}</span></div>
     <div class="la">${escapeHTML(p.sci || "")}</div>
     ${p.note ? `<p class="nt">${escapeHTML(p.note)}</p>` : ""}
@@ -7549,7 +7618,9 @@ $("libkind").addEventListener("click", e=>{
   openLibrary("place", b.dataset.kind);
 });
 $("libgrid").addEventListener("click", e=>{
-  if(e.target.closest("[data-clearfilters]")){ clearFilters(); return; }
+  if(filterClick(libKind, e)){ drawLibrary(true); return; }
+  if(markClick(libKind, e)) return;
+  if(e.target.closest("[data-newfolder]")){ nameFolder("new"); return; }
   const fb = e.target.closest("[data-folder]");
   if(fb){ openFolder(fb.dataset.folder); return; }
   const sb = e.target.closest("[data-sort]");
@@ -7561,18 +7632,21 @@ $("libgrid").addEventListener("click", e=>{
     $("libgrid").querySelector(`[data-sort="${k}"]`)?.focus({preventScroll:true});
     return;
   }
-  const pb = e.target.closest("[data-plant]");
+  pickFrom(e);
+});
+/* a click on a Place button or a tile, in the library or in a quick look */
+function pickFrom(e){
+  const pb = e.target.closest("[data-plant]"), b = e.target.closest("[data-pick]");
+  if(!pb && !b) return;
+  closeLook();
   if(pb){ pickPlant(pb.dataset.plant); return; }
-  const b = e.target.closest("[data-pick]");
-  if(!b) return;
-  const p = PRESETS[+b.dataset.pick];
-  const o = selected();
+  const p = PRESETS[+b.dataset.pick], o = selected();
   closeLibrary();
-  if(libMode === "replace" && o && o.type === "tree"){ applyPreset(o, p); toast("Now a " + p.n); return; }
+  if(libMode === "replace" && o && o.type === "tree"){ applyPreset(o, p); plantUsed("trees", p.n); toast("Now a " + p.n); return; }
   pendingPreset = p.n;
   setTool("tree");
   toast("Click the yard to place the " + p.n);
-});
+}
 $("libclose").addEventListener("click", closeLibrary);
 $("library").addEventListener("pointerdown", e=>{ if(e.target === $("library")) closeLibrary(); });
 $("libsearch").addEventListener("input", e=>{
@@ -7582,38 +7656,12 @@ $("libsearch").addEventListener("input", e=>{
 });
 $("libsearch").addEventListener("keydown", e=>{ if(e.key === "Escape") closeLibrary(); e.stopPropagation(); });
 $("libfilters").addEventListener("click", e=>{
-  const F = libFilters[libKind], b = e.target.closest("button[data-f]");
-  if(b){
-    const set = F.sets[b.dataset.f];
-    if(!set.delete(b.dataset.v)) set.add(b.dataset.v);
-    drawLibrary(true);
-  }
+  if(filterClick(libKind, e)) drawLibrary(true);
   if(e.target.closest("[data-closefilters]")){ $("libmain").classList.remove("filtering"); $("libfilterbtn").focus(); }
-  if(e.target.closest("[data-clearfilters]")) clearFilters();
 });
-$("libfilters").addEventListener("change", e=>{
-  if(e.target.id === "libfits") libFilters[libKind].fits = e.target.checked;
-  else if(e.target.id === "libzone") lib.zone = e.target.value;
-  else return;
-  drawLibrary(true);
-});
-$("libfilters").addEventListener("input", e=>{
-  const key = e.target.dataset.range;
-  if(!key) return;
-  const r = libFilters[libKind].range[key], end = +e.target.dataset.end;
-  r[end] = Math.max(end, +e.target.value);   // the top end stops short of zero feet
-  if(r[0] > r[1]) r[1 - end] = r[end];
-  drawLibrary(true);
-});
-function clearFilters(){ libFilters[libKind] = noFilters(libKind); drawLibrary(true); }
+$("libfilters").addEventListener("input", e=>{ if(filterInput(libKind, e.target)) drawLibrary(true); });
 $("libtags").addEventListener("click", e=>{
-  const b = e.target.closest("button");
-  if(!b) return;
-  const F = libFilters[libKind], {tag, v} = b.dataset;
-  if(tag === "all") return clearFilters();
-  if(tag === "fits") F.fits = false;
-  else if(F.range[tag]) F.range[tag] = [0, RANGE_STOPS[libKind].length - 1];
-  else F.sets[tag].delete(v);
+  if(!filterClick(libKind, e)) return;
   drawLibrary(true);
   ($("libtags").querySelector("button") || $("libsort")).focus({preventScroll:true});
 });
@@ -7631,12 +7679,266 @@ $("libview").addEventListener("click", e=>{
 $("libsizer").addEventListener("input", e=>{ prefs.libSize = +e.target.value; savePrefs(); drawLibrary(); });
 $("libpics").addEventListener("change", e=>{ prefs.treePics = e.target.checked; savePrefs(); drawLibrary(); });
 function openFolder(id){
-  libPlace[libKind].at = id;
+  libPlace[libKind].at = id; libNaming = null;
   drawLibrary(true);
   const to = $("libgrid").querySelector(".lfolder,.ltile,.lcard button,td button") || $("libcrumbs").querySelector("button");
   to?.focus({preventScroll:true});
 }
-$("libcrumbs").addEventListener("click", e=>{ const b = e.target.closest("[data-folder]"); if(b) openFolder(b.dataset.folder); });
+$("libcrumbs").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  const {folder, rename, dropfolder} = b.dataset, own = shelf[libKind].folders;
+  if(folder) openFolder(folder);
+  else if(rename) nameFolder(rename);
+  else if(dropfolder && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "Delete it? The plants stay in the library"; }
+  else if(dropfolder){ shelf[libKind].folders = own.filter(f=>f.id !== dropfolder); saveShelf(); openFolder(LIB_KINDS[libKind].root.id); }
+});
+function nameFolder(which){
+  libNaming = which; drawLibrary();
+  const box = $("libbody").querySelector("[data-nameform] input");
+  box?.focus(); box?.select();
+}
+$("libbody").addEventListener("keydown", e=>{
+  if(!e.target.closest("[data-nameform]")) return;
+  if(e.key === "Escape"){ libNaming = null; drawLibrary(); }
+  e.stopPropagation();
+});
+$("libbody").addEventListener("submit", e=>{
+  e.preventDefault();
+  const label = e.target.querySelector("input").value.trim(), own = shelf[libKind].folders.find(f=>f.id === libNaming);
+  if(label && own) own.label = label;
+  else if(label) addFolder(shelf[libKind], label);
+  libNaming = null; saveShelf(); drawLibrary();
+});
+
+/* ---------- the star, compare and quick look buttons on every plant ---------- */
+function markClick(kind, e){
+  const b = e.target.closest("[data-fav],[data-cmp],[data-look]");
+  if(!b) return false;
+  const {fav, cmp, look:key} = b.dataset;
+  if(key != null) openLook(kind, key);
+  else if(fav != null){ flip(shelf[kind].fav, fav); saveShelf(); marksChanged(kind); }
+  else { compareWith(kind, cmp); marksChanged(kind); }
+  return true;
+}
+const COMPARE_MAX = 4;
+function compareWith(kind, key){
+  const list = comparing[kind];
+  if(!list.includes(key) && list.length >= COMPARE_MAX) toast(`Compare takes up to ${COMPARE_MAX} at a time. Take one out first.`);
+  else flip(list, key);
+}
+/* updates the buttons where they stand, so the list under the pointer isn't redrawn */
+function marksChanged(kind){
+  for(const host of [$("libgrid"), props, $("looksheet")]) host.querySelectorAll("[data-fav],[data-cmp]").forEach(b=>{
+    b.setAttribute("aria-pressed", "fav" in b.dataset ? shelf[kind].fav.includes(b.dataset.fav) : comparing[kind].includes(b.dataset.cmp));
+  });
+  if(!$("library").hidden){
+    const K = LIB_KINDS[libKind], box = $("libgrid").querySelector(".shelf");
+    syncCompareBar();
+    if(libPlace[libKind].at.startsWith("mine/")) drawLibrary();
+    else if(box && !libNaming){      // the folders at the top count these
+      const c = K.context(), {shown} = runFilters(libKind, K, K.root, c);
+      box.innerHTML = shelfHTML(K, shelfOf(libKind, c), f=>f.items.filter(p=>shown.has(p)));
+    }
+  }
+  else if(design) drawPalette();
+}
+/* what is picked to compare, along the foot of the library or the side panel's list */
+function compareBarHTML(kind){
+  const K = LIB_KINDS[kind], list = comparing[kind];
+  return list.length ? `<span class="picked">${list.map(k=>`<button data-uncompare="${escapeHTML(k)}" title="Take out of the comparison">${escapeHTML(K.find(k)?.n || k)}<svg class="ic"><use href="#i-close"/></svg></button>`).join("")}</span>
+    <button class="btn solid" data-compare ${list.length < 2 ? "disabled" : ""}>${list.length < 2 ? "Pick another to compare" : `Compare ${list.length}`}</button>` : "";
+}
+function syncCompareBar(){ $("libcompare").innerHTML = compareBarHTML(libKind); $("libcompare").hidden = !comparing[libKind].length; }
+function compareClick(kind, e){
+  const un = e.target.closest("[data-uncompare]");
+  if(un){ flip(comparing[kind], un.dataset.uncompare); marksChanged(kind); return true; }
+  if(e.target.closest("[data-compare]")){ openCompare(kind); return true; }
+  return false;
+}
+$("libcompare").addEventListener("click", e=>compareClick(libKind, e));
+
+/* ---------- quick look and compare ----------
+   One sheet over the library or the yard. Its pictures are drawn from the
+   plants' models as they are asked for, one at a time, and kept. */
+let look = null, lookTimer = 0, lookFrom = null;
+const LOOK_SIZE = {width:960, height:720}, COMPARE_SIZE = {width:480, height:480};
+function openLook(kind, key){ showLook({view:"look", kind, key, month:0}); }
+function openCompare(kind){ showLook({view:"compare", kind}); }
+function showLook(next){
+  if(!look) lookFrom = document.activeElement;
+  look = next;
+  $("lookover").hidden = false;
+  drawLook(); $("looksheet").scrollTop = 0;
+  $("looksheet").focus({preventScroll:true});
+}
+function closeLook(){
+  if(!look) return;
+  look = null; clearTimeout(lookTimer);
+  $("lookover").hidden = true; $("looksheet").innerHTML = "";
+  if(lookFrom?.isConnected) lookFrom.focus({preventScroll:true});
+}
+/* what there is to say about a plant, as [label, html]: the details columns, then the filters' own words */
+function factsOf(kind, p, c){
+  const K = LIB_KINDS[kind], word = k=>{ const g = FILTER_GROUPS[kind].find(x=>x.k === k); return g.of(p).map(v=>g.opts.find(o=>o[0] === v)?.[1]).filter(Boolean).join(", ") || "–"; };
+  return [...K.columns.slice(1).map(col=>[col.label, String(col.html(p, c, col.by(p)))]), ["Flower color", word("flower")], ["Leaf color", word("leaf")], ["Shape", word("form")], ["In winter", word("winter")]];
+}
+/* the nearest plants to one: kind first, then shape, color and size */
+function similarTo(kind, p, c, n = 6){
+  const K = LIB_KINDS[kind], of = Object.fromEntries(FILTER_GROUPS[kind].map(g=>[g.k, g.of])), share = (k, a, b)=>of[k](a).some(v=>of[k](b).includes(v)) ? 1 : 0;
+  const near = (a, b)=>Math.abs(Math.log(a/b)), kin = q=>kind === "trees" ? q.gn === p.gn : q.model === p.model;
+  return K.root.items.filter(q=>q !== p && !tooCold({z:q.z || q.zone}, c)).map(q=>({q, s:(kin(q) ? 2.5 : 0) + 2*share("form", p, q) + 1.5*share("leaf", p, q) + 1.5*share("flower", p, q) + share("winter", p, q) + (kind === "plants" ? share("sun", p, q) : 0) - 1.6*near(p.h, q.h) - near(p.w, q.w)}))
+    .sort((a, b)=>b.s - a.s).slice(0, n).map(x=>x.q);
+}
+function drawLook(){
+  clearTimeout(lookTimer);
+  $("looksheet").innerHTML = `<button class="ibtn big" data-closelook title="Close (Esc)"><svg class="ic"><use href="#i-close"/></svg></button>` + (look.view === "compare" ? compareHTML() : lookHTML());
+  fillThumbs();
+  drawLookPictures();
+}
+/* the small pictures of similar bed plants */
+function fillThumbs(){ $("looksheet").querySelectorAll("img[data-thumb]").forEach(el=>{ el.src = plantThumb(plantByKey(el.dataset.thumb)); }); }
+function lookHTML(){
+  const {kind, key} = look, K = LIB_KINDS[kind], p = K.find(key), c = K.context(), k = escapeHTML(key), mark = (attr, on, icon, text)=>`<button class="btn" data-${attr}="${k}" aria-pressed="${on}"><svg class="ic"><use href="#i-${icon}"/></svg>${text}</button>`;
+  const flowers = FILTER_GROUPS[kind].find(g=>g.k === "month").of(p), z = p.z || p.zone;
+  const no = [c.zone && z && (c.zone < z[0] || c.zone > z[1]) ? `Not hardy in zone ${c.zone}` : "", c.cls && p.sun && !p.sun.includes(c.cls) ? `${c.bed.name} gets ${SUN_LABEL[c.cls].toLowerCase()} while plants grow, and this wants ${sunNeeds(p).toLowerCase()}` : ""].filter(Boolean);
+  const own = shelf[kind].folders;
+  return `<div class="lookmain"><figure><div class="bigpic"></div>
+      <div class="months" role="group" aria-label="Month"><button data-month="0" aria-pressed="${!look.month}">Best</button>${FILTER_GROUPS[kind].find(g=>g.k === "winter").of(p)[0] === "ever" ? "" : `<button data-month="fall" aria-pressed="${look.month === "fall"}" title="Fall color">Fall</button>`}${MONTH_NAMES.map((m, i)=>`<button data-month="${i+1}" aria-pressed="${look.month === i+1}" class="${flowers.includes(String(i+1)) ? "fl" : ""}" title="${m}${flowers.includes(String(i+1)) ? ", in flower" : ""}" aria-label="${m}">${m.slice(0, 3)}</button>`).join("")}</div></figure>
+    <div class="lookside"><h1 id="looktitle">${escapeHTML(p.n)}</h1><div class="la">${escapeHTML(p.sci || "")}</div>
+      ${p.note ? `<p>${escapeHTML(p.note)}</p>` : ""}${no.length ? `<p class="wr">${escapeHTML(no.join(". "))}.</p>` : ""}
+      <dl>${factsOf(kind, p, c).map(([a, b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
+      <div class="lookacts">${K.button(p, c)}${mark("fav", shelf[kind].fav.includes(key), "star", "Favorite")}${mark("cmp", comparing[kind].includes(key), "compare", "Compare")}</div>
+      <div class="lookfolders"><h2>My folders</h2><div class="fchips">${own.map(f=>`<button data-tofolder="${f.id}" aria-pressed="${f.items.includes(key)}">${escapeHTML(f.label)}</button>`).join("")}${look.naming ? nameForm("", "Add") : `<button data-newfolder><svg class="ic"><use href="#i-plus"/></svg>New folder</button>`}</div></div></div></div>
+    <h2>Similar ${K.many}</h2><div class="libfolders similar">${similarTo(kind, p, c).map(q=>`<button class="lfolder" data-look="${escapeHTML(K.key(q))}">${K.icon(q)}<span class="tx"><b>${escapeHTML(q.n)}</b><i>${kind === "trees" ? `${dl(q.h)} × ${uL(q.w)}` : `${fmtFt(q.h)} × ${fmtFt(q.w)}`}</i></span></button>`).join("")}</div>
+    <div class="lookbar">${compareBarHTML(kind)}</div>`;
+}
+/* the box every plant of a comparison is drawn in, so their sizes can be told apart */
+const compareFrame = list=>({h:Math.max(...list.map(p=>p.h)), w:Math.max(...list.map(p=>p.w))});
+function compareHTML(){
+  const {kind} = look, K = LIB_KINDS[kind], c = K.context(), list = comparing[kind].map(K.find).filter(Boolean);
+  const facts = list.map(p=>factsOf(kind, p, c)), frame = compareFrame(list), k = Math.min(186/frame.h, 212/frame.w);
+  const art = p=>kind === "plants" ? "" : libSilhouette(p, {W:240, H:200, k, person:5.7*k/19});
+  return `<h1 id="looktitle">Compare ${K.many}</h1><p class="sub">Full-grown and all at one scale. ${kind === "trees" ? "The figure is 5 ft 8 in tall." : "Each band on the stake is a foot."}</p>
+    ${kind === "trees" ? `<label class="picswitch"><input type="checkbox" class="sw" data-lookpics ${prefs.treePics ? "checked" : ""}>Real pictures</label>` : ""}
+    <div class="cmpwrap"><table class="cmp"><thead><tr><th></th>${list.map(p=>`<th scope="col"><div class="cmppic" data-draw="${escapeHTML(K.key(p))}">${art(p)}</div><b>${escapeHTML(p.n)}</b><i>${escapeHTML(p.sci || "")}</i></th>`).join("")}</tr></thead>
+    <tbody>${facts[0].map(([label], i)=>`<tr class="${facts.every(f=>f[i][1] === facts[0][i][1]) ? "same" : ""}"><th scope="row">${label}</th>${facts.map(f=>`<td>${f[i][1]}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tfoot><tr><th></th>${list.map(p=>`<td>${K.button(p, c)}<button class="btn" data-uncompare="${escapeHTML(K.key(p))}">Take out</button></td>`).join("")}</tr></tfoot></table></div>`;
+}
+function drawLookPictures(){
+  const {kind, view, key, month} = look, K = LIB_KINDS[kind], jobs = [], put = (el, url)=>{ el.innerHTML = `<img src="${url}" alt="">`; el.classList.remove("wait"); };
+  if(view === "look"){
+    const p = K.find(key), el = $("looksheet").querySelector(".bigpic");
+    /* the stored picture stands in until the large one is drawn */
+    if(kind === "trees" && TREE_PICTURES[p.n] && !el.firstChild) put(el, "data:image/webp;base64,"+TREE_PICTURES[p.n]);
+    el.classList.add("wait");
+    jobs.push(()=>put(el, kind === "trees" ? (month ? presetInMonth(p, month, LOOK_SIZE) : presetPicture(p, LOOK_SIZE))
+      : plantThumb(p, {...LOOK_SIZE, season:month ? onMonth(month, null, plantSeason) : undefined})));
+  }
+  else if(kind === "plants" || prefs.treePics){
+    const frame = compareFrame(comparing[kind].map(K.find).filter(Boolean));
+    $("looksheet").querySelectorAll("[data-draw]").forEach(el=>{
+      const p = K.find(el.dataset.draw);
+      el.classList.add("wait");
+      jobs.push(()=>put(el, kind === "trees" ? presetPicture(p, {...COMPARE_SIZE, frame}) : plantThumb(p, {...COMPARE_SIZE, frame})));
+    });
+  }
+  const next = ()=>{
+    const job = jobs.shift();
+    if(!job) return;
+    try{ job(); } catch(err){ console.warn("No picture for this plant", err); }
+    lookTimer = setTimeout(next, 16);
+  };
+  lookTimer = setTimeout(next, 40);      // after the sheet itself has been painted
+}
+$("lookover").addEventListener("pointerdown", e=>{ if(e.target === $("lookover")) closeLook(); });
+$("lookover").addEventListener("keydown", e=>{
+  if(e.key === "Escape"){ if(look.naming){ look.naming = false; drawLook(); } else closeLook(); }
+  e.stopPropagation();
+});
+$("looksheet").addEventListener("click", e=>{
+  if(e.target.closest("[data-closelook]")){ closeLook(); return; }
+  const {kind} = look, mb = e.target.closest("[data-month]"), fb = e.target.closest("[data-tofolder]");
+  if(mb){
+    look.month = mb.dataset.month === "fall" ? "fall" : +mb.dataset.month;
+    $("looksheet").querySelectorAll("[data-month]").forEach(b=>b.setAttribute("aria-pressed", b === mb));
+    clearTimeout(lookTimer); drawLookPictures();
+  }
+  else if(fb){
+    fb.setAttribute("aria-pressed", flip(shelf[kind].folders.find(f=>f.id === fb.dataset.tofolder).items, look.key));
+    saveShelf(); marksChanged(kind);
+  }
+  else if(e.target.closest("[data-newfolder]")){ look.naming = true; drawLook(); $("looksheet").querySelector("[data-nameform] input").focus(); }
+  else if(compareClick(kind, e)){ if(look.view === "compare" && !comparing[kind].length) closeLook(); else if(e.target.closest("[data-uncompare]")) drawLook(); }
+  else if(markClick(kind, e)){ const bar = $("looksheet").querySelector(".lookbar"); if(bar) bar.innerHTML = compareBarHTML(kind); }
+  else pickFrom(e);
+});
+$("looksheet").addEventListener("submit", e=>{
+  e.preventDefault();
+  const f = addFolder(shelf[look.kind], e.target.querySelector("input").value);
+  if(f && !f.items.includes(look.key)) f.items.push(look.key);
+  look.naming = false; saveShelf(); marksChanged(look.kind); drawLook();
+});
+$("looksheet").addEventListener("change", e=>{
+  if(!("lookpics" in e.target.dataset)) return;
+  prefs.treePics = e.target.checked; savePrefs(); drawLook();
+  if(!$("library").hidden) drawLibrary();
+});
+
+/* ---------- the library beside the bed ----------
+   A small version in the designer's panel. It stands in the same folder, with
+   the same search, filters, sorting and favorites as the full one. */
+function drawPalette(top = false){
+  const host = props.querySelector(".palette"), bar = props.querySelector(".palbar"), panel = props.querySelector(".palfilters");
+  if(!design || !host) return;
+  const K = LIB_KINDS.plants, at = libPlace.plants, c = K.context(), root = K.root, mine = shelfOf("plants", c), path = pathOf("plants", root, mine), folder = path[path.length - 1];
+  const {shown, counts, active} = runFilters("plants", K, folder, c), live = f=>f.items.filter(p=>shown.has(p)), items = live(folder);
+  const icons = !!prefs.palIcons, fits = fitsName("plants", c), sorts = [["", "Folder order"], ...K.sorts], sort = at.sort ? at.sort.k+":"+at.sort.dir : "";
+  if(!sorts.some(s=>s[0] === sort)) sorts.push([sort, K.columns.find(col=>col.k === at.sort.k).label]);
+  const held = bar.contains(document.activeElement) ? document.activeElement : null, again = held && Object.keys(held.dataset).map(k=>`[data-${k}="${CSS.escape(held.dataset[k])}"]`).join("");
+  bar.innerHTML = `<nav class="palcrumbs" aria-label="Folders">${path.map((f, i)=>i < path.length - 1 ? `<button data-folder="${f.id}">${escapeHTML(f.label)}</button><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>` : `<b aria-current="page">${escapeHTML(f.label)}</b>`).join("")}<span>${items.length}</span></nav>
+    <div class="paltools"><button class="btn" data-palfilters="" aria-expanded="${!!design.filters}">Filters${active ? `<b>${active}</b>` : ""}</button>
+      <select data-palsort="" aria-label="Sort">${sorts.map(([v, label])=>`<option value="${v}"${v === sort ? " selected" : ""}>${label}</option>`).join("")}</select>
+      <div class="seg tiny" role="group" aria-label="View"><button data-palview="list" aria-pressed="${!icons}" title="List" aria-label="List"><svg class="ic"><use href="#i-list"/></svg></button><button data-palview="icons" aria-pressed="${icons}" title="Icons" aria-label="Icons"><svg class="ic"><use href="#i-grid"/></svg></button></div></div>
+    ${active ? `<div class="paltags">${tagsHTML("plants", c)}</div>` : ""}`;
+  if(again) bar.querySelector(again)?.focus({preventScroll:true});
+  syncFilters(panel, "plants", counts, c);
+  const small = (f, n)=>`<button class="palfolder" data-folder="${f.id}">${f.icon ? `<svg class="ic"><use href="#i-${f.icon}"/></svg>` : ""}<b>${escapeHTML(f.label)}</b><i>${n}</i></button>`;
+  const kids = folder.kids.map(f=>({f, list:live(f)})).filter(k=>k.list.length);
+  const tile = p=>libTile("plants", p.k, `data-stamp="${escapeHTML(p.k)}" aria-pressed="${design.stamp === p.k}"`, K.icon(p), p.n, icons ? plantSize(p).replace(/ tall · (.*) wide/, " × $1") : `${plantSize(p)} · ${bloomText(p)}`, c.here.get(p.k), "",
+    c.cls && !p.sun.includes(c.cls) ? `<span class="pwarn" title="${escapeHTML(c.bed.name)} gets ${SUN_LABEL[c.cls].toLowerCase()} while plants grow; this wants ${sunNeeds(p).toLowerCase()}">${sunNeeds(p)}</span>` : "");
+  const group = list=>`<div class="libcards">${list.map(tile).join("")}</div>`;
+  const folders = (folder === root ? mine.map(f=>[f, live(f).length]).filter(([f, n])=>n).map(([f, n])=>small(f, n)).join("") : "") + kids.map(k=>small(k.f, k.list.length)).join("");
+  let html = folders ? `<div class="palfolders">${folders}</div>` : "";
+  if((K.query() || (active && !items.length)) && shown.size > items.length) html += `<button class="libmore" data-folder="${root.id}">${shown.size - items.length} more outside ${escapeHTML(folder.label)}. Show all plants</button>`;
+  if(!items.length) html += `<p class="hint">${emptyText(K, folder)}</p>`;
+  else if(at.sort || !kids.length) html += group(sorted(K, items, at.sort));
+  else html += kids.map(({f, list})=>`<div class="palhead">${escapeHTML(f.label)}</div>${group(list)}`).join("");
+  const scroll = host.scrollTop;
+  host.className = "palette "+(icons ? "sz1" : "sz0");
+  host.innerHTML = html + `<div class="palcompare">${compareBarHTML("plants")}</div>`;
+  host.scrollTop = top ? 0 : scroll;
+  if($("library").hidden) watchPictures(host);
+}
+/* typing, sliding or choosing in the panel's own browser; true when that was it */
+function paletteInput(el){
+  if(el.hasAttribute("data-plantsearch")) plib.q = el.value.trim().toLowerCase();
+  else if("palsort" in el.dataset){ const [k, dir] = el.value.split(":"); libPlace.plants.sort = k ? {k, dir:+dir} : null; }
+  else if(!filterInput("plants", el)) return false;
+  drawPalette(true);
+  return true;
+}
+function paletteClick(e){
+  if(markClick("plants", e) || compareClick("plants", e)) return true;
+  const fb = e.target.closest("[data-folder]"), vb = e.target.closest("[data-palview]");
+  if(e.target.closest("[data-palfilters]")){ design.filters = !design.filters; props.querySelector(".palfilters").hidden = !design.filters; drawPalette(); return true; }
+  if(vb){ prefs.palIcons = vb.dataset.palview === "icons"; savePrefs(); }
+  else if(fb) libPlace.plants.at = fb.dataset.folder;
+  else if(!filterClick("plants", e)) return false;
+  drawPalette(true);
+  return true;
+}
+
 
 /* ---------- lot plan, fence tiles and the north dial in the Lot pane ---------- */
 const FENCE_ICONS = {
@@ -7957,6 +8259,7 @@ document.addEventListener("keydown", e=>{
       return;
     }
   }
+  if(look){ if(e.key === "Escape") closeLook(); return; }
   if(!$("library").hidden){ if(e.key === "Escape") closeLibrary(); return; }
   if(obsMode){
     if(e.key === "Escape"){ e.preventDefault(); if(flying()) setObsMode("orbit"); else exitObserve(); return; }
