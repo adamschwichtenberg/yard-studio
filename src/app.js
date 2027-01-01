@@ -19,7 +19,8 @@ import { store, newPlanId, canUseFiles, pickSaveFile, pickOpenFile, filePermissi
 import { PLANTS, CATEGORIES, plantByKey, symbolColor, sunClass, SUN_LABEL, sunNeeds, bloomText, bedLegend, winterHabit, setCustomPlants, customPlants } from "./garden/plants.js";
 import { symbolPath, MODELS } from "./garden/models.js";
 import { plantThumb } from "./garden/thumbs.js";
-import { treeThumb } from "./botany/treeThumbs.js";
+import { treeThumb } from "./botany/treeThumbs.js";      // only for scripts/tree-pictures.mjs; not in the built app
+import TREE_PICTURES from "./botany/treePictures.json";
 import { treeFolders, bedFolders, trail } from "./plantFolders.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
          elevationSVG as wallElevationSVG, planSVG, opLeft, tFromLeft, headroom } from "./house.js";
@@ -1343,9 +1344,9 @@ function bloomDays(p){
   const out = mdDay(leafDates(t).out);
   return {from:out + orn.from, to:out + orn.to, orn};
 }
-/* The library's picture of a preset: grown up, and in flower if it has a show to put on. */
+/* Draws the library's picture of a preset for scripts/tree-pictures.mjs: grown up, and in flower if it has a show to put on. */
 function presetPicture(p){
-  const t = presetTree(p, 1), orn = p.bloom && bloomDays(p)?.orn;
+  const t = presetTree(p, 1), orn = p.bloom && p.gn !== "Maples" && bloomDays(p)?.orn;   // a maple is known by its leaves, not its flowers
   const at = orn && !orn.md ? orn.from + (orn.to - orn.from)*.4 : 60;
   const md = orn?.md ? new Date((mdDay(orn.md[0]) + (mdDay(orn.md[1]) - mdDay(orn.md[0]))*.4)*86400000).toISOString().slice(5, 10) : undefined;
   return treeThumb(p.n, t, {bare:at < 0, season:{grow:clamp(at/16, 0, 1), fall:0, drop:0, day:at, md, sinceDrop:-99},
@@ -7242,7 +7243,11 @@ function treeCard(p, c){
       ${pickButton(p, c)}</div>
   </article>`;
 }
-const picBox = (p, art)=>`<div class="pic" data-tree="${PRESETS.indexOf(p)}">${art}</div>`;
+/* a tree's stored picture where real pictures are on, else its outline */
+const picBox = (p, art)=>{
+  const real = prefs.treePics && TREE_PICTURES[p.n];
+  return `<div class="pic${real ? " real" : ""}">${real ? `<img src="data:image/webp;base64,${real}" alt="" loading="lazy" decoding="async">` : art}</div>`;
+};
 const libTile = (attrs, pic, name, size, count, cls = "")=>`<button class="ltile${cls}" ${attrs} title="${escapeHTML(name)}, ${size}">${pic}<span class="tx"><b>${escapeHTML(name)}</b><i>${size}</i></span>${count ? `<span class="tg here" title="In your yard">${count}</span>` : ""}</button>`;
 const TREE_COLUMNS = [
   {k:"name", label:"Name", by:p=>p.n},
@@ -7330,20 +7335,18 @@ function detailsHTML(K, items, c, sort){
     rows.map(({p, v})=>`<tr class="${K.cls(p, c)}"><td class="nm"><div>${K.icon(p)}<span class="tx"><b>${escapeHTML(K.name(p))}</b><i>${escapeHTML(K.sub(p) || "")}</i></span></div></td>${
       K.columns.slice(1).map((col, i)=>`<td${col.num ? ` class="num"` : ""}>${col.html(p, c, v[i+1])}</td>`).join("")}<td class="go">${K.button(p, c)}</td></tr>`).join("")}</tbody></table>`;
 }
-/* Pictures are drawn from the models as they scroll into view, one at a time
-   between frames, so the list never waits for them. A tree shows its outline
-   until its picture is ready. */
+/* Bed plants are drawn from their models as they scroll into view, a few at a
+   time between frames, so the list never waits for them. */
 let picWatch = null, picTimer = 0;
 const picQueue = new Set();
 function stopPictures(){ picWatch?.disconnect(); picWatch = null; picQueue.clear(); clearTimeout(picTimer); picTimer = 0; }
 function watchPictures(){
   stopPictures();
-  const sel = "img[data-thumb]" + (prefs.treePics ? ",.pic[data-tree]" : "");
   picWatch = new IntersectionObserver(entries=>{
     for(const en of entries) if(en.isIntersecting) picQueue.add(en.target); else picQueue.delete(en.target);
     nextPicture();
   }, {root:$("libgrid"), rootMargin:"160px"});
-  $("libgrid").querySelectorAll(sel).forEach(el=>picWatch.observe(el));
+  $("libgrid").querySelectorAll("img[data-thumb]").forEach(el=>picWatch.observe(el));
 }
 let libScrolled = 0;
 $("libgrid").addEventListener("scroll", ()=>{ libScrolled = performance.now(); }, {passive:true});
@@ -7365,8 +7368,7 @@ function nextPicture(){
 }
 function drawPicture(el){
   try{
-    if(el.dataset.thumb) el.src = plantThumb(plantByKey(el.dataset.thumb), libSizeNow() === 4 ? {width:640, height:480} : undefined);
-    else { const img = new Image(); img.alt = ""; img.src = presetPicture(PRESETS[+el.dataset.tree]); el.replaceChildren(img); }
+    el.src = plantThumb(plantByKey(el.dataset.thumb), libSizeNow() === 4 ? {width:640, height:480} : undefined);
   } catch(err){ console.warn("No picture for this plant", err); }
 }
 /* ---------- the plant library: perennials, grasses, groundcovers, shrubs ---------- */

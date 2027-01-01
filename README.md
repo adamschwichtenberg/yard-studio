@@ -102,7 +102,7 @@ All of the original planner's features are here, in a quieter "field notebook" i
 - **Species library:** every tree drawn to the same scale.
   - Browse by folder, like a file explorer: Conifers → Spruces → Blue spruces, with a count on each and a trail back. Folders are filed by genus and botanical name in `src/plantFolders.js`.
   - Drag the size slider from a list to extra large cards, or switch to **Details** and click a column to sort by size, growth, zone or flowering.
-  - Turn on **Real pictures** to swap the outlines for each tree's 3D model. They are drawn on your device as you scroll (`src/botany/treeThumbs.js`), so they add nothing to the app's size.
+  - Turn on **Real pictures** to swap the outlines for each tree's 3D model. They are small stored pictures (`src/botany/treePictures.json`); after adding a tree or changing a model, run `npm run tree-pictures` to redraw them.
   - Filter by type, mature height, shade density, flowering and hardiness zone (taken from the yard's location, or pick one), or search.
   - **Large** or **Compact** cards; compact fits about twice as many trees on screen.
   - Tags flag invasive species and emerald ash borer risk.

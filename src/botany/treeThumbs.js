@@ -1,9 +1,7 @@
 /* ============================================================ tree pictures
-   Small studio renders of single trees for the species library, drawn from the
-   same models as the yard. Nothing is stored in the app: a picture is drawn
-   when its card scrolls into view and kept in memory until the page closes.
-   One hidden WebGL canvas is reused for every picture, and the grown tree is
-   thrown away as soon as it is drawn. */
+   Studio renders of single trees, drawn from the same models as the yard.
+   scripts/tree-pictures.mjs shrinks them into treePictures.json, which is what
+   the species library shows; this file is not part of the built app. */
 import * as THREE from "three";
 import { TreeLibrary } from "./library.js";
 import { dropShoots, shootKeys } from "./needles.js";
