@@ -186,6 +186,8 @@ In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging
 
 Turn on **Advanced: yard slope** in the Lot panel. Turning it off shows the yard level and keeps the slope.
 
+![A back yard that falls 5 ft, with its slope line and settings](docs/yard-slope.jpg)
+
 - **Slope line:** draw it the way the ground runs, set how far it falls or rises, and how much steeper it gets along the way. The land past its far end stays at that height.
 - **Height pin:** sets the ground's height at one spot and blends out around it.
 - Each has a dot on the yard that moves it and a label you pull up or down. Level lines show the shape of the lawn while you work.
