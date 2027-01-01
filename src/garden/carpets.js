@@ -78,9 +78,9 @@ export function cushion(P, p, o){
   const fs = o.flowerSize ?? .15, lift = o.stand ?? 0, ftex = o.flowerTex || (o.flower === "daisy" ? "flower:daisy" : "flower:single");
   S.points(count((o.cover ?? .35)*S.area/(fs*fs*.55), 14, 760), 1.01).forEach(({q, nr, az}, i)=>{
     const d = nr.clone().add(V(r() - .5, .15, r() - .5).multiplyScalar(.7)).normalize(), c = q.clone().addScaledVector(d, fs*.15);
-    if(lift){ c.copy(q).addScaledVector(nr.clone().lerp(UP, .6), lift*(.5 + .7*r())); P.tube("stem", [q.clone().addScaledVector(nr, -s), c], .005, .004, 3); }
+    if(lift){ c.copy(q).addScaledVector(nr.clone().lerp(UP, .6), lift*(.5 + .7*r())); P.tube("scape", [q.clone().addScaledVector(nr, -s), c], .005, .004, 3); }
     const k = fs*(.8 + .35*r());
     P.fan("flower", ftex, c, d, k/2, o.cup ?? (o.flower === "daisy" ? .12 : -.25), {seg:fs > .17 ? 9 : 7});
-    if(o.buds && i%2){ const b = c.clone().add(polar(az + r()*6, fs*.6, -fs*.1*r())); P.tube("stem", [q, b], .005, .004, 3); P.ball("flower", "flower:core", b, fs*.2, .9); }
+    if(o.buds && i%2){ const b = c.clone().add(polar(az + r()*6, fs*.6, -fs*.1*r())); P.tube("scape", [q, b], .005, .004, 3); P.ball("flower", "flower:core", b, fs*.2, .9); }
   });
 }

@@ -4,10 +4,16 @@
    plants.js is a preset on one of them: a model key, a size in feet, colours
    and a few model options. No variety has its own mesh.
 
-   Built the way the trees are: alpha-tested cards carrying procedural leaf
-   and flower textures (plantTextures.js), tubes for stems and twigs. Shrubs
-   are dense because foliage sits at every depth, not because of a solid
-   core. Each plant comes out as a few merged geometries, one per layer:
+   Built from single leaves, petals and florets: small alpha-tested cards and
+   strips carrying procedural textures (plantTextures.js), tubes for stems and
+   twigs. This file holds the Plant class with its shared generators, the
+   flower heads and the registry; the growth forms live in
+     shrubs.js      stems, limbs and a shoot for every leaf whorl
+     perennials.js  hostas, daylilies, grasses, lilies
+     carpets.js     groundcover mats and flowering domes
+     border.js      astilbes, ferns, onions, irises, columbines
+     evergreens.js  mugo pines, yews, globe arborvitae
+   Each plant comes out as a few merged geometries, one per layer:
 
      role "leaf"    textured foliage, takes the plant's foliage colours
      role "flower"  textured blooms, takes its flower colours; drawn only in
@@ -16,19 +22,21 @@
                     canes. What is left of a shrub in winter.
      role "scape"   a flower stalk: like "stem", but only there while the
                     flowers or their dried heads are
+     role "mass"    the dark inside of a dense plant, so gaps do not show daylight
      role "wood"    plain tubes in bark brown: the trunk of a patio tree
 
    beds.js gives every layer a material for the date and instances it, so a
    kind of plant costs a handful of draw calls however often it repeats.
 
    To add a growth form: write a function (P, p, o) that calls the generators
-   below (rosette, tuft, dome, stalks, bush, canes) and register it in MODELS
+   below or in those files and register it in MODELS
    with a label and a plan symbol. `P` is the plant being built, `p` the
    catalog entry and `o` its `opt` object. */
 import * as THREE from "three";
 import { V, UP, GOLD, TAU, clamp, lerp, perp, polar } from "./plantMath.js";
 import { branched, branchedFronds } from "./shrubs.js";
 import { hosta, daylily, grass, plume, lilyTruss } from "./perennials.js";
+import { evergreen } from "./evergreens.js";
 import { mat, cushion } from "./carpets.js";
 import { astilbe, allium, iris, columbine } from "./border.js";
 
@@ -380,8 +388,6 @@ class Plant {
       }
       case "spike": this.floretSpike(pos, dir, size, size*(o.wide ?? .3)*.22, {n:22}); break;
       case "plume": this.cross(F, o.tex || "flower:plume", pos, dir, size*(o.wide ?? .5), size, 2, {normal:dir.clone().lerp(UP, .5).normalize()}); break;
-      case "wand":  this.cross(F, o.tex || "flower:bells", pos, dir, size*(o.wide ?? .5), size, 2, {normal:UP}); break;
-      case "flag":  this.cross(F, "flower:flag", pos.clone().addScaledVector(dir, -size*.45), dir, size, size, 2, {normal:UP}); break;
       case "dome": {
         /* a phlox panicle: five-petalled flowers over a low dome, a few on their own below it */
         const c = pos.clone().addScaledVector(dir, size*.08), rad = size*.45;
@@ -482,27 +488,6 @@ class Plant {
   }
 
   /* ---------- generators ---------- */
-  /* leaves arching out from the crown: hosta, daylily, grass, iris.
-     len: leaf length (ft); lift: angle at the base above the ground (rad);
-     arch: how far it curls back down over its length (rad) */
-  rosette({tex, n, len, lift = 1, arch = 1, width, r0 = .04, jitter = .25, fanned = false, segs = 5, role = "leaf", cup}){
-    const r = this.rnd;
-    for(let i = 0; i < n; i++){
-      const az = fanned ? (i%2 ? 0 : Math.PI) + (r() - .5)*.5 : i*GOLD + r()*.4;
-      const L = len*(1 - jitter*r()), e0 = lift*(1 - .25*r()) + (fanned ? 0 : (i/n - .5)*.2), ar = arch*(.8 + .4*r());
-      const out = V(Math.cos(az), 0, Math.sin(az)), side = V(-out.z, 0, out.x);
-      const start = fanned ? ((i - n/2)/n)*this.W*.3 : 0;
-      let q = out.clone().multiplyScalar(r0*(1 + r())).addScaledVector(side, start);
-      const pts = [q.clone()];
-      for(let s = 1; s <= segs; s++){
-        const th = e0 - ar*(s - .5)/segs;
-        q = q.clone().addScaledVector(out, Math.cos(th)*L/segs).addScaledVector(UP, Math.sin(th)*L/segs);
-        if(q.y < .02) q.y = .02;
-        pts.push(q);
-      }
-      this.ribbon(role, tex, pts, width, side, {cup});
-    }
-  }
   /* shoots standing in a clump and leaning outward: leafy stems, grass tufts */
   tuft({tex, n, w, h, ring, lean = .5, crossed = false, y = 0}){
     const r = this.rnd;
@@ -527,171 +512,6 @@ class Plant {
       const base = surf.addScaledVector(dir, -s*sink);
       if(base.y < 0) base.y = 0;
       this.card(role, tex, base, dir, V(-nrm.z, .2, nrm.x).applyAxisAngle(nrm, r()*TAU), s, s);
-    }
-  }
-  /* small flowers dotted over a dome */
-  dots({n, size, rx, ry, y0 = 0, cap = 1.3, type = "single", tex, droop}){
-    const r = this.rnd;
-    for(let i = 0; i < n; i++){
-      const ph = Math.acos(1 - (i + .5)/n*(1 - Math.cos(cap))), th = .9 + i*GOLD + r()*.5;
-      const nrm = V(Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th));
-      const pos = V(nrm.x*rx*1.02, y0 + nrm.y*ry*1.03 + size*.1, nrm.z*rx*1.02);
-      this.head(type, pos, nrm.lerp(UP, .35).normalize(), size*(.8 + .4*r()), {tex, droop});
-    }
-  }
-  /* flowering stems rising from the clump */
-  stalks({n, h, ring, spread, thick = .012, bend = .25, leaves, head, heads = 1, nod = 0, role = "stem"}){
-    const r = this.rnd, tips = [];
-    for(let i = 0; i < n; i++){
-      const az = i*GOLD + r()*.6, f = Math.sqrt((i + .4)/n), hh = lerp(h[0], h[1], 1 - f*.6 + (r() - .5)*.3);
-      const out = V(Math.cos(az), 0, Math.sin(az));
-      const a = out.clone().multiplyScalar(ring*f), b = out.clone().multiplyScalar(spread*f*(.8 + .4*r())).setY(clamp(hh, h[0], h[1]));
-      const mid = a.clone().lerp(b, .5).addScaledVector(out, -bend*spread*f*.5).setY(b.y*.55);
-      const pts = [];
-      for(let k = 0; k <= 4; k++){ const t = k/4; pts.push(V(a.x*(1-t)*(1-t) + mid.x*2*(1-t)*t + b.x*t*t, a.y*(1-t)*(1-t) + mid.y*2*(1-t)*t + b.y*t*t, a.z*(1-t)*(1-t) + mid.z*2*(1-t)*t + b.z*t*t)); }
-      this.tube(role, pts, thick, thick*.6, 4);
-      const tipDir = V().subVectors(pts[4], pts[3]).normalize();
-      if(leaves){
-        for(let k = 0; k < leaves.n; k++){
-          const t = lerp(leaves.from ?? .15, leaves.to ?? .8, (k + .5)/leaves.n), q = pts[0].clone().lerp(pts[4], t).lerp(mid, 2*t*(1-t)*.6);
-          const la = az + (k%2 ? 1 : -1)*1.3 + k*1.1, lo = V(Math.cos(la), .55, Math.sin(la)).normalize();
-          this.card("leaf", leaves.tex, q, lo, UP, leaves.size*(1 - t*.35), leaves.size*(1 - t*.35));
-        }
-      }
-      if(head){
-        for(let k = 0; k < heads; k++){
-          const d = k ? tipDir.clone().applyAxisAngle(UP, k*GOLD).lerp(V(Math.cos(az + k*2.1), .5, Math.sin(az + k*2.1)), .55).normalize() : tipDir.clone().lerp(out, nod).normalize();
-          const q = k ? pts[4].clone().addScaledVector(d, head.size*.3).addScaledVector(UP, -head.size*.25*k) : pts[4];
-          this.head(head.type, q, head.face === "out" ? d.clone().lerp(out, .5).lerp(UP, .25).normalize() : d, head.size*(.85 + .3*r()), head);
-        }
-      }
-      tips.push(pts[4]);
-    }
-    return tips;
-  }
-  /* a sprig of leaves: a card three rows long whose tip bends away from `face`,
-     so foliage reads as shoots with a curve to them, not as flat plates */
-  sprig(role, tex, base, dir, face, w, h, o = {}){
-    const B = this.buf(role, tex), rnd = o.rnd ?? this.rnd();
-    let side = V().crossVectors(face, dir);
-    if(side.lengthSq() < 1e-6) side = perp(dir);
-    side.normalize();
-    const fn = V().crossVectors(dir, side).normalize(), bend = o.bend ?? .22, own = o.own ?? .4;
-    const i0 = B.count;
-    for(let j = 0; j <= 2; j++){
-      const v = j/2, c = base.clone().addScaledVector(dir, h*v).addScaledVector(fn, -bend*h*v*v);
-      /* the card's own facing, tipping back as it bends */
-      const cn = fn.clone().addScaledVector(dir, 2*bend*v).normalize();
-      for(const sg of [-1, 1]){
-        const q = c.clone().addScaledVector(side, sg*w/2);
-        const n = this.nrm(q).multiplyScalar(1 - own).addScaledVector(cn, own).normalize();
-        B.vert(q, n, sg < 0 ? 0 : 1, v, rnd, (o.ao ?? this.ao(q)));
-      }
-    }
-    for(let j = 0; j < 2; j++){ const k = i0 + j*2; B.idx.push(k, k+1, k+3, k, k+3, k+2); }
-  }
-  /* A woody shrub, built the way one grows: stems from the crown, twigs forking
-     off them to the edge of the canopy, and leafy shoots along the outer half of
-     every twig. Foliage sits at every depth, so the shrub is dense without a
-     solid core, and the bare framework is what stands in winter.
-     profile(u) is the canopy radius, as a share of the half-spread, at height
-     fraction u. */
-  bush({profile, foliage, heads, stems = {}, trunk = 0, open = 0, lump = .09}){
-    const r = this.rnd, H = this.H, R = this.R, y0 = trunk, ch = Math.max(.3, H - y0);
-    /* no shrub is a smooth solid of revolution: the outline swells and dips */
-    const l1 = r()*TAU, l2 = r()*TAU, l3 = r()*TAU, lk = 1/(1 + lump*.7);
-    const swell = (az, u)=>lk*(1 + lump*(.55*Math.sin(az*2 + l1 + u*3) + .3*Math.sin(az*3 + l2 - u*5) + .25*Math.sin(az*5 + l3 + u*9)));
-    const env = (u, az)=>R*profile(clamp(u, 0, 1))*(az == null ? 1 : swell(az, u));
-    /* canopy normals and AO are measured from the canopy, not the ground */
-    const cm = y0 + ch*.42;
-    this.nrm = q=>V(q.x, (q.y - cm)*(R/ch)*.9 + R*.4, q.z).normalize();
-    this.ao = q=>{ const u = (q.y - y0)/ch, e = Math.max(.2, env(u)); return clamp(.08 + .78*Math.pow(Math.hypot(q.x, q.z)/e, 1.5) + .2*clamp(u, 0, 1), .1, 1); };
-    const wood = trunk ? "wood" : "stem";
-    const bez = (a, m, b, n)=>{ const pts = []; for(let k = 0; k <= n; k++){ const t = k/n, i = (1-t)*(1-t), j = 2*(1-t)*t, l = t*t; pts.push(V(a.x*i + m.x*j + b.x*l, a.y*i + m.y*j + b.y*l, a.z*i + m.z*j + b.z*l)); } return pts; };
-    const along = (pts, t)=>{ const f = clamp(t, 0, 1)*(pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return pts[i].clone().lerp(pts[i+1], f - i); };
-
-    if(trunk){
-      this.tube("wood", [V(0, 0, 0), V(.03, trunk*.5, .02), V(0, trunk + ch*.14, 0)], Math.max(.09, H*.02), Math.max(.07, H*.015), 7);
-    }
-    /* main stems from the crown (or the top of the trunk) up into the canopy */
-    const ns = stems.n ?? clamp(Math.round(5 + R*1.6), 5, 10), sr = stems.thick ?? clamp(H*.011, .012, .06);
-    const mains = [];
-    for(let i = 0; i < ns; i++){
-      const az = i*GOLD + r()*.5, u = lerp(.6, .97, (i + r())/ns), top = polar(az, env(u, az)*lerp(.3, .72, r()), y0 + ch*u);
-      const a = polar(az, trunk ? .02 : Math.min(R*.12, .25)*r(), trunk ? y0 : 0);
-      const mid = a.clone().lerp(top, .5); mid.x *= .5 + open; mid.z *= .5 + open; mid.y += ch*.12;
-      const pts = bez(a, mid, top, 5);
-      this.tube(wood, pts, sr, sr*.4, 4);
-      mains.push({az, pts, top:top.y});
-    }
-    /* twigs: one for every patch of canopy, forking off the nearest stem below it */
-    /* shoots small enough to read as foliage, and enough of them to close the
-       canopy: the count follows the canopy's surface, capped for the GPU */
-    const area = Math.PI*R*(R + 1.6*ch), cover = foliage.cover ?? 3, cap = foliage.max ?? 760;
-    let fs0 = foliage.size*(foliage.fine ?? .66);
-    if(cover*area/(fs0*fs0) > cap) fs0 = Math.sqrt(cover*area/cap);
-    const nt = stems.twigs ?? clamp(Math.round(area/(fs0*fs0)/3.2), 22, 110);
-    const twigs = [];
-    for(let j = 0; j < nt; j++){
-      const u = clamp(Math.pow((j + .5)/nt, foliage.low ?? .85), .03, .98), az = j*GOLD + r()*.5;
-      const tip = polar(az, env(u, az)*(.84 + .1*r()), y0 + ch*u);
-      let best = mains[0], bd = 1e9;
-      for(const m of mains){
-        let d = Math.abs(((az - m.az)%TAU + TAU + Math.PI)%TAU - Math.PI);
-        if(m.top < tip.y*.7) d += 2;
-        if(d < bd){ bd = d; best = m; }
-      }
-      /* leave the stem lower down than the tip, so every twig climbs outward */
-      const want = y0 + (tip.y - y0)*lerp(.3, .6, r());
-      let t = 0; for(let k = 0; k <= 10; k++){ if(along(best.pts, k/10).y <= want) t = k/10; }
-      const from = along(best.pts, Math.max(t, .12));
-      const mid = from.clone().lerp(tip, .55); mid.y += ch*.07 + (tip.y - from.y)*.15; mid.x *= .86; mid.z *= .86;
-      const pts = bez(from, mid, tip, 3);
-      this.tube(wood, pts, sr*.38, sr*.12, 3);
-      twigs.push(pts);
-    }
-    /* leafy shoots along the outer half of each twig, thickest at the tips */
-    const n = clamp(Math.round(cover*area/(fs0*fs0)), 90, cap), shell = foliage.shell ?? 3, hang = !!foliage.hang, rise = foliage.rise ?? .3, wild = foliage.wild ?? .55, bend = foliage.bend ?? .2;
-    for(let i = 0; i < n; i++){
-      const s = fs0*(.75 + .5*r());
-      let q, dir, face;
-      if(i%5 < shell){
-        /* the canopy's skin: shoots laid over the outline like shingles, tips
-           lifting off it, so the shrub closes from every side */
-        const k = Math.floor(i/5)*shell + i%5, m = Math.ceil(n/5)*shell;
-        const u = clamp(Math.pow((k + .5)/m, foliage.low ?? .85), .02, .985), az = k*GOLD + r()*.4;
-        q = polar(az, env(u, az)*(.8 + .14*r()), y0 + ch*u);
-        const nr = V(Math.cos(az), clamp((u - .4)*1.7, -.25, 1.6), Math.sin(az)).normalize();
-        let tu = UP.clone().addScaledVector(nr, -nr.y);
-        if(tu.lengthSq() < .02) tu = polar(r()*TAU, 1);
-        tu.normalize();
-        const sd = V().crossVectors(nr, tu), phi = (hang ? Math.PI : 0) + (r() - .5)*(hang ? 1.2 : 2.4), tilt = .2 + .45*r();
-        dir = tu.multiplyScalar(Math.cos(phi)).addScaledVector(sd, Math.sin(phi)).multiplyScalar(Math.cos(tilt)).addScaledVector(nr, Math.sin(tilt))
-          .addScaledVector(UP, rise*.6).normalize();
-        face = nr.add(V(r() - .5, r() - .5, r() - .5).multiplyScalar(.5));
-      } else {
-        /* and shoots along the twigs inside it, for depth */
-        const pts = twigs[i%nt], t = 1 - .62*Math.pow(r(), 1.6);
-        q = along(pts, t);
-        const tw = V().subVectors(pts[3], pts[1]).normalize();
-        const out = V(q.x, 0, q.z); if(out.lengthSq() < 1e-4) out.set(1, 0, 0); out.normalize();
-        dir = tw.multiplyScalar(.55).addScaledVector(out, .45*(1 - rise)).addScaledVector(UP, rise)
-          .add(V(r() - .5, r() - .5, r() - .5).multiplyScalar(wild)).normalize();
-        face = out.multiplyScalar(.5 + .5*r()).addScaledVector(UP, .35 + .6*r()).add(V(r() - .5, 0, r() - .5).multiplyScalar(.9));
-      }
-      const base = q.clone().addScaledVector(dir, -s*.4).add(V(r() - .5, r() - .5, r() - .5).multiplyScalar(s*.25));
-      if(base.y < .02) base.y = .02;
-      this.sprig("leaf", foliage.tex, base, dir, face, s, s, {bend:bend*(.5 + r())});
-    }
-    if(heads){
-      const hn = heads.n, z = heads.zone || [.45, 1];
-      for(let i = 0; i < hn; i++){
-        const u = lerp(z[0], z[1], Math.pow((i + .5)/hn, .8)), az = 1.3 + i*GOLD + r()*.3, e = env(u, az);
-        const up = clamp((u - .3)*1.6, 0, 1) + (heads.up ?? .35);
-        const dir = V(Math.cos(az), up, Math.sin(az)).normalize();
-        const pos = polar(az, e*(heads.out ?? .96), y0 + ch*u);
-        this.head(heads.type, pos, dir, heads.size*(.82 + .36*r()), heads);
-      }
     }
   }
   /* A dwarf conifer, built as the full-size tree is: a leader, whorls of limbs
@@ -780,67 +600,6 @@ class Plant {
     /* the leader's own shoots: the tree's top */
     if(leader) for(let i = 0; i < 7; i++){ const a = i*GOLD; put(V(0, top - sl*.2 - i*sl*.22, 0), V(Math.cos(a)*.6, i ? .55 : 2, Math.sin(a)*.6).normalize(), .9); }
     for(const [base, dir, k] of cards) this.cross("leaf", shoot.tex, base, dir, sw*k, sl*k, 2, {normal:this.nrm(base).lerp(dir, .35).normalize()});
-  }
-  /* A shrub of canes: long stems from the base, upright in the middle and
-     arching outward at the edge, each with a few side shoots near its end and
-     small leaves all the way along. The canes show through the leaves, and
-     their tips make a feathered outline: ninebark. */
-  wands({n, foliage, heads, thick, arch = .55}){
-    const r = this.rnd, H = this.H, R = this.R, sr = thick ?? clamp(H*.006, .012, .035);
-    this.nrm = q=>V(q.x, (q.y - H*.45)*(R/H)*.9 + R*.4, q.z).normalize();
-    this.ao = q=>clamp(.18 + .6*Math.hypot(q.x, q.z)/Math.max(.2, R) + .3*q.y/H, .12, 1);
-    const fs = foliage.size, tips = [];
-    const leafy = (pts, from, k)=>{
-      /* leaves set alternately along the cane, pointing on toward its tip */
-      const len = pts.reduce((s, q, i)=>i ? s + q.distanceTo(pts[i-1]) : 0, 0), m = Math.max(2, Math.round(len*(1 - from)/(fs*.3)));
-      for(let i = 0; i < m; i++){
-        const t = from + (1 - from)*(i + .5)/m, f = t*(pts.length - 1), j = Math.min(pts.length - 2, Math.floor(f));
-        const q = pts[j].clone().lerp(pts[j+1], f - j), along = V().subVectors(pts[j+1], pts[j]).normalize();
-        const sd = perp(along).applyAxisAngle(along, i*GOLD), s = fs*k*(.75 + .5*r())*(1 - .25*t);
-        const dir = along.clone().multiplyScalar(.75).addScaledVector(sd, .65).addScaledVector(UP, .15).normalize();
-        this.sprig("leaf", foliage.tex, q.clone().addScaledVector(dir, -s*.15), dir, sd.clone().lerp(UP, .5), s, s, {bend:.25*r(), own:.5});
-      }
-    };
-    for(let i = 0; i < n; i++){
-      const az = i*GOLD + r()*.5, f = Math.sqrt((i + .5)/n), out = polar(az, 1);
-      /* inner canes stand, outer ones lean and arch over */
-      const top = H*(1 - .36*f*f)*(.88 + .12*r()), reach = R*f*(.98 + .1*r());
-      const a = polar(az, R*.12*f*r()), b = out.clone().multiplyScalar(reach).setY(top*(1 - arch*.3*f));
-      const mid = out.clone().multiplyScalar(reach*(.3 + .2*f)).setY(top*(.72 + .2*f*arch));
-      const pts = [];
-      for(let k = 0; k <= 7; k++){ const t = k/7, m = 1 - t; pts.push(V(a.x*m*m + mid.x*2*m*t + b.x*t*t, Math.max(.02, a.y*m*m + mid.y*2*m*t + b.y*t*t), a.z*m*m + mid.z*2*m*t + b.z*t*t)); }
-      this.tube("stem", pts, sr, sr*.3, 4);
-      /* leafy almost to the ground: a ninebark is clothed to its base */
-      leafy(pts, .05 + .08*r(), 1);
-      tips.push(pts[7]);
-      /* short shoots low on the cane fill the bottom of the shrub */
-      for(let k = 0; k < 2; k++){
-        const t = .1 + .28*(k + r())/2, j = Math.min(6, Math.floor(t*7)), q = pts[j].clone().lerp(pts[j+1], t*7 - j);
-        const L = H*(.12 + .1*r()), la = az + (r() - .5)*2.4, d = V(Math.cos(la)*.85, .5 + .3*r(), Math.sin(la)*.85).normalize();
-        const e = q.clone().addScaledVector(d, L), sp = [q, q.clone().lerp(e, .5).addScaledVector(UP, L*.05), e];
-        this.tube("stem", sp, sr*.4, sr*.15, 3);
-        leafy(sp, .05, .95);
-      }
-      /* side shoots off the upper cane, climbing */
-      const ns = 2 + Math.floor(r()*3);
-      for(let k = 0; k < ns; k++){
-        const t = .45 + .45*(k + r()*.6)/ns, j = Math.min(6, Math.floor(t*7)), q = pts[j].clone().lerp(pts[j+1], t*7 - j);
-        const along = V().subVectors(pts[j+1], pts[j]).normalize(), sd = perp(along).applyAxisAngle(along, r()*TAU);
-        const L = H*(.1 + .12*r()), d = along.clone().multiplyScalar(.55).addScaledVector(sd, .6).addScaledVector(UP, .55).normalize();
-        const e = q.clone().addScaledVector(d, L), sp = [q, q.clone().lerp(e, .5).addScaledVector(UP, L*.06), e];
-        this.tube("stem", sp, sr*.45, sr*.15, 3);
-        leafy(sp, .1, .9);
-        tips.push(e);
-      }
-    }
-    if(heads){
-      /* flower buttons sit along the upper canes and at their ends */
-      const hn = Math.min(heads.n, tips.length);
-      for(let i = 0; i < hn; i++){
-        const q = tips[Math.floor(i*tips.length/hn)], out = V(q.x, 0, q.z).normalize();
-        this.head(heads.type, q.clone().addScaledVector(out, -heads.size*.3).addScaledVector(UP, -heads.size*.15), out.lerp(UP, .6).normalize(), heads.size*(.8 + .4*r()), heads);
-      }
-    }
   }
   /* A hydrangea, built stem by stem. Every flower head ends a shoot of its own,
      and under it the shoot carries big leaves in opposite pairs, each pair
@@ -982,55 +741,16 @@ class Plant {
       this.head(heads.type, q.clone().addScaledVector(dir, leaf.L*.3), dir, heads.size*(.85 + .3*r()), heads);
     }
   }
-  /* long canes with a whorl of leaves at the end: sumac */
-  canes({n, foliage, heads, thick, droop = .5, reach = 1, fork = false, tips}){
-    const r = this.rnd, H = this.H, R = this.R, sr = thick ?? clamp(H*.012, .012, .07);
-    for(let i = 0; i < n; i++){
-      const az = i*GOLD + r()*.5, f = .3 + .7*Math.sqrt((i + .5)/n), out = V(Math.cos(az), 0, Math.sin(az));
-      const top = H*(1 - .3*f*droop)*(tips ? .62 + .38*r() : .86 + .14*r()), end = out.clone().multiplyScalar(R*f*reach).setY(top*(1 - droop*.55*f));
-      const mid = out.clone().multiplyScalar(R*f*.45).setY(top*1.08);
-      const P0 = out.clone().multiplyScalar(R*.06*r()), pts = [];
-      for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(V(P0.x*(1-t)*(1-t) + mid.x*2*(1-t)*t + end.x*t*t, P0.y*(1-t)*(1-t) + mid.y*2*(1-t)*t + end.y*t*t, P0.z*(1-t)*(1-t) + mid.z*2*(1-t)*t + end.z*t*t)); }
-      this.tube("stem", pts, sr, sr*.3, 4);
-      const side = V(-out.z, 0, out.x);
-      if(tips){
-        /* a whorl of big compound leaves at the end of each cane */
-        for(const at of fork ? [6, 5, 4, 3] : [6]){
-          const c = pts[at], k0 = r()*TAU;
-          for(let k = 0; k < tips.n; k++){
-            const la = k0 + k/tips.n*TAU + r()*.4, lo = V(Math.cos(la), .28 - .5*r(), Math.sin(la)).normalize();
-            const s = tips.size*(.75 + .4*r())*(.55 + .075*at);
-            this.card("leaf", foliage.tex, c, lo, UP, s*.7, s);
-          }
-        }
-        continue;
-      }
-      for(let k = 0; k < foliage.n; k++){
-        const t = lerp(.22, 1, (k + .5)/foliage.n), j = Math.min(5, Math.floor(t*6)), q = pts[j].clone().lerp(pts[j+1], t*6 - j);
-        const sgn = k%2 ? 1 : -1, s = foliage.size*(.8 + .4*r());
-        const dir = side.clone().multiplyScalar(sgn).addScaledVector(UP, .55).addScaledVector(out, .3).normalize();
-        this.card("leaf", foliage.tex, q, dir, UP, s, s);
-        if(heads && k%heads.every === 0){
-          const hd = UP.clone().multiplyScalar(.8).addScaledVector(side, sgn*.5).normalize();
-          this.head(heads.type, q.clone().addScaledVector(hd, heads.size*.4), hd, heads.size*(.8 + .4*r()), heads);
-        }
-      }
-    }
-  }
 }
 
 /* ---------- canopy outlines for bush() ---------- */
 const P_ROUND  = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .78)), .55);
 const P_MOUND  = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .5)), .5);
 const P_LILAC  = u=>Math.pow(Math.sin(Math.PI*Math.pow(clamp(u, .03, .985), 1.08)), .46);
-const P_VASE   = u=>(.56 + .44*Math.sin(Math.PI/2*Math.min(1, u/.62)))*(u > .62 ? Math.sqrt(Math.max(.02, 1 - .9*Math.pow((u - .62)/.38, 2))) : 1);
-const P_COLUMN = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .62)), .22)*(1 - .25*u);
 const P_BALL   = u=>Math.sqrt(Math.max(0, 1 - Math.pow(2*u - 1, 2)));
 
 const P_FLAT   = u=>Math.pow(Math.sin(Math.PI*Math.pow(u, .55)*.9), .4)*(u > .94 ? 1 - (u - .94)*6 : 1);
-const P_CONE   = u=>Math.pow(1 - u, .78)*(.55 + .45*Math.min(1, u*9));
 const P_SPIRE  = u=>Math.pow(1 - u, .85)*(.6 + .4*Math.min(1, u*7))*.98 + .02;
-const P_SPREAD = u=>(.42 + .58*Math.pow(clamp(u, 0, 1), .55))*(u > .82 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - .82)/.18, 2))) : 1);
 
 /* outlines for branched(): share of the half-spread at each height */
 const P_DOME = u=>(.68 + .32*Math.sin(Math.PI/2*Math.min(1, u/.42)))*(u > .42 ? Math.pow(Math.max(0, 1 - Math.pow((u - .42)/.58, 2)), .6) : 1);
@@ -1200,10 +920,8 @@ export const MODELS = {
   astilbe: {label:"Astilbes & ferns", symbol:"fern", build:astilbe},
   heuchera: {label:"Ruffled mounds", symbol:"lobed",
     build(P, p, o){
-      const H = P.H, R = P.R, r = P.rnd, mh = o.mound ?? .5, wand = o.wand || "bells";
-      const wl = H*(1 - mh)*(wand === "bells" ? 1 : .9);
-      if(o.leafTex) P.dome({tex:o.leafTex, n:count(26 + R*R*24, 26, 70), size:clamp(R*.7, .28, .8), rx:R*.82, ry:H*mh*.9, sink:.62, lift:.55});
-      else {
+      const H = P.H, R = P.R, r = P.rnd, mh = o.mound ?? .5;
+      {
         /* each leaf on its own stalk from the crown, blades overlapping like
            roof tiles down the mound, the inner ones standing up */
         const tex = "leaf:round" + (o.silver ? "+silver" : ""), n = count(56 + R*R*60, 56, 120), s0 = clamp(R*.5, .2, .5);
@@ -1216,11 +934,6 @@ export const MODELS = {
         }
       }
       if(p.flower == null) return;
-      if(wand !== "bells"){
-        P.stalks({n:count(5 + R*R*7, 5, 12), h:[H - wl*1.3, H - wl*.9], ring:R*.25, spread:R*(wand === "hearts" ? .5 : .6), thick:.007,
-          head:{type:"wand", size:wl, tex:"flower:"+wand, wide:wand === "hearts" ? 1.1 : .75}});
-        return;
-      }
       /* wiry stalks carrying sprays of tiny bells up their top half */
       const ns = count(7 + R*R*12, 7, 18);
       for(let i = 0; i < ns; i++){
@@ -1266,7 +979,7 @@ export const MODELS = {
       const L = clamp(H*.085, .15, .42)*(small ? .72 : 1), fs = o.flowerSize ?? clamp(H*.045, .1, .19);
       P.arching({n:count(16 + R*5, 18, 32), droop:o.droop ?? .55,
         leaf:{tex:(o.leafTex || "").endsWith("+edge") ? "leaf:one-oval+edge" : "leaf:one-oval", L, W:L*(small ? .56 : .5)},
-        heads:p.flower != null ? {type:umbel ? "flat" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 1500), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
+        heads:p.flower != null ? {type:umbel ? "single" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 1500), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
     }},
   vase: {label:"Upright shrubs", symbol:"cloud",
     /* opt: leaf      "round" (smokebush, arrowwood) | "lobed" (cranberrybush) | "oval"; leafSize in feet
@@ -1365,6 +1078,8 @@ export const MODELS = {
    `leafTex` picks the foliage: spruce, pine, arborvitae, juniper or yew. */
 MODELS.conifer = {label:"Evergreen shrubs", symbol:"box",
   build(P, p, o){
+    const kind = {"leaf:pine":"pine", "leaf:yew":"yew", "leaf:arborvitae":"arb"}[o.leafTex];
+    if(kind) return evergreen(P, {form:o.form || "globe", kind, trunk:o.trunk || 0});
     const H = P.H, R = P.R, form = o.form || "globe", tex = o.leafTex || "leaf:spruce", r = P.rnd;
     if(form === "spreading"){
       /* main branches radiate along the ground, each carrying flat sprays that lift at the tips */
@@ -1385,25 +1100,11 @@ MODELS.conifer = {label:"Evergreen shrubs", symbol:"box",
       }
       return;
     }
-    const profile = {globe:P_BALL, flat:P_FLAT, cone:P_CONE, vase:P_SPREAD, mound:P_MOUND}[form] || P_BALL;
-    if(tex === "leaf:spruce" || tex === "leaf:pine"){
-      /* dwarf spruces and pines: the tree in miniature. Spruce limbs stand out
-         nearly level and lift toward the top; pine limbs sweep up, each ending
-         in an upright candle of long needles. */
-      const pineK = tex === "leaf:pine", tr = o.trunk || 0, size = Math.min(H - tr, R*2);
-      P.whorled({profile:form === "cone" ? P_SPIRE : profile, trunk:tr,
-        rise:pineK ? [.5, 1.25] : form === "cone" ? [.05, .75] : [.12, 1.1],
-        shoot:pineK ? {tex:"leaf:shoot-pine", len:clamp(size*.2, .5, .85), wide:1, lift:.75, tipUp:.75}
-                    : {tex:"leaf:shoot-spruce", len:clamp(size*.12, .34, .55), wide:1, lift:.22, tipUp:.2}});
-      return;
-    }
-    const pine = tex === "leaf:pine", trunk = o.trunk || 0, ch = H - trunk;
-    P.bush({profile, trunk, open:form === "vase" ? .15 : 0,
-      stems:{n:form === "cone" ? 3 : count(5 + R*2, 5, 10)},
-      foliage:{tex, size:clamp(Math.min(ch, R*2)*(pine ? .22 : .14), .28, .62), fine:1, cover:4, max:1000, shell:4, bend:.1,
-               /* spruce branches hold level, pine candles and yew shoots reach up */
-               rise:pine ? .7 : tex === "leaf:arborvitae" ? .8 : form === "vase" || o.reach ? .55 : form === "cone" ? .05 : .25, wild:pine ? .5 : tex === "leaf:arborvitae" ? .22 : .45, low:form === "cone" ? .7 : .85}});
-    if(form === "cone") P.tube("wood", [V(0, 0, 0), V(0, H*.5, 0), V(0, H*.96, 0)], Math.max(.05, H*.014), .012, 5);
+    /* dwarf spruces, firs and larch: the tree in miniature. Limbs stand out
+       nearly level and lift toward the top. */
+    const tr = o.trunk || 0, size = Math.min(H - tr, R*2), cone = form === "cone";
+    P.whorled({profile:{flat:P_FLAT, cone:P_SPIRE, mound:P_MOUND}[form] || P_BALL, trunk:tr, rise:cone ? [.05, .75] : [.12, 1.1],
+      shoot:{tex:"leaf:shoot-spruce", len:clamp(size*.12, .34, .55), wide:1, lift:.22, tipUp:.2}});
   }};
 
 /* ---------- the layers of one catalog plant, at its real size in feet ---------- */
