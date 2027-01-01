@@ -78,3 +78,9 @@ The list is every plant on [Iseli](https://iselinursery.com/colorful-conifers/)'
 - Iseli gives no fixed size for plants whose shape depends on training, so these are estimates: Weeping Spanish Fir (12 x 8 ft), Cobra (8 x 8), Frohburg (12 x 6), Mont Tremblant (15 x 8), Weeping Blue Spruce (12 x 8), Angel Falls (12 x 8) and the Spiral Dwarf Alberta Spruce (5 x 2). Pimoko has no size on its page and is entered at 3 x 3.
 - Iseli gives no growth rate for Blue Tears, Bonna, Cheyenne and Ground Hugger. Theirs are estimates from similar plants.
 - Motala was a narrow spire here. Iseli and the American Conifer Society both describe a dwarf globe, so it was rebuilt as one, 4 x 4 ft. Fat Albert, Tannenbaum, Columnar Mugo, Compact Gem and Ice Breaker moved to Iseli's sizes.
+
+## Conifers in photo mode
+
+Photo mode traces real light, and light fades fast inside tightly packed needles, so dense mugos, black pines and dwarf spruces used to come out nearly black. Each kind of shoot now has its own needle brightness in photo mode, measured against the normal view: packed tufts, plumes and mounds are lifted the most, open sprays and weeping curtains only a little. The settings are `PHOTO_LIFT` and `BOUGH_LIFT` in `src/botany/conifers.js`. The normal view does not use them, and they do not touch the maples.
+
+![Tannenbaum, Oregon Green and Fat Albert in the normal view, photo mode before and photo mode now](photo-mode-conifers.jpg)
