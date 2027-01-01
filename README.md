@@ -55,7 +55,7 @@ Inspired by three pieces of web work: Lusion's *Of the Oak* (a procedurally grow
 - **Find on a map** (Lot panel): search an address with OpenStreetMap's free Nominatim search, line the outline up on Esri aerial imagery (or USGS / street map), drag corners, add or remove them, and bring the shape in to scale. It also sets the plan's location and time zone. Needs the app on its own site; pages shown inside claude.ai can't load outside maps.
 - **Plans save themselves.** New plan asks for a name and where to keep it: a .json file on your computer (Chrome and Edge, where the page can write files) or this browser. Changes autosave every 10 minutes, a recovery copy is kept each minute, and the last plan reopens on your next visit. File → Recent plans switches between them.
 - **Crabapples** leaf out with the other deciduous trees and bloom on calendar dates: 27 April, fading from 22 May. Deciduous trees leaf out on 21 April by default (plans on the old 5 May default move with it).
-- **Opens on a real lot**: a Fargo, ND yard with its house, shed, deck, driveway and 29 young trees planted this year. Start a blank yard from the welcome screen.
+- **Opens on a real lot**: a Fargo, ND yard with its house, two sheds, deck, driveway, 30 young trees and a fenced back yard that slopes gently. Start a blank yard from the welcome screen.
   - **Diorama:** the lot is cut from the earth, its edge showing turf over a scanned soil profile, on a plinth in a studio. The sky still lights it. Tilt-shift grows as you pull back.
   - **Landscape:** keeps the open-country view.
 - **Sun path.** Today's sun path arcs over the yard with hour beads and the sun riding it.
@@ -117,7 +117,7 @@ All of the original planner's features are here, in a quieter "field notebook" i
   - A plan of the lot with side lengths and fenced sides, lot stats and size.
   - Fence style tiles showing the share of sun each blocks, fence height, density and sides.
   - House angle vs. north with a dial.
-- **Yard slope (advanced, off by default):** see [Yard slope](#yard-slope).
+- **Yard slope (advanced; on in the sample yard, off in a blank one):** see [Yard slope](#yard-slope).
 - **Also:** location and clock (see below), the heat map threshold and bare branches in the off-season, render settings, every object in the yard with its size and distance to the property line, and JSON plan files. Undo and redo keep 60 steps. You can import a property image to trace and scale the lot.
 
 ### Planting beds
