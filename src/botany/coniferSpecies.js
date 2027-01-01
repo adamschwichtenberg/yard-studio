@@ -25,10 +25,12 @@ export const SPRUCE_TIERS = { kind: 'tier', whorl: 1.15, per: 7, low: -0.16, top
 export const SPRUCE_DRESS = { bare: 0.15, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 3.5, splay: 0.75, flat: 0.75, hang: 0.16, tuft: 3, wood: false };
 /* Tight columns: short limbs close to the trunk, over a dark heart. */
 export const COLUMN_TIERS = { kind: 'tier', whorl: 0.6, per: 7, low: 0.25, top: 1, sag: 0.02, lift: 0.1, uneven: 0.18, between: 0.6, sway: 0.01, lump: 0.14, core: 0.5, point: 0.28 };
-/* Mugo: clumps of upright, foxtail shoots on climbing limbs, clothed to the ground. */
-export const MUGO_TIERS = { kind: 'tier', whorl: 0.62, per: 6, low: 0.3, top: 1.25, sag: 0.16, lift: 0.28, uneven: 0.3, between: 1.1, sway: 0.03, lump: 0.34 };
-export const MUGO_DRESS = { bare: 0.04, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 1.5, splay: 0.62, up: 0.7, tuft: 3, loose: 0.2 };
+/* Foxtails of short needles hugging a long twig (bristlecone). */
 export const foxtail = (more) => ({ kind: 'tuft', length: 6.5, needle: 1.7, width: 0.085, angle: 0.9, count: 120, crowd: 0.95, from: 0.04, ...more });
+/* Bushy pines: fat, blunt foxtails, up-curved and packed shoulder to shoulder over the whole crown. */
+export const plume = (more) => ({ kind: 'plume', length: 9, needle: 2.6, width: 0.085, angle: 0.85, ...more });
+export const BUSHY = (more) => ({ kind: 'mound', tip: 0.95, lump: 0.3, shell: 1.5, rise: 0.6, trunk: 0.7, arch: -0.12, wander: 0.3, core: 0.45, inset: 0.3, most: 7000, ...more });
+export const BUSHY_DRESS = { gap: 0.48, splay: 0.72, tuft: 5, up: 0.6, loose: 0.14 };
 
 /* Arborvitae: flat fans of scale leaves, stood on edge and packed to an even face. */
 export const fans = (more) => ({ kind: 'cord', length: 8, width: 0.12, scale: 0.27, every: 3, fork: 0.62, side: 0.42, crinkle: 0.06, arch: 0.18, ...more });
@@ -163,27 +165,27 @@ export const SPECIES_CONIFERS = {
   // A dense pyramid of many climbing leaders (ACS).
   tannenbaum: {
     name: 'Tannenbaum Mugo Pine', species: 'pine', growth: 'species',
-    frame: MUGO_TIERS, shoot: foxtail(), foliage: MUGO_DRESS,
+    frame: BUSHY(), shoot: plume(), foliage: BUSHY_DRESS,
     cones: { amount: 0.03, size: 1.6, ripe: [0x7a5a40, 0x8a6a4c] },
     color: green(0x4c7434, { tip: 0x94a860, amount: 0.35, winter: 0x5c7434 }),
   },
   // Larger, looser and blue-green, and it keeps that color in winter (NDSU).
   hyland: {
     name: 'Hyland Splendor Mugo Pine', species: 'pine', growth: 'species',
-    frame: { ...MUGO_TIERS, whorl: 0.75, lump: 0.4 }, shoot: foxtail({ length: 7, needle: 1.9 }), foliage: MUGO_DRESS,
+    frame: BUSHY({ tip: 0.9, lump: 0.36 }), shoot: plume({ length: 10, needle: 2.4 }), foliage: BUSHY_DRESS,
     cones: { amount: 0.03, size: 1.6, ripe: [0x7a5a40, 0x8a6a4c] },
     color: green(0x4e7646, { tip: 0x90a874, amount: 0.35, under: 0x6a8a6c }),
   },
   columnarmugo: {
     name: 'Columnar Mugo Pine', species: 'pine', growth: 'species',
-    frame: { ...MUGO_TIERS, low: 0.7, top: 1.6, whorl: 0.5, lump: 0.28 }, shoot: foxtail({ length: 6 }), foliage: { ...MUGO_DRESS, reach: 1 },
+    frame: BUSHY({ tip: 0.62, rise: 0.75, lump: 0.24, trunk: 0.8 }), shoot: plume({ length: 7, needle: 2.1 }), foliage: { ...BUSHY_DRESS, up: 0.8 },
     cones: { amount: 0.03, size: 1.6, ripe: [0x7a5a40, 0x8a6a4c] },
     color: green(0x4a7236, { tip: 0x94a860, amount: 0.35, winter: 0x587236 }),
   },
   // Dark, glossy and even, every shoot a stiff upright brush (ACS, Oregon State).
   compactgem: {
     name: 'Compact Gem Bosnian Pine', species: 'pine', growth: 'species',
-    frame: { ...MUGO_TIERS, lump: 0.16, uneven: 0.18, whorl: 0.55 }, shoot: foxtail({ length: 6, needle: 2.5, width: 0.1, angle: 0.95, candle: 0.8 }), foliage: MUGO_DRESS,
+    frame: BUSHY({ tip: 0.7, lump: 0.14, core: 0.55 }), shoot: plume({ length: 7.5, needle: 2.9, width: 0.095, angle: 0.75, candle: 0.5 }), foliage: BUSHY_DRESS,
     color: green(0x3c6430, { edge: 0xd8d2ba, edgeAmount: 0.8 }),
   },
   // Long, snapping needles in heavy tufts on short limbs.

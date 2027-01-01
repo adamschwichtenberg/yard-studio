@@ -49,6 +49,16 @@ MrMaple's top 25 conifers of 2026. Sizes are mature height x width as planted in
 - Hyland Splendor mugo pine: [NDSU datasheet](https://www.ndsu.edu/agriculture/sites/default/files/2026-07/Hyland-Splendor-Datasheet.pdf). Tannenbaum: [American Conifer Society](https://conifersociety.org/conifers/pinus-mugo-tannenbaum/).
 - The other spruces, firs, pines and junipers were checked against photos from the American Conifer Society and Oregon State where either had one.
 
+### Bushy pines
+
+Mugo, Austrian, Bosnian and Japanese black pines are bushier than spruces because their foliage is built differently, and the app now draws it that way.
+
+- **Needles:** mugo needles are [1 to 3 inches long, in pairs](https://plants.ces.ncsu.edu/plants/pinus-mugo/common-name/swiss-mountain-pine), and Austrian pine needles [3 to 6 inches](https://plants.ces.ncsu.edu/plants/pinus-nigra/common-name/austrian-pine). Spruce needles here are mostly half an inch to an inch.
+- **They stay on for years:** up to 4 on Austrian pine, and [5 or more](https://www.ndsu.edu/agriculture/sites/default/files/2026-07/Hyland-Splendor-Datasheet.pdf) on Hyland Splendor mugo. Each branch end is a thick, blunt foxtail, not a thin twig.
+- **Shoots turn up:** they curve skyward in clusters. On a mugo they close over the whole crown; on [Oregon Green](https://landscapeplants.oregonstate.edu/plants/pinus-nigra-oregon-green) they stand along upswept limbs with the trunk showing between.
+
+The `plume` shoot in `src/botany/needles.js` draws this foxtail. `BUSHY` in `src/botany/coniferSpecies.js` is the closed mugo crown.
+
 ## Sester Farms' conifers
 
 The list is every named conifer in [Sester Farms](https://www.sesterfarms.com/)' [Reference Guide](https://www.sesterfarms.com/docs/Reference%20Guide.pdf) (pages 5 to 15) and on its availability and order lists at the end of 2026. Some plants in the guide are not on the current lists. "Colorado Spruce Mixed" is left out because it is a mix of green and blue seedlings, and both are here. Sester's photos were the reference for habit and color.

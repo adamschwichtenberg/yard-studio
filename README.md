@@ -24,6 +24,7 @@ Inspired by three pieces of web work: Lusion's *Of the Oak* (a procedurally grow
 
     ![Firs, cedars, false cypresses and junipers added from Iseli's catalogue](docs/trees-iseli-conifers-1.jpg)
     ![Spruces and pines added from Iseli's catalogue](docs/trees-iseli-conifers-2.jpg)
+    ![Mugo and Oregon Green pines before and after the bushier foliage, beside a spruce](docs/trees-bushy-pines.jpg)
   - **Leaves** are individual instances in the species' true shape and arrangement: opposite pairs on maples, alternate on lindens, a fiddle outline on bur oak, pinnae on honeylocust. They're lit from both sides, with pale undersides and sun glowing through.
   - **556 trees.** 492 are tagged with their USDA hardiness range (zones 2–9): sugar, red, silver and Japanese maples, boxelder, northern pin and red oaks, Kentucky coffeetree, buckeyes, Japanese tree lilac, serviceberry, Canada Red chokecherry, plums, hawthorns, mountain ash, pagoda and flowering dogwoods, ironwood, blue beech, ginkgo, tamarack, magnolia, redbud, sweetgum, tulip tree, black gum, firs, white and Scotch pines, weeping white spruce, and the trees already in many older yards (green ash, cottonwood, Siberian elm).
   - 64 more come from northern garden-centre lists (Freeman, sugar and Amur maples, lindens, Dakota Pinnacle and Prairie Dream birches, disease-resistant elms, NDSU oaks and honeylocust, a dozen crabapples, Amur chokecherries, smoke trees, tree lilacs, catalpa, katsura, and more arborvitae, junipers and spruces). These grow from the closest species profile and have no zone tag yet.

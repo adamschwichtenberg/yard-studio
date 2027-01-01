@@ -60,7 +60,8 @@ function workshop(p) {
   const put = (pos, axis, k = 1, lie = null) => {
     const a = axis.clone().addScaledVector(randUnit(r), foliage.loose ?? 0.15).normalize();
     // Flat sprays face the light: up when level, out from the plant when hanging. Round shoots roll freely.
-    const f = (lie || (art.flat ? outward(pos, a).addScaledVector(randUnit(r), foliage.tumble ?? 0.35) : randUnit(r))).clone();
+    // A plume curves toward its face, so it faces the sky.
+    const f = (lie || (art.rises ? UP.clone().addScaledVector(randUnit(r), 0.35) : art.flat ? outward(pos, a).addScaledVector(randUnit(r), foliage.tumble ?? 0.35) : randUnit(r))).clone();
     f.addScaledVector(a, -f.dot(a));
     if (f.lengthSq() < 1e-3) f.copy(perp(a));
     f.normalize();
