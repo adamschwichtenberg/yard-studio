@@ -136,10 +136,17 @@ function twigColors(geo, tint) {
   geo.deleteAttribute('aYoung');
 }
 
+function cardNormals(src) {
+  const g = src.clone();
+  g.computeVertexNormals();
+  return g.attributes.normal;
+}
+
 function bakeInstanced(mesh) {
   const src = mesh.geometry;
   const pos = src.attributes.position;
-  const nor = src.attributes.normal;
+  // Needle shoots carry normals that run along their cards, for the live view only. Real light needs the cards' own.
+  const nor = src.userData.brush ? cardNormals(src) : src.attributes.normal;
   const uv = src.attributes.uv;
   const idx = src.index;
   const m = new THREE.Matrix4();
@@ -155,7 +162,8 @@ function bakeInstanced(mesh) {
   const N = new Float32Array(live.length * vN * 3);
   const U = new Float32Array(live.length * vN * 2);
   const I = new Uint32Array(live.length * iN);
-  const C = mesh.instanceColor ? new Float32Array(live.length * vN * 3) : null;
+  // Four components: the path tracer garbles three when it merges meshes.
+  const C = mesh.instanceColor ? new Float32Array(live.length * vN * 4) : null;
   const col = new THREE.Color();
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
@@ -173,7 +181,7 @@ function bakeInstanced(mesh) {
         N.set([n.x, n.y, n.z], (k * vN + v) * 3);
       }
       if (uv) U.set([uv.getX(v), uv.getY(v)], (k * vN + v) * 2);
-      if (C) C.set([col.r, col.g, col.b], (k * vN + v) * 3);
+      if (C) C.set([col.r, col.g, col.b, 1], (k * vN + v) * 4);
     }
     for (let j = 0; j < iN; j++) I[k * iN + j] = k * vN + (idx ? idx.getX(j) : j);
     k++;
@@ -182,7 +190,7 @@ function bakeInstanced(mesh) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 4));
   g.setIndex(new THREE.BufferAttribute(I, 1));
   return g;
 }

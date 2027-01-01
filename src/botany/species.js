@@ -11,6 +11,7 @@
  */
 
 import { mapleKey } from './maples.js';
+import { CONIFERS, coniferKey } from './conifers.js';
 
 const IN = 1 / 12;
 
@@ -270,6 +271,12 @@ export const SPECIES = {
   // Tamarack: a conifer that colours gold and drops its needles.
   tamarack: { conifer: true, deciduous: true, shoot: 'tamarack', bark: 'larch', whorl: 0.9, ascend: 0.12, pheno: { out: -5, drop: 6 },
     ornaments: [{ type: 'cone', color: [0x7a5a3a, 0x8a6a48], size: 0.8 }] },
+  // Genera that only come as named varieties (conifers.js): bark and leaf season.
+  cedar: { conifer: true, bark: 'fir' },
+  hemlock: { conifer: true, bark: 'spruce' },
+  falsecypress: { conifer: true, bark: 'cedar' },
+  redwood: { conifer: true, deciduous: true, bark: 'redwood', pheno: { out: 3, drop: 14 } },
+  baldcypress: { conifer: true, deciduous: true, bark: 'redwood', pheno: { out: 10, drop: 14 } },
 };
 
 /* Where each profile's leaf season sits against the plan's leaf-out and
@@ -295,6 +302,7 @@ const GROWTH = {
   sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
   scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1,
+  cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, redwood: 0.6, baldcypress: 0.6,
 };
 export function growthRate(key) {
   return GROWTH[key] ?? 1.5;
@@ -370,6 +378,7 @@ const BROADLEAF_BY_NAME = [
 /** Which profile a plan tree grows from: its variety or name where we can tell, else by shape. */
 export function speciesFor(t) {
   if (mapleKey(t)) return 'jmaple';
+  if (coniferKey(t)) return CONIFERS[coniferKey(t)].species;
   const n = (t.name || '').toLowerCase();
   const narrow = t.shape === 'fastigiate' || t.shape === 'columnar';
   for (const [re, key] of BY_NAME) if (re.test(n)) return key;
@@ -408,6 +417,7 @@ export const BARK = {
   spruce: { scan: 'pine', tint: 0x8c7f70 },
   pine: { scan: 'pine', tint: 0xa07a5a },
   cedar: { scan: 'willow', tint: 0x8e6a52 },
+  redwood: { scan: 'willow', tint: 0xa06a48 },
   brown: { scan: 'oak', tint: 0x9a8e80 },
   smooth: { scan: 'birch', tint: 0xb4b0a8 },
   cherry: { scan: 'birch', tint: 0x8a5a4a },

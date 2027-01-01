@@ -6,6 +6,9 @@ import { leafCard, shootCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
 import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
+import { CONIFERS, coniferKey, coneOrnaments, yearTime } from './conifers.js';
+import { growVariety } from './coniferFrames.js';
+import { shootArt } from './needles.js';
 import { samaraCard } from './samara.js';
 import { leafLitter } from '../scene/ground.js';
 
@@ -236,7 +239,7 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
  * walks the variety's calendar. Each leaf runs a little ahead of or behind its
  * neighbours; in fall the outer, sunlit ones lead.
  */
-function mapleMaterial({ map, luma, color }) {
+function mapleMaterial({ map, luma, color, shoot = false }) {
   const stages = seasonStages(color);
   const pad = (fn) => Array.from({ length: MAX_STAGES }, (_, i) => fn(stages[Math.min(i, stages.length - 1)]));
   const uniforms = {
@@ -251,13 +254,14 @@ function mapleMaterial({ map, luma, color }) {
     uEdgeOn: { value: color.edge == null ? 0 : color.edgeAmount ?? 1 },
     uTip: { value: new THREE.Color(color.tip?.color ?? 0) },
     uTipSet: { value: new THREE.Vector3(color.tip?.amount ?? 0, ...(color.tip ? color.tip.day.map((v) => v / 100) : [0, 1])) },
+    uTipFrom: { value: (color.tip?.from ?? -100) / 100 }, // new growth can appear partway through an evergreen's year
     uLumaNorm: { value: 1 / luma },
     ...SUN,
   };
-  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.78, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: shoot ? 0.7 : 0.78, metalness: 0 });
   mat.userData.uniforms = uniforms;
   mat.userData.maple = true;
-  mat.customProgramCacheKey = () => 'yard-maple3';
+  mat.customProgramCacheKey = () => (shoot ? 'yard-needles1' : 'yard-maple4');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -275,7 +279,7 @@ function mapleMaterial({ map, luma, color }) {
         uniform vec3 uStage[${MAX_STAGES}];
         uniform vec2 uSpan[${MAX_STAGES}];
         uniform int uStages;
-        uniform float uTime, uUneven, uEdgeOn, uLumaNorm;
+        uniform float uTime, uUneven, uEdgeOn, uLumaNorm, uTipFrom;
         uniform vec3 uTip, uTipSet, uUnder, uStem, uEdge, uSunDir, uSunColor;
         varying float vRand;
         varying float vAO;
@@ -292,11 +296,11 @@ function mapleMaterial({ map, luma, color }) {
           float lag = autumn ? vOrder * (0.15 + 0.5 * uUneven) : (vRand - 0.5) * span * uUneven;
           hue = mix(hue, uStage[i], smoothstep(uSpan[i].x + lag, uSpan[i].y + lag, uTime));
         }
-        float young = 1.0 - smoothstep(uTipSet.y, uTipSet.z, uTime);
+        float young = (1.0 - smoothstep(uTipSet.y, uTipSet.z, uTime)) * smoothstep(uTipFrom, uTipFrom + 0.12, uTime);
         float shoot = smoothstep(1.0 - uTipSet.x, 1.3 - uTipSet.x, fract(vRand * 13.7) * 0.5 + 0.5 * vAO + 0.15 * vMapUv.y);
         hue = mix(hue, uTip, young * shoot * step(0.001, uTipSet.x));
         hue *= mix(vec3(0.92, 0.97, 1.04), vec3(1.06, 1.03, 0.92), vRand) * (0.86 + 0.28 * fract(vRand * 7.31));
-        if (!gl_FrontFacing) hue = mix(hue, uUnder, 0.4 * (1.0 - smoothstep(10.0, 10.3, uTime)));
+        ${shoot ? '' : 'if (!gl_FrontFacing) hue = mix(hue, uUnder, 0.4 * (1.0 - smoothstep(10.0, 10.3, uTime)));'}
         hue = mix(hue, uEdge, mask.g * uEdgeOn * 0.85);
         hue = mix(hue, uStem, mask.b);
         diffuseColor.rgb = hue * l;`)
@@ -305,7 +309,10 @@ function mapleMaterial({ map, luma, color }) {
         reflectedLight.directDiffuse *= mix(0.55, 1.0, vAO);
         vec3 sunV = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
         float back = max(0.0, dot(-normal, sunV)) * max(0.0, dot(sunV, normalize(vViewPosition) * -1.0) * 0.5 + 0.5);
-        reflectedLight.directDiffuse += diffuseColor.rgb * uSunColor * back * 0.5 * mix(0.4, 1.0, vAO);`);
+        reflectedLight.directDiffuse += diffuseColor.rgb * uSunColor * back * ${shoot ? 0.25 : 0.5} * mix(0.4, 1.0, vAO);`);
+    // A shoot's crossed planes stand for a round brush: light it by the brush's shape, not each plane's facing,
+    // leaning skyward because needles on a hanging shoot still turn to the light.
+    if (shoot) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(normalize(vNormal) + 0.6 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);\nvec3 nonPerturbedNormal = normal;');
   };
   return mat;
 }
@@ -319,7 +326,8 @@ export function mapleColorAt(uniforms) {
     c.lerp(uniforms.uStage.value[i], THREE.MathUtils.smoothstep(T, x + lag, y + lag));
   }
   const tip = uniforms.uTipSet.value;
-  if (tip.x) c.lerp(uniforms.uTip.value, tip.x * 0.6 * (1 - THREE.MathUtils.smoothstep(T, tip.y, tip.z)));
+  const from = uniforms.uTipFrom.value;
+  if (tip.x) c.lerp(uniforms.uTip.value, tip.x * 0.6 * (1 - THREE.MathUtils.smoothstep(T, tip.y, tip.z)) * THREE.MathUtils.smoothstep(T, from, from + 0.12));
   return c;
 }
 
@@ -437,6 +445,8 @@ export class TreeLibrary {
   }
 
   #grow(t, key, profile, crownBase, draft) {
+    const con = CONIFERS[coniferKey(t)];
+    if (con) return this.#growVariety(t, coniferKey(t), con, profile, crownBase, draft);
     const cv = mapleKey(t);
     const maple = cv && MAPLES[cv];
     const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy, ornaments: maple.seeds ? [seedOrnament(maple.seeds)] : [] } : SPECIES[key];
@@ -477,23 +487,44 @@ export class TreeLibrary {
       }
       g = { conifer: false, ...growBroadleaf(p) };
     }
-    // Bark mesh, built once per growth.
-    const B = new Buf();
-    const texSize = this.#barkMaterial(barkKey(t, key)).userData.texSize;
     // Coloured young wood fades into bark as a branch thickens past the twig's own size.
     const tw = maple?.twig;
-    if (tw) B.young = [];
     const young = tw ? (r) => 1 - THREE.MathUtils.smoothstep(r / g.twigR, tw.reach * 0.6, tw.reach) : null;
-    g.chains.forEach((c, i) => tube(B, c.pts, c.rs, texSize, i === 0 ? Math.min(2.5, H * 0.08) : 0, young));
+    this.#dress(g, this.#barkMaterial(barkKey(t, key)).userData.texSize, Math.min(2.5, H * 0.08), young);
+    this.#keep(ck, g);
+    return g;
+  }
+
+  #growVariety(t, cv, con, profile, crownBase, draft) {
+    const H = Math.max(0.5, t.height);
+    const R = Math.max(0.25, t.spread / 2);
+    const dens = Math.round(THREE.MathUtils.clamp(t.density ?? 0.9, 0.1, 1) * 20) / 20;
+    const variant = (t.id ?? 0) % 4;
+    const ck = [cv, t.shape, H.toFixed(1), R.toFixed(2), dens, crownBase.toFixed(3), this.high, variant, !!draft].join('|');
+    let g = this.cache.get(ck);
+    if (g) return g;
+    const art = shootArt(cv, con.shoot, this.high);
+    g = growVariety({ key: cv, H, R, cb: H * crownBase, fn: profile, dens, variant, frame: con.frame, foliage: con.foliage, cones: con.cones?.amount, art, high: this.high, draft: !!draft });
+    g.ornaments = coneOrnaments(con.cones, g.cones);
+    this.#dress(g, this.#barkMaterial(barkKey(t, con.species)).userData.texSize, Math.min(1.2, H * 0.06));
+    this.#keep(ck, g);
+    return g;
+  }
+  /** Bark and core meshes, built once per growth. */
+  #dress(g, texSize, flare, young = null) {
+    const B = new Buf();
+    if (young) B.young = [];
+    g.chains.forEach((c, i) => tube(B, c.pts, c.rs, texSize, i === 0 ? flare : 0, young));
     g.barkGeo = B.geometry();
     g.barkGeo.userData.shared = true;
     if (g.core) {
       g.coreGeo = new THREE.LatheGeometry(g.core, 10);
       g.coreGeo.userData.shared = true;
     }
+  }
+  #keep(ck, g) {
     this.cache.set(ck, g);
     if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value);
-    return g;
   }
 
   /**
@@ -521,7 +552,10 @@ export class TreeLibrary {
     const leafColor = t.leaf ?? (sp.conifer ? DEFAULT_NEEDLE[key] : DEFAULT_LEAF);
     const fallColor = t.fall ?? (sp.conifer ? leafColor : DEFAULT_FALL);
 
-    if (sp.conifer && sp.deciduous && bare) {
+    const con = CONIFERS[coniferKey(t)];
+    if (con) {
+      if (!(con.deciduous && bare)) this.#needles(inner, t, con, g, season);
+    } else if (sp.conifer && sp.deciduous && bare) {
       // A tamarack in winter: bare twigs only.
     } else if (sp.conifer) {
       const tex = shootCard(key, this.high);
@@ -619,6 +653,40 @@ export class TreeLibrary {
     return grp;
   }
 
+  /** A named conifer's foliage: life-size shoots on its calendar, over a dark heart where the crown is dense. */
+  #needles(inner, t, con, g, season) {
+    const art = shootArt(coniferKey(t), con.shoot, this.high);
+    const n = g.shoots.length;
+    const mat = mapleMaterial({ map: art.map, luma: art.luma, color: con.color, shoot: true });
+    const lv = { count: n, pos: new Float32Array(n * 3), quat: new Float32Array(n * 4), scale: new Float32Array(n), rand: new Float32Array(n), ao: new Float32Array(n), order: new Float32Array(n) };
+    const q = new THREE.Quaternion();
+    const m = new THREE.Matrix4();
+    g.shoots.forEach((s, i) => {
+      const x = V().crossVectors(s.axis, s.face).normalize();
+      q.setFromRotationMatrix(m.makeBasis(x, s.axis, V().crossVectors(x, s.axis)));
+      s.pos.toArray(lv.pos, i * 3);
+      q.toArray(lv.quat, i * 4);
+      lv.scale[i] = s.s;
+      lv.rand[i] = s.rand;
+      lv.ao[i] = s.ao;
+      lv.order[i] = THREE.MathUtils.clamp(0.6 * (1 - s.ao) + 0.4 * s.rand, 0, 1);
+    });
+    const mesh = new THREE.InstancedMesh(art.geometry(), mat, n);
+    fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
+    mesh.userData.leafData = lv;
+    mesh.userData.foliage = { kind: con.deciduous ? 'leaves' : 'needles', evergreen: !con.deciduous };
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    writeLeaves(mesh, con.deciduous ? season : {});
+    inner.add(mesh);
+    if (!g.coreGeo) return;
+    const core = new THREE.Mesh(g.coreGeo, new THREE.MeshStandardMaterial({ roughness: 1 }));
+    core.userData.heart = mat.userData.uniforms;
+    core.castShadow = core.receiveShadow = true;
+    core.raycast = () => {};
+    inner.add(core);
+  }
+
   #ornamentMesh(t, orn) {
     const n = orn.list.length;
     let mesh;
@@ -663,6 +731,8 @@ export class TreeLibrary {
   setSeason(root, season = {}) {
     root.traverse((o) => {
       const f = o.userData.foliage;
+      if (f?.kind === 'needles') f.uniforms.uTime.value = yearTime(season);
+      if (o.userData.heart) o.material.color.copy(mapleColorAt(o.userData.heart)).multiplyScalar(0.25);
       if (f && f.kind === 'leaves') {
         if (f.uniforms.uTime) f.uniforms.uTime.value = seasonTime(season);
         else f.uniforms.uFall.value = f.evergreen ? 0 : season.fall || 0;
@@ -831,7 +901,7 @@ function writeOrnament(mesh, season) {
     const k = o.rand < amount ? 1 : 0;
     const up = orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke' || orn.type === 'bract' || orn.type === 'samara' ? 1 : -1;
     const dir = o.dir.clone();
-    if (up < 0) dir.set(dir.x * 0.3, -1, dir.z * 0.3).normalize();
+    if (up < 0 && !orn.up) dir.set(dir.x * 0.3, -1, dir.z * 0.3).normalize();
     const x = Math.abs(dir.y) < 0.95 ? V().crossVectors(dir, V(0, 1, 0)).normalize() : V(1, 0, 0);
     _m.makeBasis(x, up > 0 ? dir : dir.clone().negate(), V().crossVectors(x, up > 0 ? dir : dir.clone().negate()));
     _q.setFromRotationMatrix(_m);

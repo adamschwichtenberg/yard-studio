@@ -53,7 +53,7 @@ function perp(d) {
 
 /* ------------------------------------------------------------ node store */
 
-class Nodes {
+export class Nodes {
   constructor() {
     this.pos = [];
     this.parent = [];
@@ -106,7 +106,7 @@ class Grid {
 }
 
 /** Crown radius at height y, from a 512-entry table of the profile (it's called a lot). */
-function envelopeLUT(fn, R, cb, crownH) {
+export function envelopeLUT(fn, R, cb, crownH) {
   const n = 512;
   const t = new Float32Array(n + 1);
   for (let i = 0; i <= n; i++) t[i] = R * fn(i / n);
@@ -553,7 +553,7 @@ function growArches(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
 }
 
 /** Branch chains for tube meshes: follow the thickest child, start a new chain at each fork. */
-function buildChains(nodes, rad) {
+export function buildChains(nodes, rad) {
   const chains = [];
   const N = nodes.length;
   const start = [0];

@@ -33,3 +33,11 @@ Scanned CC0 textures from [Poly Haven](https://polyhaven.com): bark_brown_02,
 jolcham_oak_bark_01, chinese_hackberry_bark, bark_willow, bark_platanus,
 japanese_cedar_bark, excavated_soil_wall, aerial_wood_snips, leafy_grass,
 dry_decay_leaves. Resized to 512–1024 px in `src/assets/textures`.
+
+## Named conifers
+
+MrMaple's top 25 conifers of 2026. Sizes are mature height x width as planted in the app; Iseli calls this "garden size", and a plant reaches it in roughly 10 to 25 years.
+
+- From [Iseli Nursery](https://iselinursery.com/colorful-conifers/) (size, inches a year, coldest zone): Ice Breaker, Wissel's Saguaro, Chirimen, Pusch, Thunderhead, Schirrmann's Nordlicht, Green Penguin, Piccolo, Atlas cedar 'Glauca', Sea Urchin, Peve Minaret, Mac's Gold and Chief Joseph. Warmest zones are MrMaple's.
+- Growth and zone from Iseli, size chosen here because Iseli lists it as varying with how the plant is trained: Weeping Blue Atlas Cedar (10 x 12 ft), The Blues (6 x 6), Weeping Canadian Hemlock (6 x 8) and Miss Grace (6 x 5).
+- Not in Iseli's catalog: Carsten's Wintergold, Sapphire Nymph, Sparkling Arrow and Gee Whiz from the [American Conifer Society](https://conifersociety.org/conifers/) and [MrMaple](https://mrmaple.com/); Blue Haze and Twisted Sister from MrMaple; Daweswood Tawny Fleece from MrMaple and [Dancing Oaks](https://dancingoaks.com/); Moseri from MrMaple and [Havlis](https://www.havlis.cz/karta_en.php?kytkaid=4020).

@@ -5,6 +5,7 @@ import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextu
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TreeLibrary, SUN } from "./botany/library.js";
 import { speciesFor, phenology, growthRate } from "./botany/species.js";
+import { coniferKey } from "./botany/conifers.js";
 import { createPost } from "./post.js";
 import { Diorama, studioBackdrop } from "./scene/diorama.js";
 import { SunPath } from "./scene/sunpath.js";
@@ -58,7 +59,10 @@ const SHAPES = {
               r:u=>Math.pow(Math.max(0,1-Math.pow((u-.42)/.58,2)),.32)},
   /* Cascading mound: laceleaf maples. A low dome, widest near the ground. */
   mound:     {label:"Cascading mound (laceleaf maple)", base:.03,
-              r:u=>u<.2 ? .9+.1*Math.sin(Math.PI/2*u/.2) : Math.pow(Math.max(0,1-Math.pow((u-.2)/.8,2.2)),.55)}
+              r:u=>u<.2 ? .9+.1*Math.sin(Math.PI/2*u/.2) : Math.pow(Math.max(0,1-Math.pow((u-.2)/.8,2.2)),.55)},
+  /* A ball sitting on the ground: dwarf conifers. Widest a third of the way up. */
+  globe:     {label:"Ground-hugging globe (dwarf conifers)", base:0,
+              r:u=>u<.35 ? .8+.2*Math.sin(Math.PI/2*u/.35) : Math.pow(Math.max(0,1-Math.pow((u-.35)/.65,2.1)),.5)}
 };
 /* Trees you can place, grouped Deciduous / Evergreen and then by genus (`gn`).
    `bloom` colours (opening, full, fading) are for species that flower. */
@@ -330,6 +334,18 @@ const PRESETS = [
   sci:"Ginkgo biloba 'Princeton Sentry'", note:"Narrow, upright ginkgo for tight spaces. Same gold fall and one-day leaf drop."},
  {gn:"Larches", n:"Tamarack", z:[1,6], s:"pyramidal", h:50, w:20, ev:false, d:.55, leaf:0x6a9a4a, fall:0xd8b030,
   sci:"Larix laricina", note:"A conifer that loses its needles. Soft, bright green tufts in spring, glowing gold in October, then bare all winter."},
+ {gn:"Larches", n:"Twisted Sister Japanese Larch", cv:"twistedsister", gr:0.38, z:[4,7], s:"globe", h:4, w:4, cb:0, ev:false, d:0.72, leaf:0x6a983e, fall:0xe2b41c,
+  sci:"Larix kaempferi 'Twisted Sister'", note:"Crooked, twisting twigs set with soft green rosettes. Yellow in fall, then bare to show the twists."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Schirrmann's Nordlicht Dawn Redwood", cv:"nordlicht", gr:0.29, z:[5,8], s:"globe", h:6, w:4, cb:0, ev:false, d:0.9, leaf:0xa4b458, fall:0x8a4a26,
+  sci:"Metasequoia glyptostroboides 'Schirrmann's Nordlicht'", note:"Also sold as North Light. A bushy globe that opens creamy white, turns bronze-green, then red-brown before it drops."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Daweswood Tawny Fleece Dawn Redwood", cv:"tawnyfleece", gr:0.58, z:[4,8], s:"globe", h:8, w:8, cb:0, ev:false, d:0.88, leaf:0x708438, fall:0xc86a1c,
+  sci:"Metasequoia glyptostroboides 'Daweswood Tawny Fleece'", note:"A dense, rounded dwarf with orange-bronze spring growth and honey-colored tips into fall."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Miss Grace Weeping Dawn Redwood", cv:"missgrace", gr:0.58, z:[5,8], s:"teardrop", h:6, w:5, cb:0, ev:false, d:0.8, leaf:0x5c8434, fall:0xc86a24,
+  sci:"Metasequoia glyptostroboides 'Miss Grace'", note:"Feathery green limbs that arch and weep in tiers, orange-red in fall. Its height is the height it is staked to."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Peve Minaret Bald Cypress", cv:"peveminaret", gr:0.58, z:[5,9], s:"teardrop", h:10, w:6, cb:0, ev:false, d:0.9, leaf:0x48843a, fall:0x9a4e1e,
+  sci:"Taxodium distichum 'Peve Minaret'", note:"Plump upright plumes of soft green on a narrow spire, rust-brown in fall. Happy in wet ground."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Gee Whiz Dwarf Bald Cypress", cv:"geewhiz", gr:0.25, z:[4,9], s:"globe", h:4, w:4, cb:0, ev:false, d:0.88, leaf:0x5c8a30, fall:0xa4561e,
+  sci:"Taxodium distichum 'Gee Whiz'", note:"A shaggy mop of arching, feathery green sprays. 2 to 3 inches a year, rust-brown in fall."},
  {gn:"Magnolias", n:"Merrill Magnolia", z:[5,9], s:"round", h:25, w:25, ev:false, d:.78, leaf:0x46702c, fall:0xa08a3a,
   bloom:[0xe8dcd8, 0xfcfaf6, 0xf2e6e0], bt:"White flowers before the leaves",
   sci:"Magnolia × loebneri 'Merrill'", note:"Fragrant white star-shaped flowers on bare branches in early spring. Zone 5; a late frost can brown the flowers."},
@@ -382,10 +398,20 @@ const PRESETS = [
   sci:"Picea abies 'Motala'", note:"A very slender dark green spire, hardly wider than a fence post, with short branches held close to the trunk."},
  {gn:"Spruces", n:"Gold Drift Weeping Norway Spruce", gr:0.5, z:[3,7], s:"columnar", h:9, w:5, ev:true, d:.9, leaf:0xb0b048,
   sci:"Picea abies 'Gold Drift'", note:"A weeping Norway spruce with golden-yellow needles, brightest in full sun. Its height is the height it is staked to; from there it cascades to the ground."},
+ {gn:"Spruces", n:"Pusch Norway Spruce", cv:"pusch", gr:0.25, z:[3,8], s:"globe", h:2, w:3, cb:0, ev:true, d:0.92, leaf:0x4e7630,
+  sci:"Picea abies 'Pusch'", note:"A low, spreading dwarf that covers itself in raspberry-red cones in spring. They ripen brown and hang on."},
+ {gn:"Spruces", n:"The Blues Weeping Spruce", cv:"theblues", gr:0.75, z:[2,7], s:"mound", h:6, w:6, cb:0, ev:true, d:0.9, leaf:0x86a4a8,
+  sci:"Picea pungens 'The Blues'", note:"Powder-blue limbs pour down a bowed leader and out across the ground. Its height is the height it is staked to."},
+ {gn:"Spruces", n:"Mac's Gold White Spruce", cv:"macsgold", gr:1.1, z:[3,8], s:"pyramidal", h:20, w:15, cb:0, ev:true, d:0.85, leaf:0x668260,
+  sci:"Picea glauca 'Mac's Gold'", note:"An open grey-green pyramid whose new growth is bright yellow in spring and fades to green by late summer, with small red cones."},
  {gn:"Firs", n:"Concolor Fir", z:[3,7], s:"pyramidal", h:45, w:22, ev:true, d:.90, leaf:0x7a98a0,
   sci:"Abies concolor", note:"Soft, silvery blue-green needles on a full, even pyramid. Softer to the touch and more heat tolerant than blue spruce."},
  {gn:"Firs", n:"Balsam Fir", z:[2,6], s:"pyramidal", h:45, w:18, ev:true, d:.90, leaf:0x2a4a2e,
   sci:"Abies balsamea", note:"The north-woods Christmas tree: a slender, fragrant spire of flat dark needles. Prefers cool, moist ground."},
+ {gn:"Firs", n:"Kohout's Icebreaker Korean Fir", cv:"icebreaker", gr:0.25, z:[4,8], s:"globe", h:3, w:3, cb:0, ev:true, d:0.95, leaf:0x8ca4a8,
+  sci:"Abies koreana 'Kohout's Icebreaker'", note:"A rounded dwarf whose needles curl up to show icy silver backs. About 3 inches a year."},
+ {gn:"Firs", n:"Piccolo Balsam Fir", cv:"piccolo", gr:0.17, z:[3,8], s:"globe", h:2, w:2, cb:0, ev:true, d:0.94, leaf:0x3c663a,
+  sci:"Abies balsamea 'Piccolo'", note:"A tiny, dense bun of short dark green needles and brown buds. Takes part shade. 1 to 3 inches a year."},
  {gn:"Pines", n:"Tannenbaum Mugo Pine", gr:0.4, z:[2,7], s:"pyramidal", h:11, w:7, ev:true, d:.90, leaf:0x2e4d22,
   sci:"Pinus mugo 'Tannenbaum'", note:"Compact pyramidal mugo. Slow, stays small, casts dense shade low to the ground."},
  {gn:"Pines", n:"Columnar Mugo Pine", gr:0.4, z:[2,7], s:"columnar", h:12, w:5, ev:true, d:.90, leaf:0x2e4d22,
@@ -400,6 +426,34 @@ const PRESETS = [
   sci:"Pinus mugo 'Hydak'", note:"NDSU's upright mugo: faster than Tannenbaum and darker green through winter."},
  {gn:"Pines", n:"Compact Gem Bosnian Pine", gr:0.4, z:[4,8], s:"pyramidal", h:12, w:6, ev:true, d:.92, leaf:0x24451f,
   sci:"Pinus heldreichii 'Compact Gem'", note:"A dense, dark green pyramid of stiff, glossy needles. Slow, tidy, and tolerant of road salt and poor soil."},
+ {gn:"Pines", n:"Carsten's Wintergold Mugo Pine", cv:"carstens", gr:0.17, z:[5,8], s:"globe", h:2, w:3, cb:0, ev:true, d:0.94, leaf:0x5c8238,
+  sci:"Pinus mugo 'Carstens'", note:"A low cushion that is green all summer and turns bright gold when the cold arrives. About 2 inches a year."},
+ {gn:"Pines", n:"Thunderhead Japanese Black Pine", cv:"thunderhead", gr:0.75, z:[5,10], s:"teardrop", h:15, w:12, cb:0, ev:true, d:0.92, leaf:0x3e682e,
+  sci:"Pinus thunbergii 'Thunderhead'", note:"Dense, billowing and irregular, with long dark needles and white candles that stand out through winter."},
+ {gn:"Pines", n:"Green Penguin Scots Pine", cv:"greenpenguin", gr:0.29, z:[4,8], s:"teardrop", h:6, w:3, cb:0, ev:true, d:0.95, leaf:0x467438,
+  sci:"Pinus sylvestris 'Green Penguin'", note:"A narrow, tightly packed little Christmas tree that stays deep green all winter."},
+ {gn:"Pines", n:"Sea Urchin White Pine", cv:"seaurchin", gr:0.17, z:[3,8], s:"globe", h:2, w:2, cb:0, ev:true, d:0.9, leaf:0x58803e,
+  sci:"Pinus strobus 'Sea Urchin'", note:"A soft, spiky dome of long, fine blue-green needles. 1 to 3 inches a year."},
+ {gn:"Pines", n:"Moseri Scots Pine", cv:"moseri", gr:0.33, z:[3,8], s:"teardrop", h:5, w:4, cb:0, ev:true, d:0.93, leaf:0x608a3c,
+  sci:"Pinus sylvestris 'Moseri'", note:"Like Green Penguin with longer needles: a dense, lumpy cone, green in summer and golden orange in winter."},
+ {gn:"Pines", n:"Chief Joseph Lodgepole Pine", cv:"chiefjoseph", gr:0.38, z:[5,8], s:"spire", h:6, w:4, cb:0, ev:true, d:0.93, leaf:0x608a3a,
+  sci:"Pinus contorta 'Chief Joseph'", note:"An ordinary green pine in summer. In winter it turns an intense golden yellow you can see across the yard."},
+ {gn:"Cedars", n:"Blue Atlas Cedar", cv:"blueatlas", gr:1.25, z:[6,9], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:0.82, leaf:0x8ca096,
+  sci:"Cedrus atlantica 'Glauca'", note:"A large, open pyramid of stiff, layered limbs set with tufts of silver-blue needles. Give it room."},
+ {gn:"Cedars", n:"Weeping Blue Atlas Cedar", cv:"weepingatlas", gr:1.1, z:[6,9], s:"mound", h:10, w:12, cb:0, ev:true, d:0.85, leaf:0x8aa294,
+  sci:"Cedrus atlantica 'Glauca Pendula'", note:"Trained arms hung with curtains of silvery blue-green needles. It goes wherever it is staked, so its size is up to you."},
+ {gn:"Cedars", n:"Blue Haze Dwarf Atlas Cedar", cv:"bluehaze", gr:0.25, z:[5,9], s:"teardrop", h:5, w:6, cb:0, ev:true, d:0.9, leaf:0x889e9a,
+  sci:"Cedrus atlantica 'Blue Haze'", note:"Broad, drooping layers of silver blue, stacked low to the ground."},
+ {gn:"Cedars", n:"Sapphire Nymph Dwarf Atlas Cedar", cv:"sapphirenymph", gr:0.2, z:[5,9], s:"mound", h:3, w:4, cb:0, ev:true, d:0.9, leaf:0x90aca8,
+  sci:"Cedrus atlantica 'Sapphire Nymph'", note:"A low, arching mound of fine blue needles with creamy white new growth. 1 to 3 inches a year."},
+ {gn:"Hemlocks", n:"Weeping Canadian Hemlock", cv:"weepinghemlock", gr:1.1, z:[4,8], s:"mound", h:6, w:8, cb:0, ev:true, d:0.92, leaf:0x4a7028,
+  sci:"Tsuga canadensis 'Pendula'", note:"Boughs spill over each other from the crown to the ground. Takes more shade than most conifers."},
+ {gn:"False cypresses", n:"Wissel's Saguaro Lawson Cypress", cv:"saguaro", gr:0.29, z:[5,8], s:"spire", h:8, w:2, cb:0, ev:true, d:0.92, leaf:0x4c7650,
+  sci:"Chamaecyparis lawsoniana 'Wissel's Saguaro'", note:"Stiff, upright arms like a saguaro cactus, wrapped in tight blue-green foliage."},
+ {gn:"False cypresses", n:"Chirimen Hinoki Cypress", cv:"chirimen", gr:0.33, z:[5,8], s:"teardrop", h:4, w:2, cb:0, ev:true, d:0.94, leaf:0x467838,
+  sci:"Chamaecyparis obtusa 'Chirimen'", note:"A cluster of narrow, crinkled bottle-brush spires."},
+ {gn:"False cypresses", n:"Sparkling Arrow Alaska Cedar", cv:"sparklingarrow", gr:1, z:[4,8], s:"pyramidal", h:15, w:3, cb:0, ev:true, d:0.88, leaf:0x6c8254,
+  sci:"Chamaecyparis nootkatensis 'Sparkling Arrow'", note:"A very narrow weeping spire, its hanging sprays splashed with creamy yellow."},
  {gn:"Junipers & arborvitae", n:"Techny Arborvitae", gr:1, z:[2,7], s:"pyramidal", h:18, w:10, ev:true, d:.95, leaf:0x3a6428,
   sci:"Thuja occidentalis 'Techny'", note:"Broad, dense pyramid of flat, bright-green sprays that stay green in winter. Hardy to zone 3."},
  {gn:"Junipers & arborvitae", n:"Emerald Green Arborvitae", gr:0.7, z:[3,7], s:"columnar", h:14, w:4, ev:true, d:.95, leaf:0x3f6e2c,
@@ -958,6 +1012,7 @@ function treeGrowthRate(o){
 }
 function defaultPlantH(o){
   const H = Math.max(2, o.height);
+  if(coniferKey(o)) return clamp(Math.round(H*.5)/2, 1, 5);   // dwarfs are sold at a foot or so
   if(o.evergreen) return clamp(Math.round(H*.15), 3, 6);
   if(H <= 12) return clamp(Math.round(H*.4), 2, 4);
   return H < 35 ? 6 : 10;
@@ -978,7 +1033,10 @@ function growthAt(o, age){
   const est = clamp(h0/5.5, .5, 4);               // seasons to establish ≈ caliper inches
   const teff = age < est ? age*(.3 + .35*age/est) : est*.65 + (age - est);
   const rem = H - h0;
-  const h = rem <= .01 ? H : H - rem*Math.exp(-g*teff/rem);
+  /* Named conifers hold their listed inches a year nearly to garden size:
+     growers quote that size for a plant still growing, not a finished one. */
+  const named = coniferKey(o), x = rem > .01 ? g*teff/rem : 0;
+  const h = rem <= .01 ? H : named ? h0 + rem*x/Math.pow(1 + x**4, .25) : H - rem*Math.exp(-g*teff/rem);
   const f = rem <= .01 ? 1 : clamp((h - h0)/rem, 0, 1);
   /* Width: spreading trees widen as they gain height. Narrow ones (a column
      of birch, a Spartan juniper) fill out on their own clock once they
@@ -986,12 +1044,13 @@ function growthAt(o, age){
      5 ft by 10. Shapes in between blend the two. */
   const fo = Math.pow(f, o.evergreen ? 1 : 1.35);
   const fn = 1 - Math.exp(-Math.pow(teff/(10.5/Math.sqrt(g)), 3));
-  const k = clamp((W/H - .2)/.25, 0, 1);
+  const k = named ? 1 : clamp((W/H - .2)/.25, 0, 1);
   const w = w0 + (W - w0)*(fn*(1 - k) + fo*k);
   const d = D*(o.evergreen ? .78 + .22*f : .5 + .5*Math.pow(f, 1.6));
   const cbM = crownBaseFt(o);
   const cb = Math.min(cbM, Math.max(cbM*h/H, o.evergreen ? 0 : Math.min(4.5, h*.35)));
-  return {height:Math.round(h*2)/2, spread:Math.max(.5, Math.round(w*2)/2),
+  const n = named && H < 10 ? 10 : 2;              // a two-foot dwarf needs finer steps than half feet
+  return {height:Math.round(h*n)/n, spread:Math.max(.5, Math.round(w*n)/n),
           density:Math.round(d*20)/20, crownBase:Math.round(cb*2)/2, progress:f};
 }
 const growCache = new WeakMap();
@@ -4472,7 +4531,7 @@ function crownPath(fn, cx, top, base, half, n = 28){
 }
 const SHAPE_TILES = [["round","Round"],["oval","Upright oval"],["linden","Linden"],
   ["pyramidal","Pyramid"],["columnar","Narrow pyramid"],["teardrop","Teardrop"],["spire","Spire"],["fastigiate","Column"],
-  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"],["mound","Mound"]];
+  ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"],["mound","Mound"],["globe","Globe"]];
 function shapeTiles(o){
   return `<div class="tiles">`+SHAPE_TILES.map(([k,label])=>{
     const sh = SHAPES[k], tb = 32 - 28*clamp(sh.base, .03, .5);
@@ -5651,7 +5710,7 @@ function libSilhouette(p){
 function libMatches(p){
   if(lib.type === "deciduous" && p.ev) return false;
   if(lib.type === "evergreen" && !p.ev) return false;
-  if(p.h < lib.hmin || p.h > lib.hmax + (lib.hmax >= 60 ? 99 : 0)) return false;
+  if((lib.hmin > 5 && p.h < lib.hmin) || p.h > lib.hmax + (lib.hmax >= 60 ? 99 : 0)) return false;
   if(!lib.shade.has(shadeClass(p.d))) return false;
   if(lib.bloom && !p.bloom) return false;
   const z = libZone();
@@ -5665,7 +5724,7 @@ function libMatches(p){
 function renderLibrary(){
   const cur = selected(), here = new Map();
   for(const o of S.objects) if(o.type === "tree") here.set(o.name, (here.get(o.name)||0) + 1);
-  $("libhval").textContent = `${dl(lib.hmin)}–${dl(lib.hmax)}${lib.hmax >= 60 ? "+" : ""} ${lu()}`;
+  $("libhval").textContent = `${lib.hmin > 5 ? dl(lib.hmin) : 0}–${dl(lib.hmax)}${lib.hmax >= 60 ? "+" : ""} ${lu()}`;
   const zone = libZone();
   $("libzval").textContent = zone ? "Zone "+zone : "Not set";
   $("libzone").value = lib.zone;
