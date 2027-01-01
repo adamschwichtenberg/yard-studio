@@ -237,6 +237,7 @@ export const SPECIES = {
   scotchpine: { conifer: true, bark: 'scotch' },
   arborvitae: { conifer: true, bark: 'cedar' },
   juniper: { conifer: true, bark: 'cedar' },
+  yew: { conifer: true, bark: 'cedar' },
   fir: { conifer: true, bark: 'fir' },
   tamarack: { conifer: true, deciduous: true, bark: 'larch', pheno: { out: -5, drop: 6 } },
   cedar: { conifer: true, bark: 'fir' },
@@ -268,7 +269,7 @@ const GROWTH = {
   mtnash: 1.4, pagoda: 1, dogwood: 1, ironwood: 0.9, bluebeech: 0.9, ginkgo: 1.1, magnolia: 1.3, redbud: 1.6,
   sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
-  scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1,
+  scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1, yew: 0.5,
   cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, redwood: 0.6, baldcypress: 0.6,
 };
 export function growthRate(key) {
@@ -287,7 +288,9 @@ const BY_NAME = [
 ];
 const CONIFER_BY_NAME = [
   [/arborvitae|thuja/, 'arborvitae'],
-  [/juniper|cedar|yew/, 'juniper'],
+  [/\byew\b|taxus/, 'yew'],
+  [/hemlock|tsuga/, 'hemlock'],
+  [/juniper|cedar/, 'juniper'],
   [/weeping.*spruce|spruce.*(weeping|pendula)|glauca 'pendula'/, 'weepingspruce'],
   [/\bfir\b|abies/, 'fir'],
   [/white pine|strobus/, 'whitepine'],

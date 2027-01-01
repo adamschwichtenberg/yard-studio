@@ -10,43 +10,43 @@
  */
 
 /* Evergreen color through the year: pale new growth in spring, a little duller in winter. */
-const green = (leaf, { tip = null, amount = 0.45, winter = null, under = leaf, stem = 0x8a6a48, uneven = 0.35, ...more } = {}) => ({
+export const green = (leaf, { tip = null, amount = 0.45, winter = null, under = leaf, stem = 0x8a6a48, uneven = 0.35, ...more } = {}) => ({
   open: winter ?? leaf,
   stages: winter ? [{ day: [10, 45], color: leaf }, { day: [180, 230], color: winter }] : [{ day: [60, 110], color: leaf }],
   ...(tip ? { tip: { color: tip, amount, from: 12, day: [45, 105] } } : {}),
   under, stem, uneven, ...more,
 });
-const bough = (length, of, more = {}) => ({ kind: 'bough', length, of, ...more });
-const SPRUCE = { kind: 'brush', length: 6, needle: 0.75, width: 0.1, angle: 0.95, count: 74 };
-const FIR = { kind: 'brush', length: 6, needle: 1, width: 0.12, angle: 1.15, count: 60 };
-const spruceCones = (size, amount = 0.1) => ({ amount, size, ripe: [0x8a6444, 0x75523a] });
+export const bough = (length, of, more = {}) => ({ kind: 'bough', length, of, ...more });
+export const SPRUCE = { kind: 'brush', length: 6, needle: 0.75, width: 0.1, angle: 0.95, count: 74 };
+export const FIR = { kind: 'brush', length: 6, needle: 1, width: 0.12, angle: 1.15, count: 60 };
+export const spruceCones = (size, amount = 0.1) => ({ amount, size, ripe: [0x8a6444, 0x75523a] });
 
-const SPRUCE_TIERS = { kind: 'tier', whorl: 1.15, per: 7, low: -0.16, top: 0.5, sag: 0.06, lift: 0.14, uneven: 0.2, between: 0.6, sway: 0.01, lump: 0.1, core: 0.42 };
-const SPRUCE_DRESS = { bare: 0.15, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 3.5, splay: 0.75, flat: 0.75, hang: 0.16, tuft: 3, wood: false };
+export const SPRUCE_TIERS = { kind: 'tier', whorl: 1.15, per: 7, low: -0.16, top: 0.5, sag: 0.06, lift: 0.14, uneven: 0.2, between: 0.6, sway: 0.01, lump: 0.1, core: 0.42 };
+export const SPRUCE_DRESS = { bare: 0.15, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 3.5, splay: 0.75, flat: 0.75, hang: 0.16, tuft: 3, wood: false };
 /* Tight columns: short limbs close to the trunk, over a dark heart. */
-const COLUMN_TIERS = { kind: 'tier', whorl: 0.6, per: 7, low: 0.25, top: 1, sag: 0.02, lift: 0.1, uneven: 0.18, between: 0.6, sway: 0.01, lump: 0.14, core: 0.5, point: 0.28 };
+export const COLUMN_TIERS = { kind: 'tier', whorl: 0.6, per: 7, low: 0.25, top: 1, sag: 0.02, lift: 0.1, uneven: 0.18, between: 0.6, sway: 0.01, lump: 0.14, core: 0.5, point: 0.28 };
 /* Mugo: clumps of upright, foxtail shoots on climbing limbs, clothed to the ground. */
-const MUGO_TIERS = { kind: 'tier', whorl: 0.62, per: 6, low: 0.3, top: 1.25, sag: 0.16, lift: 0.28, uneven: 0.3, between: 1.1, sway: 0.03, lump: 0.34 };
-const MUGO_DRESS = { bare: 0.04, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 1.5, splay: 0.62, up: 0.7, tuft: 3, loose: 0.2 };
-const foxtail = (more) => ({ kind: 'tuft', length: 6.5, needle: 1.7, width: 0.085, angle: 0.9, count: 120, crowd: 0.95, from: 0.04, ...more });
+export const MUGO_TIERS = { kind: 'tier', whorl: 0.62, per: 6, low: 0.3, top: 1.25, sag: 0.16, lift: 0.28, uneven: 0.3, between: 1.1, sway: 0.03, lump: 0.34 };
+export const MUGO_DRESS = { bare: 0.04, gap: 0.42, pitch: 0.42, fan: 0.42, reach: 1.5, splay: 0.62, up: 0.7, tuft: 3, loose: 0.2 };
+export const foxtail = (more) => ({ kind: 'tuft', length: 6.5, needle: 1.7, width: 0.085, angle: 0.9, count: 120, crowd: 0.95, from: 0.04, ...more });
 
 /* Arborvitae: flat fans of scale leaves, stood on edge and packed to an even face. */
-const fans = (more) => ({ kind: 'cord', length: 8, width: 0.12, scale: 0.27, every: 3, fork: 0.62, side: 0.42, crinkle: 0.06, arch: 0.18, ...more });
-const ARB = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.14, shell: 2, rise: 0.85, trunk: 0.86, arch: 0, core: 0.55, inset: 0.6, most: 7000, ...more });
-const ARB_DRESS = { gap: 0.55, splay: 0.4, tuft: 4, up: 0.4, loose: 0.3, tumble: 0.9 };
+export const fans = (more) => ({ kind: 'cord', length: 8, width: 0.12, scale: 0.27, every: 3, fork: 0.62, side: 0.42, crinkle: 0.06, arch: 0.18, ...more });
+export const ARB = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.14, shell: 2, rise: 0.85, trunk: 0.86, arch: 0, core: 0.55, inset: 0.6, most: 7000, ...more });
+export const ARB_DRESS = { gap: 0.55, splay: 0.4, tuft: 4, up: 0.4, loose: 0.3, tumble: 0.9 };
 /* Junipers: fine, whippy plumes that break the outline. */
-const plumes = (more) => ({ kind: 'cord', length: 9, width: 0.11, scale: 0.29, every: 3, fork: 0.36, side: 0.3, crinkle: 0.07, stems: 1, arch: 0.05, ...more });
-const JUN = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.3, shell: 2.3, rise: 0.88, trunk: 0.86, arch: 0, core: 0.42, inset: 0.6, most: 7000, ...more });
-const JUN_DRESS = { gap: 0.5, splay: 0.34, tuft: 4, up: 0.8, loose: 0.22, tumble: 1.1 };
+export const plumes = (more) => ({ kind: 'cord', length: 9, width: 0.11, scale: 0.29, every: 3, fork: 0.36, side: 0.3, crinkle: 0.07, stems: 1, arch: 0.05, ...more });
+export const JUN = (more) => ({ kind: 'mound', tip: 0.42, lump: 0.3, shell: 2.3, rise: 0.88, trunk: 0.86, arch: 0, core: 0.42, inset: 0.6, most: 7000, ...more });
+export const JUN_DRESS = { gap: 0.5, splay: 0.34, tuft: 4, up: 0.8, loose: 0.22, tumble: 1.1 };
 
 /* Alaska cedar: a few swooping arms, each hung with its own curtain, daylight between. */
-const SPRAY = { kind: 'cord', length: 15, width: 0.13, scale: 0.3, every: 3, fork: 0.5, side: 0.3, crinkle: 0.05, arch: 0.1 };
-const CEDAR_DRESS = { bare: 0.02, gap: 0.42, pitch: 0.6, fan: 0.1, reach: 0.4, splay: 0.24, hang: 0.9, tuft: 1, tumble: 0.9, flat: 0.5, loose: 0.1 };
-const CEDAR = (more) => ({ kind: 'weep', step: 0.9, reach: 0.98, uneven: 0.45, over: 0.5, rise: 0.06, fall: 0.5, lift: 0.14, curtain: [0.7, 2.3], gap: 0.2, nod: 1.1, sway: 0.03, skirt: 0.1, full: 22, lump: 0.16, ...more });
+export const SPRAY = { kind: 'cord', length: 15, width: 0.13, scale: 0.3, every: 3, fork: 0.5, side: 0.3, crinkle: 0.05, arch: 0.1 };
+export const CEDAR_DRESS = { bare: 0.02, gap: 0.42, pitch: 0.6, fan: 0.1, reach: 0.4, splay: 0.24, hang: 0.9, tuft: 1, tumble: 0.9, flat: 0.5, loose: 0.1 };
+export const CEDAR = (more) => ({ kind: 'weep', step: 0.9, reach: 0.98, uneven: 0.45, over: 0.5, rise: 0.06, fall: 0.5, lift: 0.14, curtain: [0.7, 2.3], gap: 0.2, nod: 1.1, sway: 0.03, skirt: 0.1, full: 22, lump: 0.16, ...more });
 const cedarGreen = (leaf, under) => green(leaf, { tip: 0x86a462, amount: 0.25, under, stem: 0x8a5a40, uneven: 0.4 });
 const cedarCones = { amount: 0.02, size: 0.4, ripe: [0x8a8a5a, 0x7a5a3a] };
-const UPRIGHT = ['staked', 'serpentine', 'arch'];
-const ANY = ['staked', 'serpentine', 'arch', 'sprawl'];
+export const UPRIGHT = ['staked', 'serpentine', 'arch'];
+export const ANY = ['staked', 'serpentine', 'arch', 'sprawl'];
 
 export const SPECIES_CONIFERS = {
   // ---- Weeping Alaska cedars
@@ -277,5 +277,5 @@ export const SPECIES_CONIFERS = {
 /* A conifer the list doesn't know by name grows as the nearest one here. */
 export const STAND_IN = {
   spruce: 'blackhills', bluespruce: 'bluespruce', norway: 'norway', weepingspruce: 'weepingwhite', fir: 'balsam', pine: 'tannenbaum', redpine: 'columnarnorwaypine',
-  whitepine: 'whitepine', scotchpine: 'scotchpine', tamarack: 'tamarack', arborvitae: 'emerald', juniper: 'spartan',
+  whitepine: 'whitepine', scotchpine: 'scotchpine', tamarack: 'tamarack', arborvitae: 'emerald', juniper: 'spartan', yew: 'hicksyew', hemlock: 'canadianhemlock',
 };

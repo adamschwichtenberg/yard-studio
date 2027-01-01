@@ -48,3 +48,13 @@ MrMaple's top 25 conifers of 2026. Sizes are mature height x width as planted in
 - Weeping White Spruce: Iseli, 15 x 4 ft, 6 to 12 inches a year. Gold Drift: Iseli, 12 to 15 inches a year, size varies with how it is trained.
 - Hyland Splendor mugo pine: [NDSU datasheet](https://www.ndsu.edu/agriculture/sites/default/files/2026-07/Hyland-Splendor-Datasheet.pdf). Tannenbaum: [American Conifer Society](https://conifersociety.org/conifers/pinus-mugo-tannenbaum/).
 - The other spruces, firs, pines and junipers were checked against photos from the American Conifer Society and Oregon State where either had one.
+
+## Sester Farms' conifers
+
+The list is every named conifer in [Sester Farms](https://www.sesterfarms.com/)' [Reference Guide](https://www.sesterfarms.com/docs/Reference%20Guide.pdf) (pages 5 to 15) and on its availability and order lists at the end of 2026. Some plants in the guide are not on the current lists. "Colorado Spruce Mixed" is left out because it is a mix of green and blue seedlings, and both are here. Sester's photos were the reference for habit and color.
+
+- Size, inches a year and coldest zone come from [Iseli](https://iselinursery.com/) where Iseli lists the plant. Iseli's Papoose (8 x 6 ft), Bird's Nest (4 x 8) and Hoopsii (25 x 15) differ from Sester's figures (3 x 6, 4 x 5 and 50 x 20), for example, because the two nurseries quote different ages.
+- Otherwise size and zone are Sester's. Sester gives no growth rates, so those are estimates from the species, or from ten-year sizes at the [American Conifer Society](https://conifersociety.org/conifers/). Warmest zones are typical for the species.
+- On Sester's lists without a size, and sized from elsewhere: Montrose Charm, Montrose Spire, Riverside and the Engelmann spruce zones from [Utah State](https://extension.usu.edu/botanicalcenter/); Green Giant growth from Iseli's "up to 3 ft in a year"; Leyland Cypress and Western Red Cedar from [NC State](https://plants.ces.ncsu.edu/); Skybound from [Monrovia](https://www.monrovia.com/); Brandon from NetPS and NVK; Paul's Select from NVK; Excelsa from the City of Seattle's tree list; Taylor from the American Conifer Society.
+- Mature size estimated from ten-year sizes or close relatives: Golden Atlas, Golden Deodar and Karl Fuchs cedars, Wells Special, Fairview, Engelmann Spruce, Sester Slender, Frank's Columnar, Densiformis and Dark Green American Arborvitae.
+- A spreading plant's inches a year are counted from each side, so a Blue Rug juniper widens by twice its listed rate.

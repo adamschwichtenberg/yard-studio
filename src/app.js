@@ -5,7 +5,7 @@ import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextu
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TreeLibrary, SUN } from "./botany/library.js";
 import { speciesFor, phenology, growthRate } from "./botany/species.js";
-import { gardenSized, trainings } from "./botany/conifers.js";
+import { gardenSized, SESTER, trainings } from "./botany/conifers.js";
 import { createPost } from "./post.js";
 import { Diorama, studioBackdrop } from "./scene/diorama.js";
 import { SunPath } from "./scene/sunpath.js";
@@ -336,6 +336,8 @@ const PRESETS = [
   sci:"Larix laricina", note:"A conifer that loses its needles. Soft, bright green tufts in spring, glowing gold in October, then bare all winter."},
  {gn:"Larches", n:"Twisted Sister Japanese Larch", cv:"twistedsister", gr:0.38, z:[4,7], s:"globe", h:4, w:4, cb:0, ev:false, d:0.72, leaf:0x6a983e, fall:0xe2b41c,
   sci:"Larix kaempferi 'Twisted Sister'", note:"Crooked, twisting twigs set with soft green rosettes. Yellow in fall, then bare to show the twists."},
+ {gn:"Larches", n:"Weeping European Larch", cv:"weepinglarch", gr:1.1, z:[2,7], s:"columnar", h:20, w:4, cb:0, ev:false, d:.68, leaf:0x74a050, fall:0xdcb030,
+  sci:"Larix decidua 'Pendula'", note:"Long strands fall straight from a staked leader: bright green, then gold, then bare. Its height is the height it is staked to."},
  {gn:"Dawn redwoods & bald cypresses", n:"Schirrmann's Nordlicht Dawn Redwood", cv:"nordlicht", gr:0.29, z:[5,8], s:"globe", h:6, w:4, cb:0, ev:false, d:0.9, leaf:0xa4b458, fall:0x8a4a26,
   sci:"Metasequoia glyptostroboides 'Schirrmann's Nordlicht'", note:"Also sold as North Light. A bushy globe that opens creamy white, turns bronze-green, then red-brown before it drops."},
  {gn:"Dawn redwoods & bald cypresses", n:"Daweswood Tawny Fleece Dawn Redwood", cv:"tawnyfleece", gr:0.58, z:[4,8], s:"globe", h:8, w:8, cb:0, ev:false, d:0.88, leaf:0x708438, fall:0xc86a1c,
@@ -346,6 +348,8 @@ const PRESETS = [
   sci:"Taxodium distichum 'Peve Minaret'", note:"Plump upright plumes of soft green on a narrow spire, rust-brown in fall. Happy in wet ground."},
  {gn:"Dawn redwoods & bald cypresses", n:"Gee Whiz Dwarf Bald Cypress", cv:"geewhiz", gr:0.25, z:[4,9], s:"globe", h:4, w:4, cb:0, ev:false, d:0.88, leaf:0x5c8a30, fall:0xa4561e,
   sci:"Taxodium distichum 'Gee Whiz'", note:"A shaggy mop of arching, feathery green sprays. 2 to 3 inches a year, rust-brown in fall."},
+ {gn:"Dawn redwoods & bald cypresses", n:"Dawn Redwood", cv:"dawnredwood", gr:2.5, z:[4,8], s:"pyramidal", h:100, w:40, cb:0, ev:false, d:.78, leaf:0x5e8a38, fall:0xb0683a,
+  sci:"Metasequoia glyptostroboides", note:"A fast, straight, feathery cone, once known only from fossils. Turns copper and drops its needles in fall."},
  {gn:"Magnolias", n:"Merrill Magnolia", z:[5,9], s:"round", h:25, w:25, ev:false, d:.78, leaf:0x46702c, fall:0xa08a3a,
   bloom:[0xe8dcd8, 0xfcfaf6, 0xf2e6e0], bt:"White flowers before the leaves",
   sci:"Magnolia × loebneri 'Merrill'", note:"Fragrant white star-shaped flowers on bare branches in early spring. Zone 5; a late frost can brown the flowers."},
@@ -404,6 +408,74 @@ const PRESETS = [
   sci:"Picea pungens 'The Blues'", note:"Powder-blue limbs pour down a bowed leader and out across the ground. Its height is the height it is staked to."},
  {gn:"Spruces", n:"Mac's Gold White Spruce", cv:"macsgold", gr:1.1, z:[3,8], s:"pyramidal", h:20, w:15, cb:0, ev:true, d:0.85, leaf:0x668260,
   sci:"Picea glauca 'Mac's Gold'", note:"An open grey-green pyramid whose new growth is bright yellow in spring and fades to green by late summer, with small red cones."},
+ {gn:"Spruces", n:"Bird's Nest Spruce", cv:"birdsnest", gr:.38, z:[3,8], s:"mound", h:4, w:8, cb:0, ev:true, d:.94, leaf:0x4c7a34,
+  sci:"Picea abies 'Nidiformis'", note:"Low, layered and flat-topped with a dip in the middle. Lime green in spring."},
+ {gn:"Spruces", n:"Royal Splendor Norway Spruce", cv:"royalsplendor", gr:1, z:[3,7], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.93, leaf:0x4c7c34,
+  sci:"Picea abies 'Noel'", note:"NDSU's bright, glossy Norway spruce with upswept branches and no droop."},
+ {gn:"Spruces", n:"Weeping Norway Spruce", cv:"weepingnorway", gr:1.1, z:[3,7], s:"columnar", h:20, w:10, cb:0, ev:true, d:.9, leaf:0x44702e,
+  sci:"Picea abies 'Pendula'", note:"Heavy green ropes pour down a staked leader, or run over the ground without one."},
+ {gn:"Spruces", n:"Paul's Select Norway Spruce", cv:"paulsselect", gr:.9, z:[3,7], s:"columnar", h:20, w:6, cb:0, ev:true, d:.93, leaf:0x567c5c,
+  sci:"Picea abies 'Paul's Select'", note:"A tidy, narrow Norway spruce with bluish needles."},
+ {gn:"Spruces", n:"Engelmann Spruce", cv:"engelmann", gr:1, z:[3,5], s:"pyramidal", h:50, w:20, cb:0, ev:true, d:.9, leaf:0x66886c,
+  sci:"Picea engelmannii", note:"The Rocky Mountains' high-country spruce: narrow, blue-green and very hardy."},
+ {gn:"Spruces", n:"Bush's Lace Engelmann Spruce", cv:"bushslace", gr:1.25, z:[3,7], s:"columnar", h:25, w:6, cb:0, ev:true, d:.88, leaf:0x8cac9e,
+  sci:"Picea engelmannii 'Bush's Lace'", note:"A strong straight leader with powder-blue branches falling into a wide skirt."},
+ {gn:"Spruces", n:"White Spruce", cv:"whitespruce", gr:1.2, z:[2,6], s:"pyramidal", h:60, w:20, cb:0, ev:true, d:.9, leaf:0x668a62,
+  sci:"Picea glauca", note:"A narrow northern pyramid, dense when young and looser with age. A standard windbreak."},
+ {gn:"Spruces", n:"Dwarf Alberta Spruce", cv:"alberta", gr:.38, z:[4,8], s:"pyramidal", h:6, w:3, cb:0, ev:true, d:.96, leaf:0x5c8c3e,
+  sci:"Picea glauca 'Conica'", note:"A perfect, dense little cone of soft light green. Good in pots."},
+ {gn:"Spruces", n:"Montrose Charm White Spruce", cv:"montrosecharm", gr:1.2, z:[3,7], s:"columnar", h:25, w:7, cb:0, ev:true, d:.93, leaf:0x5e8660,
+  sci:"Picea glauca 'Montrose Charm'", note:"A narrow blue-green white spruce that fits where a full one won't."},
+ {gn:"Spruces", n:"Montrose Spire White Spruce", cv:"montrosespire", gr:1.1, z:[3,6], s:"columnar", h:28, w:7, cb:0, ev:true, d:.93, leaf:0x6c9478,
+  sci:"Picea glauca 'Montrose Spire'", note:"A slim, even, bluish spire for screens in tight spaces."},
+ {gn:"Spruces", n:"Whiskey Blue Hills Spruce", cv:"whiskeyblue", gr:1, z:[3,7], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.93, leaf:0x86a696,
+  sci:"Picea glauca 'Whiskey Blue Hills'", note:"A full pyramid in powdery blue: an alternative to Colorado blue spruce."},
+ {gn:"Spruces", n:"Skinny Blue Genes Spruce", cv:"skinnybluegenes", gr:.9, z:[2,6], s:"columnar", h:25, w:8, cb:0, ev:true, d:.94, leaf:0x7a9c8a,
+  sci:"Picea glauca var. densata 'Westervelt'", note:"A narrow Black Hills spruce with rich blue needles."},
+ {gn:"Spruces", n:"Wellspire Black Spruce", cv:"wellspire", gr:.9, z:[2,6], s:"columnar", h:18, w:5, cb:0, ev:true, d:.92, leaf:0x50745c,
+  sci:"Picea mariana 'Wellspire'", note:"A slender native spire with tiny blue-green needles and many small cones."},
+ {gn:"Spruces", n:"Blue Nest Spruce", cv:"bluenest", gr:.2, z:[3,6], s:"mound", h:3, w:6, cb:0, ev:true, d:.95, leaf:0x6a8e80,
+  sci:"Picea mariana 'Nana'", note:"A tight, blue-green cushion of very short needles."},
+ {gn:"Spruces", n:"Serbian Spruce", cv:"serbian", gr:1.2, z:[4,7], s:"columnar", h:30, w:10, cb:0, ev:true, d:.9, leaf:0x4c7448,
+  sci:"Picea omorika", note:"Short branches sweep down and lift at the tips, flashing silver underneath. Fits small yards."},
+ {gn:"Spruces", n:"Bruns Serbian Spruce", cv:"bruns", gr:.75, z:[4,7], s:"columnar", h:15, w:3, cb:0, ev:true, d:.9, leaf:0x52786a,
+  sci:"Picea omorika 'Pendula Bruns'", note:"The narrowest Serbian spruce: limbs hang against the trunk, green above and silver below."},
+ {gn:"Spruces", n:"Riverside Serbian Spruce", cv:"riverside", gr:1.3, z:[4,7], s:"pyramidal", h:45, w:17, cb:0, ev:true, d:.9, leaf:0x527c58,
+  sci:"Picea omorika 'Riverside'", note:"A vigorous, blue-green Serbian spruce with upturned tips."},
+ {gn:"Spruces", n:"Dwarf Serbian Spruce", cv:"dwarfserbian", gr:.58, z:[4,7], s:"teardrop", h:10, w:8, cb:0, ev:true, d:.94, leaf:0x50784c,
+  sci:"Picea omorika 'Nana'", note:"A dense two-tone globe that grows into a broad small pyramid."},
+ {gn:"Spruces", n:"Deer Run Oriental Spruce", cv:"deerrun", gr:.8, z:[3,7], s:"pyramidal", h:18, w:9, cb:0, ev:true, d:.94, leaf:0x386030,
+  sci:"Picea orientalis 'Deer Run'", note:"Very short, glossy, dark green needles on a compact pyramid."},
+ {gn:"Spruces", n:"Colorado Green Spruce", cv:"greenspruce", gr:1, z:[3,7], s:"pyramidal", h:60, w:20, cb:0, ev:true, d:.92, leaf:0x5a7e50,
+  sci:"Picea pungens", note:"The green form of Colorado spruce: stiff, level branches and a tolerance for dry soil."},
+ {gn:"Spruces", n:"Baby Blue Spruce", cv:"babyblue", gr:.8, z:[3,7], s:"pyramidal", h:30, w:15, cb:0, ev:true, d:.94, leaf:0x92b2a6,
+  sci:"Picea pungens 'Baby Blue'", note:"A slower, smaller Colorado spruce in bright silver-blue."},
+ {gn:"Spruces", n:"Bacheri Spruce", cv:"bacheri", gr:1, z:[2,7], s:"pyramidal", h:40, w:20, cb:0, ev:true, d:.94, leaf:0x7c9e92,
+  sci:"Picea pungens 'Bacheri'", note:"Very symmetrical, in a deep gray-blue."},
+ {gn:"Spruces", n:"Blue Diamond Spruce", cv:"bluediamond", gr:1, z:[3,7], s:"pyramidal", h:25, w:20, cb:0, ev:true, d:.94, leaf:0x94b2aa,
+  sci:"Picea pungens 'Blue Diamond'", note:"Hoopsii's silvery color on the classic broad Colorado shape."},
+ {gn:"Spruces", n:"Blue Select Spruce", cv:"blueselect", gr:1, z:[3,7], s:"pyramidal", h:45, w:25, cb:0, ev:true, d:.94, leaf:0x88aa9c,
+  sci:"Picea pungens 'Blue Select'", note:"A compact, uniform blue spruce that keeps its color through winter."},
+ {gn:"Spruces", n:"Baby Blue Eyes Spruce", cv:"babyblueeyes", gr:.8, z:[2,7], s:"pyramidal", h:30, w:15, cb:0, ev:true, d:.95, leaf:0x8eaea2,
+  sci:"Picea pungens 'Baby Blue Eyes'", note:"Dense and silver-blue, much like Fat Albert but slower."},
+ {gn:"Spruces", n:"Hoopsii Spruce", cv:"hoopsii", gr:1.25, z:[2,7], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.93, leaf:0xa0bcb0,
+  sci:"Picea pungens 'Hoopsii'", note:"One of the bluest of all: thick, silvery, almost white new growth."},
+ {gn:"Spruces", n:"Thomsen Colorado Spruce", cv:"thomsen", gr:1, z:[2,7], s:"pyramidal", h:40, w:20, cb:0, ev:true, d:.92, leaf:0x9ab6aa,
+  sci:"Picea pungens 'Thomsen'", note:"Pale icy blue on a dense pyramid that opens up with age."},
+ {gn:"Spruces", n:"Iseli Foxtail Colorado Spruce", cv:"foxtailspruce", gr:1.2, z:[2,8], s:"pyramidal", h:40, w:15, cb:0, ev:true, d:.84, leaf:0x86a89a,
+  sci:"Picea pungens 'Iseli Foxtail'", note:"Open and irregular, every shoot tapering like a fox's tail. Takes humid heat better than other blue spruces."},
+ {gn:"Spruces", n:"Fastigiata Blue Spruce", cv:"fastigiata", gr:.9, z:[2,7], s:"columnar", h:25, w:6, cb:0, ev:true, d:.94, leaf:0x84a698,
+  sci:"Picea pungens 'Fastigiata'", note:"A narrow blue column of upright branches."},
+ {gn:"Spruces", n:"Sester Slender Spruce", cv:"sesterslender", gr:.9, z:[2,7], s:"columnar", h:25, w:6, cb:0, ev:true, d:.94, leaf:0x86a89a,
+  sci:"Picea pungens 'Slim Tim'", note:"Sester's own slim blue spruce for narrow spaces."},
+ {gn:"Spruces", n:"Sester Dwarf Blue Spruce", cv:"sesterdwarf", gr:.38, z:[2,8], s:"pyramidal", h:6, w:4, cb:0, ev:true, d:.96, leaf:0x80a292,
+  sci:"Picea pungens 'Sester Dwarf'", note:"A dense, pint-sized blue spruce cone found by Gordon Sester. Reaches about 11 x 5 ft in the end."},
+ {gn:"Spruces", n:"Montgomery Blue Spruce", cv:"montgomery", gr:.38, z:[2,8], s:"teardrop", h:8, w:6, cb:0, ev:true, d:.95, leaf:0x90b0a6,
+  sci:"Picea pungens 'Montgomery'", note:"A silver-blue mound that slowly becomes a broad little Christmas tree."},
+ {gn:"Spruces", n:"Globosa Blue Spruce", cv:"globosa", gr:.38, z:[2,8], s:"globe", h:8, w:6, cb:0, ev:true, d:.95, leaf:0x90b0a6,
+  sci:"Picea pungens 'Globosa'", note:"A bright blue, flat-topped globe for years before it makes a leader."},
+ {gn:"Spruces", n:"Papoose Sitka Spruce", cv:"papoose", gr:.38, z:[5,8], s:"globe", h:8, w:6, cb:0, ev:true, d:.94, leaf:0x7ea098,
+  sci:"Picea sitchensis 'Papoose'", note:"A tight round dwarf with two-tone needles, green on one side and silver-blue on the other."},
  {gn:"Firs", n:"Concolor Fir", cv:"concolor", z:[3,7], s:"pyramidal", h:45, w:22, ev:true, d:.90, leaf:0x7a98a0,
   sci:"Abies concolor", note:"Soft, silvery blue-green needles on a full, even pyramid. Softer to the touch and more heat tolerant than blue spruce."},
  {gn:"Firs", n:"Balsam Fir", cv:"balsam", z:[2,6], s:"pyramidal", h:45, w:18, ev:true, d:.90, leaf:0x2a4a2e,
@@ -412,6 +484,12 @@ const PRESETS = [
   sci:"Abies koreana 'Kohout's Icebreaker'", note:"A rounded dwarf whose needles curl up to show icy silver backs. About 3 inches a year."},
  {gn:"Firs", n:"Piccolo Balsam Fir", cv:"piccolo", gr:0.17, z:[3,8], s:"globe", h:2, w:2, cb:0, ev:true, d:0.94, leaf:0x3c663a,
   sci:"Abies balsamea 'Piccolo'", note:"A tiny, dense bun of short dark green needles and brown buds. Takes part shade. 1 to 3 inches a year."},
+ {gn:"Firs", n:"Canaan Fir", cv:"canaan", gr:1.2, z:[4,7], s:"pyramidal", h:55, w:25, cb:0, ev:true, d:.92, leaf:0x44704a,
+  sci:"Abies balsamea var. phanerolepis", note:"A dense, medium-sized pyramid like a balsam fir, dark on top with silvery undersides. Takes a wide range of soils."},
+ {gn:"Firs", n:"North Dakota Concolor Fir", cv:"ndconcolor", gr:1, z:[3,7], s:"pyramidal", h:50, w:30, cb:0, ev:true, d:.92, leaf:0x86a890,
+  sci:"Abies concolor 'North Dakota'", note:"Silvery blue-green, straight and full. Takes drought, heat and poor soil better than most firs."},
+ {gn:"Firs", n:"Douglas Fir", cv:"douglasfir", gr:1.5, z:[5,7], s:"pyramidal", h:60, w:25, cb:0, ev:true, d:.9, leaf:0x4a7444,
+  sci:"Pseudotsuga menziesii", note:"Soft green needles on upswept limbs, with hanging cones. The classic Christmas tree of the Northwest."},
  {gn:"Pines", n:"Tannenbaum Mugo Pine", cv:"tannenbaum", gr:0.4, z:[2,7], s:"teardrop", h:11, w:7, cb:0, ev:true, d:.90, leaf:0x2e4d22,
   sci:"Pinus mugo 'Tannenbaum'", note:"Compact pyramidal mugo. Slow, stays small, casts dense shade low to the ground."},
  {gn:"Pines", n:"Columnar Mugo Pine", cv:"columnarmugo", gr:0.4, z:[2,7], s:"spire", h:12, w:5, cb:0, ev:true, d:.90, leaf:0x2e4d22,
@@ -438,6 +516,50 @@ const PRESETS = [
   sci:"Pinus sylvestris 'Moseri'", note:"Like Green Penguin with longer needles: a dense, lumpy cone, green in summer and golden orange in winter."},
  {gn:"Pines", n:"Chief Joseph Lodgepole Pine", cv:"chiefjoseph", gr:0.38, z:[5,8], s:"spire", h:6, w:4, cb:0, ev:true, d:0.93, leaf:0x608a3a,
   sci:"Pinus contorta 'Chief Joseph'", note:"An ordinary green pine in summer. In winter it turns an intense golden yellow you can see across the yard."},
+ {gn:"Pines", n:"Bristlecone Pine", cv:"bristlecone", gr:.35, z:[4,7], s:"teardrop", h:15, w:10, cb:0, ev:true, d:.8, leaf:0x44704a,
+  sci:"Pinus aristata", note:"The longest-lived tree there is. Crooked and very slow, with needles in bushy foxtails."},
+ {gn:"Pines", n:"Prairie Statesman Swiss Stone Pine", cv:"prairiestatesman", gr:.67, z:[2,7], s:"teardrop", h:12, w:6, cb:0, ev:true, d:.9, leaf:0x4e7a4c,
+  sci:"Pinus cembra 'Herman'", note:"NDSU's narrow, dense stone pine with soft green and silver-blue needles. Extremely hardy."},
+ {gn:"Pines", n:"Cesarini Blue Limber Pine", cv:"cesarini", gr:.58, z:[4,7], s:"teardrop", h:12, w:6, cb:0, ev:true, d:.86, leaf:0x86a69c,
+  sci:"Pinus flexilis 'Cesarini Blue'", note:"A narrow, slate-blue limber pine for smaller yards."},
+ {gn:"Pines", n:"Vanderwolf's Pyramid Limber Pine", cv:"vanderwolf", gr:1.25, z:[4,7], s:"pyramidal", h:25, w:12, cb:0, ev:true, d:.84, leaf:0x749886,
+  sci:"Pinus flexilis 'Vanderwolf's Pyramid'", note:"Long, twisted, silvery blue-green needles on an upright pyramid."},
+ {gn:"Pines", n:"Bosnian Pine", cv:"bosnian", gr:.9, z:[5,8], s:"teardrop", h:20, w:10, cb:0, ev:true, d:.9, leaf:0x3c6430,
+  sci:"Pinus heldreichii (leucodermis)", note:"Dense, dark and glossy, with cobalt-purple cones in summer."},
+ {gn:"Pines", n:"Pumilio Mugo Pine", cv:"pumilio", gr:.3, z:[2,7], s:"globe", h:4, w:4, cb:0, ev:true, d:.92, leaf:0x4e7834,
+  sci:"Pinus mugo 'Pumilio'", note:"The familiar shrubby mugo: dense, uneven and dark green."},
+ {gn:"Pines", n:"Select Dwarf Mugo Pine", cv:"selectmugo", gr:.25, z:[2,7], s:"globe", h:4, w:4, cb:0, ev:true, d:.94, leaf:0x487232,
+  sci:"Pinus mugo 'Select'", note:"A grafted mugo chosen for its even, rounded shape."},
+ {gn:"Pines", n:"Slowmound Mugo Pine", cv:"slowmound", gr:.25, z:[2,7], s:"mound", h:4, w:6, cb:0, ev:true, d:.95, leaf:0x406a2e,
+  sci:"Pinus mugo 'Slowmound'", note:"A very tight, wide, dark green cushion with showy buds. Only 1 to 2 ft in its first 10 years."},
+ {gn:"Pines", n:"Austrian Pine", cv:"austrian", gr:1.3, z:[4,7], s:"pyramidal", h:40, w:25, cb:0, ev:true, d:.88, leaf:0x456e34,
+  sci:"Pinus nigra", note:"Stout and dense with long, stiff, dark needles. Stands up to wind and city conditions."},
+ {gn:"Pines", n:"Arnold's Sentinel Austrian Pine", cv:"arnoldsentinel", gr:1, z:[3,7], s:"spire", h:25, w:7, cb:0, ev:true, d:.9, leaf:0x426a32,
+  sci:"Pinus nigra 'Arnold Sentinel'", note:"A full, upright column of dark needles and bold candles."},
+ {gn:"Pines", n:"Frank's Columnar Austrian Pine", cv:"franksaustrian", gr:.6, z:[4,7], s:"spire", h:12, w:3, cb:0, ev:true, d:.94, leaf:0x426c34,
+  sci:"Pinus nigra 'Frank'", note:"Slow, tight and narrow, with shorter needles than the species."},
+ {gn:"Pines", n:"Green Tower Austrian Pine", cv:"greentower", gr:.5, z:[4,7], s:"spire", h:8, w:2, cb:0, ev:true, d:.92, leaf:0x3f6830,
+  sci:"Pinus nigra 'Green Tower'", note:"A sturdy, very slim dark green tower."},
+ {gn:"Pines", n:"Oregon Green Austrian Pine", cv:"oregongreen", gr:1, z:[4,7], s:"pyramidal", h:18, w:15, cb:0, ev:true, d:.72, leaf:0x406c2c,
+  sci:"Pinus nigra 'Oregon Green'", note:"Open and sculptural, its branches like giant green pipe cleaners with white candles."},
+ {gn:"Pines", n:"Ponderosa Pine", cv:"ponderosa", gr:1, z:[4,7], s:"pyramidal", h:35, w:15, cb:0, ev:true, d:.76, leaf:0x658c42,
+  sci:"Pinus ponderosa", note:"The open, long-needled pine of the West, with cinnamon bark when old."},
+ {gn:"Pines", n:"Sester Select Ponderosa Pine", cv:"sesterselect", gr:1.3, z:[2,7], s:"pyramidal", h:50, w:25, cb:0, ev:true, d:.84, leaf:0x658c42,
+  sci:"Pinus ponderosa 'Sester Select'", note:"Sester's own ponderosa, chosen for a fuller, more even crown."},
+ {gn:"Pines", n:"Southwestern White Pine", cv:"southwestern", gr:1.4, z:[4,8], s:"pyramidal", h:50, w:30, cb:0, ev:true, d:.74, leaf:0x5e8868,
+  sci:"Pinus strobiformis", note:"Soft, dark blue-green needles on a pyramid that broadens with age."},
+ {gn:"Pines", n:"Columnar White Pine", cv:"columnarwhite", gr:1.25, z:[3,8], s:"columnar", h:25, w:12, cb:0, ev:true, d:.82, leaf:0x628c58,
+  sci:"Pinus strobus 'Fastigiata'", note:"White pine with steeply rising branches, widening slowly into an oval."},
+ {gn:"Pines", n:"Stowe Pillar White Pine", cv:"stowepillar", gr:1.25, z:[3,8], s:"columnar", h:25, w:6, cb:0, ev:true, d:.88, leaf:0x628c58,
+  sci:"Pinus strobus 'Stowe Pillar'", note:"A much narrower white pine, sturdier under snow than other upright ones."},
+ {gn:"Pines", n:"Dwarf White Pine", cv:"dwarfwhite", gr:.33, z:[3,8], s:"globe", h:7, w:12, cb:0, ev:true, d:.9, leaf:0x6e9676,
+  sci:"Pinus strobus 'Nana'", note:"A wide, shrubby mound of soft silvery blue-green needles."},
+ {gn:"Pines", n:"Weeping White Pine", cv:"weepingwhitepine", gr:1.1, z:[3,8], s:"mound", h:15, w:20, cb:0, ev:true, d:.8, leaf:0x648e62,
+  sci:"Pinus strobus 'Pendula'", note:"A waterfall of long, soft needles from crooked, far-reaching arms."},
+ {gn:"Pines", n:"Columnar Scotch Pine", cv:"columnarscotch", gr:.9, z:[3,7], s:"spire", h:25, w:5, cb:0, ev:true, d:.92, leaf:0x78987a,
+  sci:"Pinus sylvestris 'Fastigiata'", note:"A silvery blue-green column with upright branches."},
+ {gn:"Pines", n:"Dwarf Scotch Pine", cv:"dwarfscotch", gr:.35, z:[2,7], s:"globe", h:6, w:6, cb:0, ev:true, d:.92, leaf:0x6c9474,
+  sci:"Pinus sylvestris 'Nana'", note:"A dense, rounded, blue-green shrub with reddish bark."},
  {gn:"Cedars", n:"Blue Atlas Cedar", cv:"blueatlas", gr:1.25, z:[6,9], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:0.82, leaf:0x8ca096,
   sci:"Cedrus atlantica 'Glauca'", note:"A large, open pyramid of stiff, layered limbs set with tufts of silver-blue needles. Give it room."},
  {gn:"Cedars", n:"Weeping Blue Atlas Cedar", cv:"weepingatlas", gr:1.1, z:[6,9], s:"mound", h:10, w:12, cb:0, ev:true, d:0.85, leaf:0x8aa294,
@@ -446,8 +568,24 @@ const PRESETS = [
   sci:"Cedrus atlantica 'Blue Haze'", note:"Broad, drooping layers of silver blue, stacked low to the ground."},
  {gn:"Cedars", n:"Sapphire Nymph Dwarf Atlas Cedar", cv:"sapphirenymph", gr:0.2, z:[5,9], s:"mound", h:3, w:4, cb:0, ev:true, d:0.9, leaf:0x90aca8,
   sci:"Cedrus atlantica 'Sapphire Nymph'", note:"A low, arching mound of fine blue needles with creamy white new growth. 1 to 3 inches a year."},
+ {gn:"Cedars", n:"Golden Atlas Cedar", cv:"goldenatlas", gr:1.1, z:[6,9], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.82, leaf:0xb4b85c,
+  sci:"Cedrus atlantica 'Aurea'", note:"A broad, heavy-limbed Atlas cedar, its blue-green needles frosted with gold on the sunny side."},
+ {gn:"Cedars", n:"Deodar Cedar", cv:"deodar", gr:1.5, z:[7,9], s:"pyramidal", h:50, w:30, cb:0, ev:true, d:.82, leaf:0x6e8e72,
+  sci:"Cedrus deodara", note:"Graceful tiers of nodding, blue-green branches. For warm climates and big lawns."},
+ {gn:"Cedars", n:"Golden Deodar Cedar", cv:"goldendeodar", gr:1.1, z:[7,9], s:"pyramidal", h:25, w:13, cb:0, ev:true, d:.82, leaf:0xb4b44c,
+  sci:"Cedrus deodara 'Aurea'", note:"Nodding tiers of soft golden needles, creamy yellow when new."},
+ {gn:"Cedars", n:"Electric Blue Deodar Cedar", cv:"electricblue", gr:.75, z:[6,9], s:"pyramidal", h:15, w:10, cb:0, ev:true, d:.85, leaf:0x84a69c,
+  sci:"Cedrus deodara 'Electric Blue'", note:"A smaller deodar cedar in bright powder blue."},
+ {gn:"Cedars", n:"Karl Fuchs Himalayan Cedar", cv:"karlfuchs", gr:.58, z:[6,9], s:"pyramidal", h:20, w:12, cb:0, ev:true, d:.85, leaf:0x7e9e92,
+  sci:"Cedrus deodara 'Karl Fuchs'", note:"Silvery-blue layers with nodding tips, from some of the hardiest deodar cedars known."},
  {gn:"Hemlocks", n:"Weeping Canadian Hemlock", cv:"weepinghemlock", gr:1.1, z:[4,8], s:"mound", h:6, w:8, cb:0, ev:true, d:0.92, leaf:0x4a7028,
   sci:"Tsuga canadensis 'Pendula'", note:"Boughs spill over each other from the crown to the ground. Takes more shade than most conifers."},
+ {gn:"Hemlocks", n:"Canadian Hemlock", cv:"canadianhemlock", gr:1.5, z:[4,7], s:"pyramidal", h:50, w:25, cb:0, ev:true, d:.92, leaf:0x4c7636,
+  sci:"Tsuga canadensis", note:"Soft, lacy and nodding. One of the few conifers for shade, and a fine hedge."},
+ {gn:"Yews", n:"Hicks Yew", cv:"hicksyew", gr:.6, z:[4,7], s:"fastigiate", h:12, w:4, cb:0, ev:true, d:.95, leaf:0x35592c,
+  sci:"Taxus × media 'Hicksii'", note:"A dark, upright yew for hedges in sun or shade. Foliage and seeds are poisonous to people and pets."},
+ {gn:"Yews", n:"Densiformis Yew", cv:"densiformis", gr:.33, z:[4,7], s:"mound", h:4, w:6, cb:0, ev:true, d:.95, leaf:0x42682e,
+  sci:"Taxus × media 'Densiformis'", note:"A dense, spreading yew for shade and foundations. Foliage is poisonous to people and pets."},
  {gn:"False cypresses", n:"Wissel's Saguaro Lawson Cypress", cv:"saguaro", gr:0.29, z:[5,8], s:"spire", h:8, w:2, cb:0, ev:true, d:0.92, leaf:0x4c7650,
   sci:"Chamaecyparis lawsoniana 'Wissel's Saguaro'", note:"Stiff, upright arms like a saguaro cactus, wrapped in tight blue-green foliage."},
  {gn:"False cypresses", n:"Chirimen Hinoki Cypress", cv:"chirimen", gr:0.33, z:[5,8], s:"teardrop", h:4, w:2, cb:0, ev:true, d:0.94, leaf:0x467838,
@@ -462,30 +600,116 @@ const PRESETS = [
   sci:"Cupressus nootkatensis 'Green Arrow'", note:"A slim, bowing spire whose limbs fall straight down the trunk, then spread in a skirt at its foot."},
  {gn:"False cypresses", n:"Sparkling Arrow Alaska Cedar", cv:"sparklingarrow", gr:1, z:[4,8], s:"pyramidal", h:15, w:3, cb:0, ev:true, d:0.88, leaf:0x6c8254,
   sci:"Chamaecyparis nootkatensis 'Sparkling Arrow'", note:"A very narrow weeping spire, its hanging sprays splashed with creamy yellow."},
- {gn:"Junipers & arborvitae", n:"Techny Arborvitae", cv:"techny", gr:1, z:[2,7], s:"teardrop", h:18, w:10, cb:0, ev:true, d:.95, leaf:0x3a6428,
+ {gn:"False cypresses", n:"Blue Alaska Cedar", cv:"bluealaska", gr:1, z:[5,8], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.85, leaf:0x58805e,
+  sci:"Chamaecyparis nootkatensis 'Glauca'", note:"Wide, sweeping branches draped in fine blue-green sprays. Upright rather than weeping."},
+ {gn:"False cypresses", n:"Blue Weeping Alaska Cedar", cv:"blueweepingalaska", gr:1.25, z:[5,8], s:"pyramidal", h:35, w:15, cb:0, ev:true, d:.85, leaf:0x527a5c,
+  sci:"Chamaecyparis nootkatensis 'Glauca Pendula'", note:"Long swooping limbs hung with blue-green curtains. Larger and bluer than the common weeping form."},
+ {gn:"False cypresses", n:"Compact Hinoki Cypress", cv:"compacthinoki", gr:.5, z:[4,8], s:"teardrop", h:10, w:4, cb:0, ev:true, d:.93, leaf:0x3c6a30,
+  sci:"Chamaecyparis obtusa 'Compacta'", note:"Irregular, undulating and dark green all year. Shelter it from drying winter wind."},
+ {gn:"False cypresses", n:"Wells Special Hinoki Cypress", cv:"wellsspecial", gr:1, z:[5,8], s:"teardrop", h:15, w:7, cb:0, ev:true, d:.92, leaf:0x3e7034,
+  sci:"Chamaecyparis obtusa 'Wells Special'", note:"A strong, narrow, many-stemmed Hinoki with slightly arching, emerald-green branches."},
+ {gn:"False cypresses", n:"Dwarf Hinoki Cypress", cv:"nanagracilis", gr:.38, z:[5,8], s:"teardrop", h:8, w:6, cb:0, ev:true, d:.94, leaf:0x3a682c,
+  sci:"Chamaecyparis obtusa 'Nana Gracilis'", note:"Dark, cupped fans swirl over an irregular small tree. A staple of Japanese gardens."},
+ {gn:"False cypresses", n:"Verdoni Hinoki Cypress", cv:"verdoni", gr:.38, z:[5,8], s:"teardrop", h:8, w:6, cb:0, ev:true, d:.92, leaf:0xb8b038,
+  sci:"Chamaecyparis obtusa 'Verdoni'", note:"Bright yellow fans on a compact, irregular pyramid, orange and bronze in winter."},
+ {gn:"False cypresses", n:"Boulevard False Cypress", cv:"boulevard", gr:.67, z:[5,8], s:"teardrop", h:12, w:8, cb:0, ev:true, d:.92, leaf:0x86a698,
+  sci:"Chamaecyparis pisifera 'Boulevard'", note:"Soft, fluffy steel-blue foliage on a full cone. Bronzes in winter wind."},
+ {gn:"False cypresses", n:"Cedar Rapids False Cypress", cv:"cedarrapids", gr:2, z:[4,8], s:"teardrop", h:28, w:13, cb:0, ev:true, d:.9, leaf:0x6e9a3a,
+  sci:"Chamaecyparis pisifera 'Cedar Rapids'", note:"A fast, feathery, lime-green pyramid for tall screens."},
+ {gn:"False cypresses", n:"Leyland Cypress", cv:"leyland", gr:3, z:[6,10], s:"teardrop", h:60, w:15, cb:0, ev:true, d:.93, leaf:0x46703c,
+  sci:"Cupressocyparis × leylandii", note:"The fastest screen there is, up to 3 ft a year, and a big tree in the end."},
+ {gn:"False cypresses", n:"Gold Rider Leyland Cypress", cv:"goldrider", gr:.75, z:[6,10], s:"teardrop", h:12, w:6, cb:0, ev:true, d:.93, leaf:0xbab83c,
+  sci:"Cupressocyparis × leylandii 'Gold Rider'", note:"Golden all year and slow to burn, with lime green inside."},
+ {gn:"False cypresses", n:"Blue Ice Arizona Cypress", cv:"blueice", gr:1.5, z:[6,9], s:"teardrop", h:15, w:6, cb:0, ev:true, d:.9, leaf:0xa6bcb0,
+  sci:"Cupressus arizonica var. glabra 'Blue Ice'", note:"Clouds of icy silver-blue on a neat cone. Loves heat and dry soil."},
+ {gn:"Arborvitae", n:"Techny Arborvitae", cv:"techny", gr:1, z:[2,7], s:"teardrop", h:18, w:10, cb:0, ev:true, d:.95, leaf:0x3a6428,
   sci:"Thuja occidentalis 'Techny'", note:"Broad, dense pyramid of flat, bright-green sprays that stay green in winter. Hardy to zone 3."},
- {gn:"Junipers & arborvitae", n:"Emerald Green Arborvitae", cv:"emerald", gr:0.7, z:[3,7], s:"spire", h:14, w:4, cb:0, ev:true, d:.95, leaf:0x3f6e2c,
+ {gn:"Arborvitae", n:"Emerald Green Arborvitae", cv:"emerald", gr:0.7, z:[3,7], s:"spire", h:14, w:4, cb:0, ev:true, d:.95, leaf:0x3f6e2c,
   sci:"Thuja occidentalis 'Smaragd'", note:"Narrow, formal column for hedges and screens. Slim year-round shadow."},
- {gn:"Junipers & arborvitae", n:"Spartan Juniper", cv:"spartan", gr:1.2, z:[4,9], s:"spire", h:18, w:5, cb:0, ev:true, d:.95, leaf:0x3a5c36,
+ {gn:"Junipers", n:"Spartan Juniper", cv:"spartan", gr:1.2, z:[4,9], s:"spire", h:18, w:5, cb:0, ev:true, d:.95, leaf:0x3a5c36,
   sci:"Juniperus chinensis 'Spartan'", note:"Narrow columnar evergreen. Thin but solid shadow, year round. Rated zone 4, marginal in 4a."},
- {gn:"Junipers & arborvitae", n:"Moonglow Juniper", cv:"moonglow", z:[3,7], s:"teardrop", h:20, w:10, cb:0, ev:true, d:.92, leaf:0x7a929a,
+ {gn:"Junipers", n:"Moonglow Juniper", cv:"moonglow", z:[3,7], s:"teardrop", h:20, w:10, cb:0, ev:true, d:.92, leaf:0x7a929a,
   sci:"Juniperus scopulorum 'Moonglow'", note:"Broad pyramidal blue-green evergreen. Dense year-round shade in a compact footprint."},
- {gn:"Junipers & arborvitae", n:"Holmstrup Arborvitae", cv:"holmstrup", s:"spire", h:8, w:3, cb:0, ev:true, d:.95, leaf:0x447a2e,
+ {gn:"Arborvitae", n:"Holmstrup Arborvitae", cv:"holmstrup", s:"spire", h:8, w:3, cb:0, ev:true, d:.95, leaf:0x447a2e,
   sci:"Thuja occidentalis 'Holmstrup'", note:"A compact, bright green column with tightly layered foliage. Slow and tidy."},
- {gn:"Junipers & arborvitae", n:"North Pole Arborvitae", cv:"northpole", s:"spire", h:12, w:4, cb:0, ev:true, d:.95, leaf:0x2f5a28,
+ {gn:"Arborvitae", n:"North Pole Arborvitae", cv:"northpole", s:"spire", h:12, w:4, cb:0, ev:true, d:.95, leaf:0x2f5a28,
   sci:"Thuja occidentalis 'Art Boe'", note:"Narrow, dark green column from Faribault, Minnesota. Resists winter burn."},
- {gn:"Junipers & arborvitae", n:"Pyramidal Arborvitae", cv:"pyramidalis", s:"spire", h:18, w:4, cb:0, ev:true, d:.93, leaf:0x447a2e,
+ {gn:"Arborvitae", n:"Pyramidal Arborvitae", cv:"pyramidalis", s:"spire", h:18, w:4, cb:0, ev:true, d:.93, leaf:0x447a2e,
   sci:"Thuja occidentalis 'Pyramidalis'", note:"Fast, narrow cone of soft bright green. Needs little trimming."},
- {gn:"Junipers & arborvitae", n:"Rushmore Arborvitae", cv:"rushmore", s:"spire", h:25, w:6, cb:0, ev:true, d:.95, leaf:0x2a5226,
+ {gn:"Arborvitae", n:"Rushmore Arborvitae", cv:"rushmore", s:"spire", h:25, w:6, cb:0, ev:true, d:.95, leaf:0x2a5226,
   sci:"Thuja occidentalis 'Rushmore'", note:"Dense, deep green and upright: a tall hedge or screen that shrugs off wind and winter burn."},
- {gn:"Junipers & arborvitae", n:"Technito Arborvitae", cv:"technito", s:"teardrop", h:6, w:6, cb:0, ev:true, d:.96, leaf:0x2f5a28,
+ {gn:"Arborvitae", n:"Technito Arborvitae", cv:"technito", s:"teardrop", h:6, w:6, cb:0, ev:true, d:.96, leaf:0x2f5a28,
   sci:"Thuja occidentalis 'Bailjohn'", note:"A smaller, denser Techny that keeps its dark green through winter and needs less pruning."},
- {gn:"Junipers & arborvitae", n:"Medora Juniper", cv:"medora", s:"spire", h:11, w:3, cb:0, ev:true, d:.95, leaf:0x5a7a78,
+ {gn:"Junipers", n:"Medora Juniper", cv:"medora", s:"spire", h:11, w:3, cb:0, ev:true, d:.95, leaf:0x5a7a78,
   sci:"Juniperus scopulorum 'Medora'", note:"North Dakota selection. A slender blue-green column, slow growing, good as a specimen."},
- {gn:"Junipers & arborvitae", n:"Skyrocket Juniper", cv:"skyrocket", s:"spire", h:15, w:3, cb:0, ev:true, d:.95, leaf:0x66808a,
+ {gn:"Junipers", n:"Skyrocket Juniper", cv:"skyrocket", s:"spire", h:15, w:3, cb:0, ev:true, d:.95, leaf:0x66808a,
   sci:"Juniperus scopulorum 'Skyrocket'", note:"About the narrowest juniper there is: a silvery-blue rocket for screens and accents."},
- {gn:"Junipers & arborvitae", n:"Jantar Amber Gold Arborvitae", cv:"jantar", gr:0.7, z:[3,8], s:"spire", h:15, w:3.5, cb:0, ev:true, d:.95, leaf:0xb9b03c,
-  sci:"Thuja occidentalis 'Jantar'", note:"A narrow column the shape of Emerald Green in bright golden yellow, turning amber in winter."}
+ {gn:"Junipers", n:"Blue Arrow Juniper", cv:"bluearrow", gr:1, z:[3,9], s:"spire", h:15, w:2, cb:0, ev:true, d:.95, leaf:0x7c9c86,
+  sci:"Juniperus scopulorum 'Blue Arrow'", note:"A slim blue-green exclamation point, tighter than Skyrocket."},
+ {gn:"Junipers", n:"Wichita Blue Juniper", cv:"wichitablue", gr:.9, z:[3,7], s:"teardrop", h:18, w:6, cb:0, ev:true, d:.92, leaf:0x8eac9e,
+  sci:"Juniperus scopulorum 'Wichita Blue'", note:"A bright silver-blue pyramid that holds its color all year."},
+ {gn:"Junipers", n:"Blue Point Juniper", cv:"bluepoint", gr:.75, z:[4,9], s:"teardrop", h:10, w:4, cb:0, ev:true, d:.95, leaf:0x648a6c,
+  sci:"Juniperus chinensis 'Blue Point'", note:"A dense blue-green teardrop that needs little shearing."},
+ {gn:"Junipers", n:"Fairview Juniper", cv:"fairview", gr:.75, z:[3,9], s:"teardrop", h:15, w:6, cb:0, ev:true, d:.93, leaf:0x5c8a46,
+  sci:"Juniperus chinensis 'Fairview'", note:"A narrow, bright green cone with soft, mostly juvenile foliage."},
+ {gn:"Junipers", n:"Taylor Juniper", cv:"taylor", gr:1.5, z:[3,9], s:"spire", h:20, w:3, cb:0, ev:true, d:.95, leaf:0x4a7444,
+  sci:"Juniperus virginiana 'Taylor'", note:"A green column from Taylor, Nebraska: the prairie's answer to Italian cypress. Bronzes in winter."},
+ {gn:"Junipers", n:"Angelica Blue Juniper", cv:"angelicablue", gr:.5, z:[3,9], s:"mound", h:3, w:6, cb:0, ev:true, d:.92, leaf:0x92b0a8,
+  sci:"Juniperus chinensis 'Angelica Blue'", note:"A wide-spreading juniper in powder blue, winter included."},
+ {gn:"Junipers", n:"Old Gold Juniper", cv:"oldgold", gr:.4, z:[4,9], s:"mound", h:3, w:5, cb:0, ev:true, d:.92, leaf:0xb0ac3c,
+  sci:"Juniperus chinensis 'Old Gold'", note:"Arching branches tipped in bronze-gold, brightest in summer."},
+ {gn:"Junipers", n:"Gold Pfitzer Juniper", cv:"goldpfitzer", gr:.6, z:[4,9], s:"mound", h:6, w:9, cb:0, ev:true, d:.9, leaf:0xa0aa3c,
+  sci:"Juniperus chinensis 'Pfitzeriana Aurea'", note:"A big, tough spreader with yellow tips over bright green."},
+ {gn:"Junipers", n:"Blue Pfitzer Juniper", cv:"bluepfitzer", gr:.75, z:[4,9], s:"mound", h:6, w:12, cb:0, ev:true, d:.9, leaf:0x78988a,
+  sci:"Juniperus chinensis 'Pfitzeriana Glauca'", note:"A wide fountain of silvery blue for banks, barriers and large foundations."},
+ {gn:"Junipers", n:"Sea Spray Juniper", cv:"seaspray", gr:.5, z:[3,9], s:"mound", h:1.5, w:5, cb:0, ev:true, d:.93, leaf:0x5e8a6a,
+  sci:"Juniperus chinensis 'Sea Spray'", note:"A low, soft-looking spreader in blue-green. Takes salt, heat, cold and city air."},
+ {gn:"Junipers", n:"Gold Coast Juniper", cv:"goldcoast", gr:.35, z:[4,9], s:"mound", h:3, w:4, cb:0, ev:true, d:.93, leaf:0xbab840,
+  sci:"Juniperus × pfitzeriana 'Aurea Improved'", note:"Lacy, arching and chrome yellow at the tips, deeper in the cold."},
+ {gn:"Junipers", n:"Blue Star Juniper", cv:"bluestar", gr:.25, z:[4,8], s:"mound", h:2, w:3, cb:0, ev:true, d:.94, leaf:0x8eacac,
+  sci:"Juniperus squamata 'Blue Star'", note:"A low cushion of starry, silver-blue needles."},
+ {gn:"Junipers", n:"Bar Harbor Juniper", cv:"barharbor", gr:.5, z:[3,9], s:"mound", h:1, w:6, cb:0, ev:true, d:.92, leaf:0x5a8466,
+  sci:"Juniperus horizontalis 'Bar Harbor'", note:"A flat carpet from the Maine coast for slopes, salt and poor soil. Plum purple in winter."},
+ {gn:"Junipers", n:"Blue Chip Juniper", cv:"bluechip", gr:.5, z:[3,9], s:"mound", h:1, w:5, cb:0, ev:true, d:.92, leaf:0x7c9e94,
+  sci:"Juniperus horizontalis 'Blue Chip'", note:"A wide silver-blue ground cover with a hint of purple in winter."},
+ {gn:"Junipers", n:"Hughes Juniper", cv:"hughes", gr:.6, z:[3,9], s:"mound", h:1, w:8, cb:0, ev:true, d:.92, leaf:0x84a296,
+  sci:"Juniperus horizontalis 'Hughes'", note:"A fine-textured, silvery-blue ground cover that spills well over walls."},
+ {gn:"Junipers", n:"Andorra Compact Juniper", cv:"andorra", gr:.4, z:[3,9], s:"mound", h:2, w:5, cb:0, ev:true, d:.93, leaf:0x62906c,
+  sci:"Juniperus horizontalis 'Plumosa Compacta'", note:"A low, feathery mound, bluish green in summer and bronze-plum in winter."},
+ {gn:"Junipers", n:"Prince of Wales Juniper", cv:"princeofwales", gr:.5, z:[3,9], s:"mound", h:.7, w:7, cb:0, ev:true, d:.92, leaf:0x58904a,
+  sci:"Juniperus horizontalis 'Prince of Wales'", note:"A dense, ground-hugging mat of bright green, tinged purple in winter."},
+ {gn:"Junipers", n:"Blue Rug Juniper", cv:"bluerug", gr:.6, z:[3,9], s:"mound", h:.5, w:7, cb:0, ev:true, d:.92, leaf:0x8aa8a0,
+  sci:"Juniperus horizontalis 'Wiltonii'", note:"Six inches tall and silver-blue, trailing over whatever is in its way."},
+ {gn:"Junipers", n:"Dwarf Japanese Garden Juniper", cv:"japanesegarden", gr:.33, z:[5,9], s:"mound", h:.5, w:4, cb:0, ev:true, d:.93, leaf:0x6c9a66,
+  sci:"Juniperus procumbens 'Nana'", note:"A slow, mossy carpet that pours over rocks and walls."},
+ {gn:"Junipers", n:"Calgary Carpet Juniper", cv:"calgarycarpet", gr:.5, z:[3,7], s:"mound", h:.8, w:10, cb:0, ev:true, d:.92, leaf:0x58883e,
+  sci:"Juniperus sabina 'Monna'", note:"A very wide, soft green ground cover. Tough in cold, heat and drought."},
+ {gn:"Arborvitae", n:"Jantar Amber Gold Arborvitae", cv:"jantar", gr:0.7, z:[3,8], s:"spire", h:15, w:3.5, cb:0, ev:true, d:.95, leaf:0xb9b03c,
+  sci:"Thuja occidentalis 'Jantar'", note:"A narrow column the shape of Emerald Green in bright golden yellow, turning amber in winter."},
+ {gn:"Arborvitae", n:"Brandon Arborvitae", cv:"brandon", gr:.75, z:[3,7], s:"teardrop", h:15, w:8, cb:0, ev:true, d:.95, leaf:0x467830,
+  sci:"Thuja occidentalis 'Brandon'", note:"A narrow, hardy prairie arborvitae for hedges and screens."},
+ {gn:"Arborvitae", n:"Dark Green American Arborvitae", cv:"nigra", gr:.6, z:[3,7], s:"teardrop", h:20, w:6, cb:0, ev:true, d:.95, leaf:0x386628,
+  sci:"Thuja occidentalis 'Nigra'", note:"A dense cone that stays dark green through cold winters."},
+ {gn:"Arborvitae", n:"Skybound Arborvitae", cv:"skybound", gr:.75, z:[3,7], s:"spire", h:16, w:4, cb:0, ev:true, d:.95, leaf:0x3e722c,
+  sci:"Thuja occidentalis 'Skybound'", note:"A tight, dark green column that resists winter burn."},
+ {gn:"Arborvitae", n:"Private Jet Arborvitae", cv:"privatejet", gr:1.5, z:[3,7], s:"spire", h:18, w:4.5, cb:0, ev:true, d:.95, leaf:0x4a8232,
+  sci:"Thuja occidentalis 'King of Brabant'", note:"A fast, narrow screen with frilly bright green foliage."},
+ {gn:"Arborvitae", n:"Little Giant Dwarf Arborvitae", cv:"littlegiant", gr:.3, z:[3,7], s:"globe", h:4, w:4, cb:0, ev:true, d:.96, leaf:0x427a2e,
+  sci:"Thuja occidentalis 'Little Giant'", note:"A soft, rich green ball that keeps its shape without shearing."},
+ {gn:"Arborvitae", n:"Siena Sunset Arborvitae", cv:"sienasunset", gr:.25, z:[3,7], s:"globe", h:2, w:2, cb:0, ev:true, d:.95, leaf:0xc8b030,
+  sci:"Thuja occidentalis 'Anniek'", note:"A little golden ball that flushes red-orange in the cold."},
+ {gn:"Arborvitae", n:"Fairy Lights Arborvitae", cv:"fairylights", gr:.7, z:[3,7], s:"spire", h:12, w:3, cb:0, ev:true, d:.94, leaf:0x5c8c38,
+  sci:"Thuja occidentalis 'Fairy Lights'", note:"Slender and green, with creamy white tips on the new growth."},
+ {gn:"Arborvitae", n:"Green Giant Arborvitae", cv:"greengiant", gr:3, z:[5,8], s:"teardrop", h:50, w:16, cb:0, ev:true, d:.95, leaf:0x427030,
+  sci:"Thuja plicata × standishii 'Green Giant'", note:"The fast screening giant, 3 ft or more a year, green to the ground."},
+ {gn:"Arborvitae", n:"Virginian Arborvitae", cv:"virginian", gr:2, z:[5,8], s:"teardrop", h:15, w:7, cb:0, ev:true, d:.95, leaf:0x3e6e2e,
+  sci:"Thuja plicata × standishii 'Virginian'", note:"A shorter, narrower sport of Green Giant that needs no pruning."},
+ {gn:"Arborvitae", n:"Western Red Cedar", cv:"westernred", gr:2.5, z:[5,8], s:"teardrop", h:60, w:20, cb:0, ev:true, d:.92, leaf:0x467636,
+  sci:"Thuja plicata", note:"The Northwest's towering arborvitae, with glossy, drooping sprays and cinnamon bark."},
+ {gn:"Arborvitae", n:"Excelsa Western Red Cedar", cv:"excelsa", gr:2, z:[5,8], s:"teardrop", h:40, w:15, cb:0, ev:true, d:.95, leaf:0x427432,
+  sci:"Thuja plicata 'Excelsa'", note:"A fast, dense, glossy western red cedar for tall screens."},
+ {gn:"Arborvitae", n:"Virescens Western Red Cedar", cv:"virescens", gr:1.25, z:[5,8], s:"teardrop", h:25, w:12, cb:0, ev:true, d:.95, leaf:0x447c2e,
+  sci:"Thuja plicata 'Virescens'", note:"A narrow, bright green western red cedar for hedges."}
 ];
 /* Deciduous first, then evergreen; genera in the order they appear above. */
 function presetGroups(){
@@ -655,7 +879,7 @@ const LK = ()=>metric() ? .3048 : 1;           // feet → display length
 const lu = ()=>metric() ? "m" : "ft";
 const rnd = (v, dp)=>{ const k = 10**dp; return Math.round(v*k)/k; };
 /* a length as a bare number in display units */
-function dl(ft, dp){ return rnd(ft*LK(), dp ?? (metric() ? 1 : 0)); }
+function dl(ft, dp){ return rnd(ft*LK(), dp ?? (metric() || Math.abs(ft) < 2 ? 1 : 0)); }
 /* a length with its unit: "12 ft" / "3.7 m" */
 function uL(ft, dp){ return dl(ft, dp) + " " + lu(); }
 /* short form for tight spots: 12′ / 3.7 m */
@@ -1019,7 +1243,8 @@ function treeGrowthRate(o){
   return o.gr > 0 ? o.gr : defaultGrowthRate(o);
 }
 function defaultPlantH(o){
-  const H = Math.max(2, o.height);
+  const H = Math.max(.3, o.height);
+  if(H < 2) return H*.6;                         // carpets are low from the start and spread from there
   if(gardenSized(o)) return clamp(Math.round(H*.5)/2, 1, 5);   // dwarfs are sold at a foot or so
   if(o.evergreen) return clamp(Math.round(H*.15), 3, 6);
   if(H <= 12) return clamp(Math.round(H*.4), 2, 4);
@@ -1028,31 +1253,35 @@ function defaultPlantH(o){
 /* Crown width at planting: young broadleaves are narrow for their height;
    columns and narrow evergreens start close to their final proportions. */
 function defaultPlantW(o){
-  const H = Math.max(2, o.height), W = Math.max(1, o.spread), a = W/H;
-  const h0 = clamp(o.plantH ?? defaultPlantH(o), 1, H);
+  const H = Math.max(.3, o.height), W = Math.max(1, o.spread), a = W/H;
+  const h0 = clamp(o.plantH ?? defaultPlantH(o), Math.min(1, H*.6), H);
+  if(spreader(o)) return Math.round(clamp(W*.25, 1, 2)*2)/2;
   const r = o.evergreen ? a*.95 : Math.max(a*.5, Math.min(a, .25));
   return Math.round(clamp(Math.max(h0*r, Math.min(1.5, W*.35, h0*.3)), .6, W)*2)/2;
 }
+/* Much wider than tall: a ground cover or a spreading juniper. */
+const spreader = o => gardenSized(o) && !o.train?.was && o.spread > o.height*1.6;
 function growthAt(o, age){
   /* An arch or a ground cover grows at its leader's pace, wherever the leader points. */
   const was = o.train?.was;
   if(was && (o.train.mode === "arch" || o.train.mode === "sprawl")){
-    const g = growthAt({...o, train:null, height:was.h, spread:was.w}, age), f = g.height/Math.max(2, was.h);
+    const g = growthAt({...o, train:null, height:was.h, spread:was.w}, age), f = g.height/Math.max(.3, was.h);
     const at = (v, least)=>Math.round(Math.max(Math.min(v, least), v*f)*10)/10;
     return {...g, height:at(o.height, 1), spread:at(o.spread, 1), crownBase:0};
   }
-  const H = Math.max(2, o.height), W = Math.max(1, o.spread), D = o.density ?? .85;
-  const h0 = clamp(o.plantH ?? defaultPlantH(o), 1, H);
+  const H = Math.max(.3, o.height), W = Math.max(1, o.spread), D = o.density ?? .85;
+  const h0 = clamp(o.plantH ?? defaultPlantH(o), Math.min(1, H*.6), H);
   const w0 = clamp(o.plantW ?? defaultPlantW(o), .5, W);
   const g = treeGrowthRate(o);
   const est = clamp(h0/5.5, .5, 4);               // seasons to establish ≈ caliper inches
   const teff = age < est ? age*(.3 + .35*age/est) : est*.65 + (age - est);
-  const rem = H - h0;
+  /* A spreading conifer's listed inches a year are its branches', out from each side. */
+  const wide = spreader(o), rem = wide ? Math.max(0, W - w0) : H - h0, pace = wide ? 2*g : g;
   /* Named conifers hold their listed inches a year nearly to garden size:
      growers quote that size for a plant still growing, not a finished one. */
-  const named = gardenSized(o), x = rem > .01 ? g*teff/rem : 0;
-  const h = rem <= .01 ? H : named ? h0 + rem*x/Math.pow(1 + x**4, .25) : H - rem*Math.exp(-g*teff/rem);
-  const f = rem <= .01 ? 1 : clamp((h - h0)/rem, 0, 1);
+  const named = gardenSized(o), x = rem > .01 ? pace*teff/rem : 0;
+  const f = rem <= .01 ? 1 : clamp(named ? x/Math.pow(1 + x**4, .25) : 1 - Math.exp(-x), 0, 1);
+  const h = h0 + (H - h0)*f;
   /* Width: spreading trees widen as they gain height. Narrow ones (a column
      of birch, a Spartan juniper) fill out on their own clock once they
      settle in: a Parkland Pillar birch is about 3 ft wide at 7 years and
@@ -1108,9 +1337,9 @@ function grown(o){
 /* First year a planted tree reaches 90% of its mature height. */
 function nearMatureYear(o){
   if(!o.planted) return null;
-  const H = Math.max(2, o.height), h0 = clamp(o.plantH ?? defaultPlantH(o), 1, H);
-  if(H - h0 < .5) return plantYear(o);
-  for(let a=0;a<=150;a++) if(growthAt(o, a).height >= h0 + .9*(H - h0)) return plantYear(o) + a;
+  const H = Math.max(.3, o.height), h0 = clamp(o.plantH ?? defaultPlantH(o), Math.min(1, H*.6), H);
+  if(H - h0 < .5 && !spreader(o)) return plantYear(o);
+  for(let a=0;a<=150;a++) if(growthAt(o, a).progress >= .9) return plantYear(o) + a;
   return null;
 }
 /* Rebuild planted trees whose size changed with the date: a quick draft now,
@@ -4594,7 +4823,7 @@ function sl(label, key, min, max, step, val, unit, pct){
 const PERSON = `<circle cx="3" cy="2" r="2"/><rect x="1.2" y="4.6" width="3.6" height="8" rx="1.4"/><rect x="1.4" y="12" width="1.4" height="7"/><rect x="3.2" y="12" width="1.4" height="7"/>`;
 /* To-scale elevation of a tree with its canopy line, height and spread. */
 function elevationSVG(o){
-  const sh = SHAPES[o.shape] || SHAPES.round, H = Math.max(2, o.height), W = Math.max(1, o.spread), cb = crownBaseFt(o);
+  const sh = SHAPES[o.shape] || SHAPES.round, H = Math.max(.3, o.height), W = Math.max(1, o.spread), cb = crownBaseFt(o);
   const k = Math.min(168/H, 216/W), g = 186, cx = 180;
   const top = g - H*k, cbY = g - cb*k, half = W/2*k;
   const pres = presetFor(o), col = new THREE.Color(o.leaf ?? (o.evergreen ? 0x2c4a2e : 0x46702c));
@@ -4607,8 +4836,8 @@ function elevationSVG(o){
     <rect x="${cx-3}" y="${(cbY-4).toFixed(1)}" width="6" height="${(g-cbY+4).toFixed(1)}" rx="2" fill="#8A7560"/>
     <g transform="translate(${px.toFixed(1)} ${(g-19*ps).toFixed(1)}) scale(${ps.toFixed(3)})" fill="rgba(236,231,218,.55)">${PERSON}</g>
     <text x="${(px+14).toFixed(1)}" y="${g-3}" fill="#7C8074" font-family="Geist,sans-serif" font-size="9.5">${metric() ? "1.8 m" : "6 ft"}</text>
-    <line x1="${(cx+half+26 > 330 ? 344 : 318)}" y1="${top.toFixed(1)}" x2="${(cx+half+26 > 330 ? 344 : 318)}" y2="${g}" stroke="rgba(236,231,218,.45)"/>
-    <text x="${(cx+half+26 > 330 ? 340 : 324)}" y="${((top+g)/2+4).toFixed(1)}" fill="#ECE7DA" font-family="Geist Mono,monospace" font-size="12" text-anchor="${cx+half+26 > 330 ? "end" : "start"}">${uL(H)}</text>
+    ${H < 2 ? "" : `<line x1="${(cx+half+26 > 330 ? 344 : 318)}" y1="${top.toFixed(1)}" x2="${(cx+half+26 > 330 ? 344 : 318)}" y2="${g}" stroke="rgba(236,231,218,.45)"/>
+    <text x="${(cx+half+26 > 330 ? 340 : 324)}" y="${((top+g)/2+4).toFixed(1)}" fill="#ECE7DA" font-family="Geist Mono,monospace" font-size="12" text-anchor="${cx+half+26 > 330 ? "end" : "start"}">${uL(H)}</text>`}
     <line x1="${(cx-half).toFixed(1)}" y1="202" x2="${(cx+half).toFixed(1)}" y2="202" stroke="rgba(236,231,218,.45)"/>
     <line x1="${(cx-half).toFixed(1)}" y1="196" x2="${(cx-half).toFixed(1)}" y2="208" stroke="rgba(236,231,218,.45)"/>
     <line x1="${(cx+half).toFixed(1)}" y1="196" x2="${(cx+half).toFixed(1)}" y2="208" stroke="rgba(236,231,218,.45)"/>
@@ -4620,7 +4849,7 @@ function elevationSVG(o){
       <circle cx="42" cy="${cbY.toFixed(1)}" r="7" fill="#141A17" stroke="#D4A85A" stroke-width="1.6"/>
       <path d="M39 ${(cbY-1.5).toFixed(1)}l3-3 3 3M39 ${(cbY+1.5).toFixed(1)}l3 3 3-3" fill="none" stroke="#D4A85A" stroke-width="1.1"/>
     </g>
-    <text x="56" y="${lblY.toFixed(1)}" fill="#D4A85A" font-family="Geist,sans-serif" font-size="11">Canopy starts ${uL(cb, 1)}</text>
+    <text x="56" y="${H < 2 ? (top-9).toFixed(1) : lblY.toFixed(1)}" fill="#D4A85A" font-family="Geist,sans-serif" font-size="11">${H < 2 ? uL(H) + " tall" : "Canopy starts " + uL(cb, 1)}</text>
   </svg>`;
 }
 /* Mini plan: the lot, this item's footprint and its distance to the nearest lines. */
@@ -4683,7 +4912,7 @@ function growthHTML(o){
     <summary>${growSumHTML(o)}</summary>
     <div class="growfields">
       <div class="field"><span class="lab">Year planted</span><span class="inp"><input type="number" inputmode="numeric" data-grow="planted" min="1900" max="2100" step="1" value="${plantYear(o)}"></span></div>
-      <div class="field"><span class="lab">Height at planting</span><span class="inp"><input type="number" inputmode="decimal" data-grow="plantH" min="${dl(1, 1)}" max="${dl(Math.max(2, o.height), 1)}" step="${dstep(.5)}" value="${dl(o.plantH ?? defaultPlantH(o), 1)}"><span class="u">${lu()}</span></span></div>
+      <div class="field"><span class="lab">Height at planting</span><span class="inp"><input type="number" inputmode="decimal" data-grow="plantH" min="${dl(Math.min(1, o.height/2), 1)}" max="${dl(o.height, 1)}" step="${o.height < 2 ? .1 : dstep(.5)}" value="${dl(o.plantH ?? defaultPlantH(o), 1)}"><span class="u">${lu()}</span></span></div>
       <div class="field"><span class="lab">Width at planting</span><span class="inp"><input type="number" inputmode="decimal" data-grow="plantW" min="${dl(.5, 1)}" max="${dl(Math.max(1, o.spread), 1)}" step="${dstep(.5)}" value="${dl(o.plantW ?? defaultPlantW(o), 1)}"><span class="u">${lu()}</span></span></div>
       <div class="field"><span class="lab">Growth when young</span><span class="inp"><input type="number" inputmode="numeric" data-grow="gr" min="1" max="${metric() ? 150 : 60}" step="1" value="${rateDl(g)}"><span class="u">${rateU()}/yr</span></span></div>
       <p class="grow-def">${growDefHTML(o)}</p>
@@ -4704,7 +4933,7 @@ function growDefHTML(o){
 }
 /* the chart and table: redrawn while typing without touching the inputs */
 function growthLiveHTML(o){
-  const y0 = plantYear(o), H = Math.max(2, o.height);
+  const wide = spreader(o), y0 = plantYear(o), H = wide ? o.spread : Math.max(.3, o.height);
   const done = nearMatureYear(o) ?? y0 + 40;
   const y1 = Math.max(done + 3, y0 + 15), span = y1 - y0;
   const W = 300, Hh = 104, padL = 30, padB = 16, padT = 8, X = y=>padL + (y - y0)/span*(W - padL - 6), Y = h=>Hh - padB - h/H*(Hh - padB - padT);
@@ -4731,14 +4960,14 @@ function growthLiveHTML(o){
   </svg>`;
   const at = n=>{ const s = growthAt(o, age + n); return `${uS(s.height)} × ${uS(s.spread)}`; };
   const before = yNow < y0;
-  return `<p class="grow-rate">Grows about <b>${rateDl(treeGrowthRate(o))} ${rateU()}</b> a year when young, slowing as it nears ${uL(o.height)}.</p>
+  return `<p class="grow-rate">${wide ? "Spreads" : "Grows"} about <b>${rateDl(treeGrowthRate(o))} ${rateU()}</b> a year ${wide ? "on every side " : ""}when young, slowing as it nears ${wide ? uL(o.spread) + " across" : uL(o.height)}.</p>
     <figure class="growfig">${svg}<figcaption><span class="lg h">Height</span><span class="lg w">Crown width</span><span class="lg n">${yNow}</span></figcaption></figure>
     <div class="growtable">
       <div><span>${before ? "Not planted yet in" : "In"} ${yNow}</span><b>${uS(now.height)} × ${uS(now.spread)}</b></div>
       <div><span>5 years on</span><b>${at(5)}</b></div>
       <div><span>10 years on</span><b>${at(10)}</b></div>
       <div><span>20 years on</span><b>${at(20)}</b></div>
-      <div><span>Near full height</span><b>${done ? "about " + done : "—"}</b></div>
+      <div><span>Near full ${wide ? "width" : "height"}</span><b>${done ? "about " + done : "—"}</b></div>
     </div>
     <p class="hint">Use <b>Trees in</b> on the sun card to look ahead. Leaves fill in as the branches mature, so young trees cast lighter shade.</p>`;
 }
@@ -4974,7 +5203,7 @@ function drawPanel(){
       + `<div class="fh"><h4>Crown shape</h4><span>Also used by the shade maths</span></div>`
       + shapeTiles(o)
       + `<div style="margin-top:6px">`
-      + sl(o.planted ? "Mature height" : "Height","height",2,90,1,o.height)
+      + sl(o.planted ? "Mature height" : "Height","height",o.height < 2 ? .5 : 2,Math.max(90, o.height),o.height < 2 ? .1 : 1,o.height)
       + sl(o.planted ? "Mature crown width" : "Crown width","spread",1,80,1,o.spread)
       + sl("Canopy starts at","crownBase",0,Math.max(1, o.height-1),.5,crownBaseFt(o))
       + sl("Leaf density","density",.1,1,.05,o.density ?? .85,"%",true)
@@ -5170,7 +5399,7 @@ props.addEventListener("input", e=>{
       o.planted = v;
     } else if(gk === "plantH"){
       if(v <= 0) return;
-      o.plantH = rnd(clamp(fromDl(v), .5, Math.max(1, o.height)), 2);
+      o.plantH = rnd(clamp(fromDl(v), .2, o.height), 2);
     } else if(gk === "plantW"){
       if(v <= 0) return;
       o.plantW = rnd(clamp(fromDl(v), .5, Math.max(1, o.spread)), 2);
@@ -5806,7 +6035,7 @@ function libMatches(p){
   const z = libZone();
   if(lib.hardy && z && p.z && (z < p.z[0] || z > p.z[1])) return false;
   if(lib.q){
-    const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")).toLowerCase();
+    const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")+(SESTER.has(p.cv) ? " sester farms" : "")).toLowerCase();
     if(!lib.q.split(/\s+/).every(w=>hay.includes(w))) return false;
   }
   return true;

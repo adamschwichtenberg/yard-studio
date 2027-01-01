@@ -1,4 +1,5 @@
 import { SPECIES_CONIFERS, STAND_IN } from './coniferSpecies.js';
+import { catalogConifers, SESTER_ALSO } from './coniferCatalog.js';
 
 /*
  * Named conifers, one entry per variety.
@@ -238,6 +239,11 @@ export const CONIFERS = {
     color: { open: 0xc4a81c, stages: [{ day: [14, 50], color: 0x608a3a }, { day: [188, 235], color: 0xecc414 }, { day: [318, 365], color: 0xd8b418 }], under: 0xa09a40, stem: 0x8a6a48, uneven: 0.4 },
   },
 };
+
+const CATALOG = catalogConifers(CONIFERS);
+Object.assign(CONIFERS, CATALOG);
+/** Conifers Sester Farms grows. */
+export const SESTER = new Set([...Object.keys(CATALOG), ...SESTER_ALSO]);
 
 const BY_NAME = Object.fromEntries(Object.entries(CONIFERS).map(([k, c]) => [c.name.toLowerCase(), k]));
 

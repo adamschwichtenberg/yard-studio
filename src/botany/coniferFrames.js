@@ -170,6 +170,7 @@ function connect(nodes, far, target, step, bow, r) {
 /*
  * mound – tip: spacing of branch tips, ft;  lump: how uneven the surface is;
  *   shell: foliage depth, in shoot lengths;  rise: 0 tips point straight out → 1 up;
+ *   coreTop: how far up the plant its dark heart reaches, as a share of its height;
  *   inset: most of the radius the shoots may take up;  droop: tips nod;  wander: crooked limbs;  arch: limbs bow upward;  trunk: bare stem share
  */
 function mound(w, p) {
@@ -623,19 +624,21 @@ export function growVariety(p) {
     list = list.filter(() => w.r() < keep);
     for (const s of list) s.s *= grow;
   }
+  const flat = p.R > 2 * p.H; // a carpet lies open to the sky all over
   for (const s of list) {
     const { outer, high } = w.shade(s.pos);
-    s.ao = clamp((p.frame.kind === 'mound' ? 0.1 + 0.7 * outer ** 2 : p.frame.kind === 'tier' ? 0.3 + 0.5 * outer ** 2 : 0.55 + 0.35 * outer) + 0.25 * high, 0, 1);
+    s.ao = clamp((p.frame.kind === 'mound' ? 0.1 + 0.7 * outer ** 2 : p.frame.kind === 'tier' ? 0.3 + 0.5 * outer ** 2 : 0.55 + 0.35 * outer) + 0.25 * high, flat ? 0.6 : 0, 1);
   }
   const share = p.frame.core ?? 0;
+  const coreTop = p.frame.coreTop ?? 0.5 + share * 0.5;
   let core = null;
   if (share) {
     core = [new THREE.Vector2(0.01, p.cb + w.crownH * 0.03)];
     for (let i = 1; i <= 12; i++) {
       const t = i / 12;
-      core.push(new THREE.Vector2(Math.max(0.02, w.env(p.cb + t * w.crownH) * share * smoothstep(t, -0.05, 0.25)), p.cb + t * w.crownH * (0.5 + share * 0.5)));
+      core.push(new THREE.Vector2(Math.max(0.02, w.env(p.cb + t * w.crownH) * share * smoothstep(t, -0.05, 0.25)), p.cb + t * w.crownH * coreTop));
     }
-    core.push(new THREE.Vector2(0.005, p.cb + w.crownH * (0.5 + share * 0.5)));
+    core.push(new THREE.Vector2(0.005, p.cb + w.crownH * coreTop));
   }
   return { chains: w.chains, shoots: list, core, cones: w.cones, trunkR };
 }
