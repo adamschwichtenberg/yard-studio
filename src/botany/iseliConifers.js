@@ -6,7 +6,7 @@
  *
  *   key: v('Name', KIT, habit(height, width, { frame tweaks }), color, { anything else })
  */
-import { green, bough, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, CEDAR_DRESS, CEDAR, plume as foxplume, plumes, fans, UPRIGHT, ANY } from './coniferSpecies.js';
+import { green, bough, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, CEDAR_DRESS, CEDAR, plume as foxplume, plumes, sheaf, SHEAF_DRESS, fans, UPRIGHT, ANY } from './coniferSpecies.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const round = (v) => Math.round(v * 100) / 100;
@@ -60,7 +60,7 @@ const FLUFFY = fluffy('falsecypress', 0.32, 0.055);
 // Mossy cushions.
 const CUSHION = fluffy('falsecypress', 0.2, 0.05);
 const LAWSON = { species: 'falsecypress', shoot: (L) => fans({ length: round(L * 0.9), fork: 0.7 }) };
-const PLUMES = { species: 'juniper', shoot: (L) => plumes({ length: L }) };
+const PLUMES = { species: 'juniper', shoot: (L) => plumes({ length: L }), upright: (L) => sheaf(round(L * 0.8)) };
 export const PRICKLY = brushy('juniper', 0.42, 0.065, 0.85, { backs: 0.2 });
 const NORWAY = brushy('norway', 0.6, 0.085, 1);
 const TINY_NORWAY = brushy('norway', 0.36, 0.06, 0.95);
@@ -170,6 +170,7 @@ export const mop = (H, W, frame) => ({
 });
 // Upright junipers.
 export const plume = (H, W, frame) => ({
+  upright: true,
   L: round(clamp(3.2 + 0.6 * W, 3.8, 9)),
   frame: { kind: 'mound', tip: round(clamp(0.24 + 0.035 * W, 0.26, 0.6)), lump: 0.25, shell: 2.3, rise: 0.88, trunk: 0.86, arch: 0, core: 0.45, inset: 0.6, most: 7000, ...frame },
   foliage: { gap: 0.5, splay: 0.36, tuft: 4, up: 0.75, loose: 0.24, tumble: 1.1 },
@@ -189,6 +190,11 @@ export function v(name, kit, habit, color, { foliage, shoot, ...more } = {}) {
   let twig = habit.weeps && !kit.pine ? { ...(kit.shoot(12).of ?? kit.shoot(8)) } : kit.shoot(habit.L);
   if (habit.weeps && twig.kind === 'brush') twig = { ...twig, length: 6, count: 150, twig: 0.05 };
   const frame = { ...habit.frame, coneAt: 0.62 };
+  if (habit.upright && kit.upright) {
+    twig = kit.upright(habit.L);
+    frame.most = 3800;
+    foliage = { ...SHEAF_DRESS, ...foliage };
+  }
   // Plumes leave shadowed gaps between them: keep the dark heart well behind, and turn the tips up.
   if (kit.bushy) {
     frame.core = Math.min(frame.core ?? 0, 0.42);

@@ -56,7 +56,7 @@ function workshop(p) {
     return { outer, high };
   };
   const outward = (q, a) => V(q.x, 0, q.z).setLength(Math.abs(a.y) + 1e-3).addScaledVector(UP, 1.05 - Math.abs(a.y));
-  const fine = (y) => (frame.taper ? clamp(env(y) / (L * 1.1), 0.5, 1) : 1);
+  const fine = (y) => (art.branch ? clamp(env(y) / (L * 1.3), 0.28, 1) : frame.taper ? clamp(env(y) / (L * 1.1), 0.5, 1) : 1);
   const put = (pos, axis, k = 1, lie = null) => {
     const a = axis.clone().addScaledVector(randUnit(r), foliage.loose ?? 0.15).normalize();
     // Flat sprays face the light: up when level, out from the plant when hanging. Round shoots roll freely.
@@ -84,6 +84,8 @@ function workshop(p) {
    *   tuft    extra shoots crowding each tip
  *   twig    least thickness of a branchlet, ft;  wood: false leaves branchlets undrawn, where foliage hides them
    */
+  // Full-sized spruces and firs don't cone until they are well grown.
+  const bears = art.branch && p.grownUp ? smoothstep(H, 12, 25) : 1;
   const clothe = (pts, f = {}, thick = 0.02) => {
     const o = { bare: 0.25, gap: 0.8, pitch: 0.45, fan: 0.5, reach: 99, splay: 0.6, flat: 0, hang: 0, up: 0, tuft: 3, ...foliage, ...f };
     const at = [0];
@@ -136,9 +138,20 @@ function workshop(p) {
       const side = perp(along).applyAxisAngle(along, phase + (j / o.tuft) * 6.28);
       put(tip.clone().addScaledVector(along, -L * (0.15 + 0.3 * r())), turn(along.clone().multiplyScalar(0.75).addScaledVector(side, o.splay * 1.1)), 0.92);
     }
-    if (p.cones && r() < p.cones) cones.push({ pos: tip.clone().addScaledVector(along, L * (frame.coneAt ?? 0.35) * fine(tip.y)), dir: turn(along.clone()).lerp(UP, 0.35).normalize(), rand: r(), outer: 1 });
+    if (p.cones && r() < p.cones * bears) cones.push({ pos: tip.clone().addScaledVector(along, L * (frame.coneAt ?? 0.35) * fine(tip.y)), dir: turn(along.clone()).lerp(UP, 0.35).normalize(), rand: r(), outer: 1 });
   };
-  return { r, ground, crownH, env, L, size, shoots, chains, cones, clothe, put, shade };
+  /* The leader: one upright shoot ending exactly at the top, over a few rising ones. */
+  const spire = (top, R) => {
+    const s = Math.min(size, (R * 0.9 + 0.2) / art.length) * 0.85;
+    const add = (y, tilt, a, k) => {
+      const axis = V(Math.cos(a) * tilt, 1, Math.sin(a) * tilt).normalize();
+      shoots.push({ pos: top.clone().addScaledVector(UP, -y), axis, face: perp(axis), s: s * k, rand: r() });
+    };
+    const l = art.length * s;
+    add(l, 0, 0, 1);
+    for (let i = 0; i < 16; i++) add(l * (0.72 + 0.1 * i), 0.5 + 0.08 * i, i * GOLDEN, 0.3 + 0.04 * i);
+  };
+  return { r, ground, crownH, env, L, size, shoots, chains, cones, clothe, put, shade, spire };
 }
 
 /*
@@ -208,7 +221,8 @@ function mound(w, p) {
     cum.push(cum[i] + Math.PI * (a + b) * Math.hypot(crownH / bands, a - b));
   }
   const area = cum[bands];
-  const n = Math.round(clamp(area / (f.tip * f.tip), 24, p.high ? 1500 : 900) * (p.draft ? 0.35 : 1));
+  const tip = Math.min(f.tip, 0.1 + 0.09 * Math.sqrt(2 * R * H)); // young plants branch finer
+  const n = Math.round(clamp(area / (tip * tip), 24, p.high ? 1500 : 900) * (p.draft ? 0.35 : 1));
   const tips = [];
   for (let i = 0; i < n; i++) {
     const want = ((i + 0.5) / n) * area;
@@ -284,9 +298,13 @@ function tier(w, p) {
   const lead = Array.from({ length: 15 }, (_, i) => axis((i / 14) * (H - L * 0.9)));
   w.chains.push({ pts: lead, rs: lead.map((_, i) => trunkR * (1 - 0.92 * (i / 14))) });
   const bump = lumps(r);
-  const n = Math.max(5, Math.round((crownH / f.whorl) * (p.draft ? 0.6 : 1)));
+  // A young tree has its whorls close together, and any tree has them closer toward the top.
+  const whorl = Math.min(f.whorl, 0.1 + 0.035 * H);
+  const close = p.art.branch ? 0.45 : 0;
+  const n = Math.max(5, Math.round((crownH / whorl) * (1 + close * 0.5) * (p.draft ? 0.6 : 1)));
   for (let j = 0; j < n; j++) {
     let u = (j + 0.35) / n;
+    u += close * u * (1 - u);
     if (f.stepped) {
       const s = u * f.stepped;
       const i = Math.floor(s);
@@ -299,10 +317,11 @@ function tier(w, p) {
       const y = cb + (u + (r() - 0.5) * (k < full ? 0.25 : 1) / n) * crownH;
       const dir = around(a);
       let reach = Math.max(L * 0.3, (env(y) - Math.min(L * 0.7, env(y) * 0.35)) * (1 - f.lump * (0.5 + 0.5 * bump(a, u * 2))) * (1 - f.uneven * r()) * (k < full ? 1 : 0.55));
-      reach = Math.min(reach, (H - y) * (f.point ?? 0.55) + L * 0.2); // drawn in to a point
+      reach = Math.min(reach, (H - y) * (f.point ?? 0.55) + L * (p.art.branch ? 0.05 : 0.2)); // drawn in to a point
       const rise = reach * lerp(f.low, f.top, u ** 0.8);
-      const from = axis(clamp(y - rise, Math.min(0.08 * H, L), H - L));
-      const end = V(from.x + dir.x * reach, Math.min(H - L * 1.15 - reach * 0.7, from.y + rise), from.z + dir.z * reach);
+      const tipLen = p.art.branch ? Math.min(L, 0.05 * H) : L; // room left above the limbs for the leader
+      const from = axis(clamp(y - rise, Math.min(0.08 * H, L), H - tipLen));
+      const end = V(from.x + dir.x * reach, Math.min(H - tipLen * 1.15 - reach * 0.7, from.y + rise), from.z + dir.z * reach);
       end.y = Math.max(end.y, ground(end.x, end.z) + L * 0.25);
       const c1 = from.clone().lerp(end, 0.35).addScaledVector(UP, -f.sag * reach * 0.6);
       const c2 = from.clone().lerp(end, 0.75).addScaledVector(UP, -(f.sag + f.lift) * reach);
@@ -311,6 +330,10 @@ function tier(w, p) {
       w.chains.push({ pts, rs: pts.map((_, i) => Math.max(0.008, thick * (1 - 0.82 * (i / 8)))) });
       w.clothe(pts, {}, thick * 0.55);
     }
+  }
+  if (p.art.branch) {
+    w.spire(axis(H), R);
+    return trunkR;
   }
   w.clothe(Array.from({ length: 5 }, (_, i) => axis(H - L * (2.6 - 0.42 * i))), { bare: 0, up: 0.5, hang: 0, reach: L * 0.8, flat: 0 }, 0.02);
   return trunkR;
@@ -619,7 +642,7 @@ export function growVariety(p) {
   const w = workshop(p);
   const trunkR = FRAMES[p.frame.kind](w, p);
   // Hold the count to what a yard full of these can carry, and let the rest grow to cover for the missing.
-  const most = (p.frame.most ?? 15000) * (p.high ? 2 : 1) * (p.draft ? 0.25 : 1);
+  const most = (p.art.branch ? Math.min(p.frame.most ?? 4000, 4500) : p.frame.most ?? 15000) * (p.high ? 2 : 1) * (p.draft ? 0.25 : 1);
   let list = w.shoots;
   if (list.length > most) {
     const keep = most / list.length;
@@ -632,7 +655,7 @@ export function growVariety(p) {
     const { outer, high } = w.shade(s.pos);
     s.ao = clamp((p.frame.kind === 'mound' ? 0.1 + 0.7 * outer ** 2 : p.frame.kind === 'tier' ? 0.3 + 0.5 * outer ** 2 : 0.55 + 0.35 * outer) + 0.25 * high, flat ? 0.6 : 0, 1);
   }
-  const share = p.frame.core ?? 0;
+  const share = p.art.branch ? 0 : p.frame.core ?? 0; // modelled branches fill the crown themselves, round a trunk you can see
   const coreTop = p.frame.coreTop ?? 0.5 + share * 0.5;
   let core = null;
   if (share) {

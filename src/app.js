@@ -57,6 +57,10 @@ const SHAPES = {
               r:u=>u<.22 ? .86+.14*Math.sin(Math.PI/2*u/.22) : Math.pow(Math.max(0,1-Math.pow((u-.22)/.78,1.7)),.7)},
   teardrop:  {label:"Evergreen teardrop (broad arborvitae)", base:.02,
               r:u=>u<.18 ? .84+.16*Math.sin(Math.PI/2*u/.18) : Math.pow(Math.max(0,1-Math.pow((u-.18)/.82,1.45)),.8)},
+  /* Mugo pine: a fuller teardrop, rounded in at the ground, widest a third of
+     the way up, then closing to a soft point. */
+  drop:      {label:"Full teardrop (mugo pine)", base:.02,
+              r:u=>u<.3 ? .62+.38*Math.sin(Math.PI/2*u/.3) : Math.pow(Math.max(0,1-Math.pow((u-.3)/.7,1.75)),.85)},
   /* Fastigiate: an upright column with a rounded top, for columnar
      broadleaves (birch, oak, aspen, poplar). Widest a little below the middle. */
   fastigiate:{label:"Columnar broadleaf (birch, oak)", base:.08,
@@ -698,9 +702,9 @@ const PRESETS = [
   sci:"Abies procera 'Glauca'", note:"A steel-blue noble fir that stays low if upright leaders are removed."},
  {gn:"Firs", n:"Pesek Noble Fir", cv:"pesek", gr:0.12, z:[5,7], s:"mound", h:0.5, w:1.5, cb:0, ev:true, d:0.92, leaf:0x88aa9c,
   sci:"Abies procera 'Pesek'", note:"A miniature steel-blue cushion for a trough or rock garden."},
- {gn:"Pines", n:"Tannenbaum Mugo Pine", cv:"tannenbaum", gr:0.75, z:[2,7], s:"teardrop", h:15, w:12, cb:0, ev:true, d:.90, leaf:0x2e4d22,
+ {gn:"Pines", n:"Tannenbaum Mugo Pine", cv:"tannenbaum", gr:0.75, z:[2,7], s:"drop", h:15, w:12, cb:0, ev:true, d:.90, leaf:0x2e4d22,
   sci:"Pinus mugo 'Tannenbaum'", note:"Compact pyramidal mugo. Slow, stays small, casts dense shade low to the ground."},
- {gn:"Pines", n:"Columnar Mugo Pine", cv:"columnarmugo", gr:0.38, z:[2,7], s:"spire", h:8, w:4, cb:0, ev:true, d:.90, leaf:0x2e4d22,
+ {gn:"Pines", n:"Columnar Mugo Pine", cv:"columnarmugo", gr:0.38, z:[2,7], s:"drop", h:8, w:4, cb:0, ev:true, d:.90, leaf:0x2e4d22,
   sci:"Pinus mugo", note:"Narrow upright mugo. Slow-growing evergreen screen without a wide shadow."},
  {gn:"Pines", n:"Columnar Norway Pine", cv:"columnarnorwaypine", z:[2,5], s:"columnar", h:25, w:8, ev:true, d:.85, leaf:0x2a4a26,
   sci:"Pinus resinosa", note:"Narrow upright conifer. Mature size varies a lot between growers — confirm the tag."},
@@ -708,7 +712,7 @@ const PRESETS = [
   sci:"Pinus strobus", note:"Soft, long blue-green needles in fives. Grows into a tall tree with layered, horizontal branches. Salt-sensitive: keep it back from the street."},
  {gn:"Pines", n:"Scotch Pine", cv:"scotchpine", z:[2,7], s:"round", h:50, w:30, cb:20, ev:true, d:.62, leaf:0x4a6a5a,
   sci:"Pinus sylvestris", note:"Twisted blue-green needles and bright orange bark on the upper trunk. Matures into an open, flat-topped crown."},
- {gn:"Pines", n:"Hyland Splendor Mugo Pine", cv:"hyland", s:"teardrop", h:16, w:9, cb:0, ev:true, d:.9, leaf:0x2f5230,
+ {gn:"Pines", n:"Hyland Splendor Mugo Pine", cv:"hyland", s:"drop", h:16, w:9, cb:0, ev:true, d:.9, leaf:0x2f5230,
   sci:"Pinus mugo 'Hydak'", note:"NDSU's upright mugo: faster than Tannenbaum and darker green through winter."},
  {gn:"Pines", n:"Compact Gem Bosnian Pine", cv:"compactgem", gr:0.67, z:[4,8], s:"teardrop", h:12, w:8, cb:0, ev:true, d:.92, leaf:0x24451f,
   sci:"Pinus heldreichii 'Compact Gem'", note:"A dense, dark green pyramid of stiff, glossy needles. Slow, tidy, and tolerant of road salt and poor soil."},
@@ -828,15 +832,15 @@ const PRESETS = [
   sci:"Pinus longaeva 'Joe's Bess'", note:"The most refined of bristlecones: dense tufts that hide every stem."},
  {gn:"Pines", n:"Sherwood Compacta Bristlecone Pine", cv:"sherwoodcompacta", gr:0.25, z:[4,8], s:"teardrop", h:3, w:2, cb:0, ev:true, d:0.9, leaf:0x56823a,
   sci:"Pinus longaeva 'Sherwood Compacta'", note:"A perfect, formal little cone of close green tufts."},
- {gn:"Pines", n:"Big Tuna Mugo Pine", cv:"bigtuna", gr:0.58, z:[2,7], s:"teardrop", h:10, w:6, cb:0, ev:true, d:0.9, leaf:0x446e34,
+ {gn:"Pines", n:"Big Tuna Mugo Pine", cv:"bigtuna", gr:0.58, z:[2,7], s:"drop", h:10, w:6, cb:0, ev:true, d:0.9, leaf:0x446e34,
   sci:"Pinus mugo 'Big Tuna'", note:"A big, bushy, upright mugo, taller than wide, with showy winter buds."},
- {gn:"Pines", n:"Fin Mugo Pine", cv:"fin", gr:0.25, z:[2,7], s:"spire", h:3, w:2, cb:0, ev:true, d:0.9, leaf:0x56823a,
+ {gn:"Pines", n:"Fin Mugo Pine", cv:"fin", gr:0.25, z:[2,7], s:"drop", h:3, w:2, cb:0, ev:true, d:0.9, leaf:0x56823a,
   sci:"Pinus mugo 'Fin'", note:"A small, sculptural column. A little fish beside Big Tuna, as Iseli puts it."},
  {gn:"Pines", n:"Jakobsen Mugo Pine", cv:"jakobsen", gr:0.38, z:[2,7], s:"mound", h:4, w:6, cb:0, ev:true, d:0.9, leaf:0x446e34,
   sci:"Pinus mugo 'Jakobsen'", note:"Dark tufts on strong, bare branches, like an old bonsai nobody had to prune."},
  {gn:"Pines", n:"Kalous Mugo Pine", cv:"kalous", gr:0.21, z:[2,8], s:"globe", h:2, w:2, cb:0, ev:true, d:0.9, leaf:0x6a963e,
   sci:"Pinus Mugo 'Kalous'", note:"Curved, bristling bright green needles on a slow, irregular bush."},
- {gn:"Pines", n:"La Cabana Mugo Pine", cv:"lacabana", gr:0.75, z:[2,7], s:"teardrop", h:15, w:12, cb:0, ev:true, d:0.9, leaf:0x446e34,
+ {gn:"Pines", n:"La Cabana Mugo Pine", cv:"lacabana", gr:0.75, z:[2,7], s:"drop", h:15, w:12, cb:0, ev:true, d:0.9, leaf:0x446e34,
   sci:"Pinus mugo 'La Cabana'", note:"A sturdy, broad pyramid. Makes a low windbreak in very cold places."},
  {gn:"Pines", n:"Laarheide Mugo Pine", cv:"laarheide", gr:0.38, z:[2,7], s:"mound", h:3, w:4, cb:0, ev:true, d:0.9, leaf:0x608838,
   sci:"Pinus mugo 'Laarheide'", note:"A quiet green all summer, then luminous yellow all winter."},
@@ -846,9 +850,9 @@ const PRESETS = [
   sci:"Pinus mugo subsp, uncinata 'Jezek'", note:"Hedgehog: a glossy, perfectly rounded miniature that grows an inch a year."},
  {gn:"Pines", n:"Paradekissen Mugo Pine", cv:"paradekissen", gr:0.17, z:[4,7], s:"mound", h:2, w:6, cb:0, ev:true, d:0.9, leaf:0x446e34,
   sci:"Pinus mugo subsp. uncinata 'Paradekissen'", note:"A low green pillow, much wider than tall. Found in the Swiss Alps."},
- {gn:"Pines", n:"Wintersonne Mugo Pine", cv:"wintersonne", gr:0.38, z:[2,7], s:"teardrop", h:6, w:4, cb:0, ev:true, d:0.9, leaf:0x5e8638,
+ {gn:"Pines", n:"Wintersonne Mugo Pine", cv:"wintersonne", gr:0.38, z:[2,7], s:"drop", h:6, w:4, cb:0, ev:true, d:0.9, leaf:0x5e8638,
   sci:"Pinus mugo 'Wintersonne'", note:"Electric yellow through the cold months, green again in summer."},
- {gn:"Pines", n:"Wood's Pillar Mugo Pine", cv:"woodspillar", gr:0.25, z:[2,7], s:"teardrop", h:3, w:2, cb:0, ev:true, d:0.9, leaf:0x446e34,
+ {gn:"Pines", n:"Wood's Pillar Mugo Pine", cv:"woodspillar", gr:0.25, z:[2,7], s:"drop", h:3, w:2, cb:0, ev:true, d:0.9, leaf:0x446e34,
   sci:"Pinus mugo 'Wood's Pillar'", note:"The slowest upright mugo: a fat, bushy little tower."},
  {gn:"Pines", n:"Helga Austrian Pine", cv:"helga", gr:0.38, z:[4,8], s:"globe", h:8, w:8, cb:0, ev:true, d:0.9, leaf:0x56823a,
   sci:"Pinus nigra 'Helga'", note:"A fluffy, rounded Austrian pine with white buds."},
@@ -1386,10 +1390,18 @@ function baseState(){
     fence:{on:true, style:"picket", height:5, density:.5, sides:[true,true,true,true]},
     slope:{on:false, lines:[], pins:[]},
     heat:false, leafSeason:true, fullSun:6,
-    leafOut:"04-21", leafDrop:"10-12",
+    leafOut:"04-21", leafDrop:"10-12", mugoShape:1,
     objects:[],
     sel:null
   };
+}
+/* Upright mugo pines were pyramids and spires; they now grow as teardrops. Done once per plan. */
+function mugoTeardrops(plan){
+  for(const o of plan.objects || []){
+    if(o.type !== "tree" || !["pyramidal","columnar","teardrop","spire"].includes(o.shape)) continue;
+    if(PRESETS.some(p=>p.s === "drop" && (p.cv === o.cv || p.n === o.name))) o.shape = "drop";
+  }
+  plan.mugoShape = 1;
 }
 /* The yard that opens first: a real Fargo lot, planted this year. */
 function freshState(){
@@ -1400,6 +1412,7 @@ function freshState(){
     o.id = nid();
     if(o.type === "tree" && o.planted != null) o.planted = +String(o.planted).slice(0,4);
   }
+  if(!d.mugoShape) mugoTeardrops(d);
   return Object.assign(baseState(), d, {date:isoToday(), sel:null});
 }
 let S = freshState();
@@ -5589,7 +5602,7 @@ function crownPath(fn, cx, top, base, half, n = 28){
   return "M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")+" Z";
 }
 const SHAPE_TILES = [["round","Round"],["oval","Upright oval"],["linden","Linden"],
-  ["pyramidal","Pyramid"],["columnar","Narrow pyramid"],["teardrop","Teardrop"],["spire","Spire"],["fastigiate","Column"],
+  ["pyramidal","Pyramid"],["columnar","Narrow pyramid"],["teardrop","Teardrop"],["drop","Full teardrop"],["spire","Spire"],["fastigiate","Column"],
   ["spreading","Spreading"],["vase","Vase"],["weeping","Weeping"],["mound","Mound"],["globe","Globe"]];
 function shapeTiles(o){
   return `<div class="tiles">`+SHAPE_TILES.map(([k,label])=>{
@@ -8218,6 +8231,7 @@ function loadState(data, frame){
     for(const o of S.objects || []) if(o.type === "tree" && (o.name === "Flowering crabapple" || o.name === "Snowbound Crabapple")) o.name = "Snowdrift Crabapple";
     /* deciduous trees now leaf out two weeks earlier than the old default */
     if(S.leafOut === "05-05") S.leafOut = "04-21";
+    if(!data.mugoShape) mugoTeardrops(S);
     /* plans saved before time zones existed used a fixed offset */
     if(!("tzMode" in data)){ S.tzMode = "manual"; S.place = ""; }
     S.fence = Object.assign({on:true, style:"picket", height:5, density:.5, sides:[]}, data.fence||{});
