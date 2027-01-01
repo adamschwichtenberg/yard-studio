@@ -6,7 +6,7 @@ import { leafCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
 import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
-import { coniferModel, coneOrnaments, yearTime } from './conifers.js';
+import { coniferModel, coneOrnaments, photoLift, yearTime } from './conifers.js';
 import { growVariety } from './coniferFrames.js';
 import { shootArt } from './needles.js';
 import { samaraCard } from './samara.js';
@@ -598,6 +598,7 @@ export class TreeLibrary {
     const art = shootArt(model, con.shoot, this.high);
     const n = g.shoots.length;
     const mat = mapleMaterial({ map: art.map, luma: art.luma, color: con.color, shoot: true });
+    mat.userData.photoLift = photoLift(con);
     const lv = { count: n, pos: new Float32Array(n * 3), quat: new Float32Array(n * 4), scale: new Float32Array(n), rand: new Float32Array(n), ao: new Float32Array(n), order: new Float32Array(n) };
     const q = new THREE.Quaternion();
     const m = new THREE.Matrix4();
@@ -622,6 +623,7 @@ export class TreeLibrary {
     if (!g.coreGeo) return;
     const core = new THREE.Mesh(g.coreGeo, new THREE.MeshStandardMaterial({ roughness: 1 }));
     core.userData.heart = mat.userData.uniforms;
+    core.userData.photoLift = mat.userData.photoLift;
     core.castShadow = core.receiveShadow = true;
     core.raycast = () => {};
     inner.add(core);
