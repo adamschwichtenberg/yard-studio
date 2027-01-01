@@ -7,7 +7,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "fetch-assets": "node scripts/fetch-assets.mjs",
-    "build:standalone": "node scripts/build-standalone.mjs"
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "tree-pictures": "node scripts/tree-pictures.mjs"
   },
   "repository": {
     "type": "git",

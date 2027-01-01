@@ -233,10 +233,6 @@
         <h1 id="libtitle">Choose a tree</h1>
         <p id="libsubtitle">Hardy trees for cold-winter yards, drawn to the same scale so you can compare their size at maturity.</p>
       </div>
-      <div class="seg" id="libsize" role="group" aria-label="Card size">
-        <button data-size="large" aria-pressed="true" title="Large cards">Large</button>
-        <button data-size="compact" aria-pressed="false" title="Compact cards: more trees at once">Compact</button>
-      </div>
       <label class="search"><svg class="ic"><use href="#i-search"/></svg>
         <input type="search" id="libsearch" placeholder="Search species or cultivar" aria-label="Search species"></label>
       <button class="ibtn big" id="libclose" title="Close (Esc)"><svg class="ic"><use href="#i-close"/></svg></button>
@@ -285,17 +281,6 @@
       </aside>
       <aside id="plantfilters" aria-label="Plant filters" hidden>
         <div class="fgroup">
-          <h2>Type</h2>
-          <div class="seg tiny" id="pltype">
-            <button data-cat="all" aria-pressed="true">All</button>
-            <button data-cat="perennial">Perennials</button>
-            <button data-cat="grass">Grasses</button>
-            <button data-cat="groundcover">Groundcovers</button>
-            <button data-cat="shrub">Shrubs</button>
-            <button data-cat="evergreen">Evergreens</button>
-          </div>
-        </div>
-        <div class="fgroup">
           <h2>Grows in</h2>
           <div id="plsun">
             <label class="chk"><input type="checkbox" value="full">Full sun</label>
@@ -319,7 +304,20 @@
         <div class="grow"></div>
         <div class="libnote" id="plnote"></div>
       </aside>
-      <div id="libgrid"></div>
+      <div id="libbody">
+        <div id="libbar">
+          <nav id="libcrumbs" aria-label="Folders"></nav>
+          <div id="libtools">
+            <label id="libpicswitch" title="Draw each tree from its 3D model instead of its outline"><input type="checkbox" class="sw" id="libpics">Real pictures</label>
+            <label id="libzoom" title="Picture size"><svg class="ic"><use href="#i-list"/></svg><input type="range" id="libsizer" min="0" max="4" step="1" aria-label="Picture size"><svg class="ic"><use href="#i-grid"/></svg></label>
+            <div class="seg tiny" id="libview" role="group" aria-label="View">
+              <button data-view="cards">Cards</button>
+              <button data-view="details">Details</button>
+            </div>
+          </div>
+        </div>
+        <div id="libgrid"></div>
+      </div>
     </div>
   </section>
 </div>
