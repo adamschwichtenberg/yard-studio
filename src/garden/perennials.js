@@ -95,8 +95,8 @@ export function hosta(P, p, o){
 /* six tepals, three wide over three narrow, flaring from a throat; a few stamens */
 export function lilyFlower(P, c, axis, size, {recurve = .9, lift = 1.02, tex = "petal:lily", wide = .62, back = .16} = {}){
   const rnd = P.rnd(), turn = P.rnd()*TAU, ao = 1, L = size*.56, b = c.clone().addScaledVector(axis, -size*back);
-  P.petals(tex, b, axis, {n:3, r0:size*.03, len:L*1.06, w:L*wide*.82, lift, droop:recurve, cup:.3, rnd, turn:turn + Math.PI/3, ao, jitter:.06, segs:4});
-  P.petals(tex, b.clone().addScaledVector(axis, size*.012), axis, {n:3, r0:size*.03, len:L, w:L*wide*1.25, lift:lift + .05, droop:recurve, cup:.35, rnd, turn, ao, jitter:.06, segs:4});
+  P.petals(tex, b, axis, {n:3, r0:size*.03, len:L*1.06, w:L*wide*.82, lift, droop:recurve, cup:.3, rnd, turn:turn + Math.PI/3, ao, jitter:.06, segs:4, own:.25, up:.75});
+  P.petals(tex, b.clone().addScaledVector(axis, size*.012), axis, {n:3, r0:size*.03, len:L, w:L*wide*1.25, lift:lift + .05, droop:recurve, cup:.35, rnd, turn, ao, jitter:.06, segs:4, own:.25, up:.75});
   const a = perp(axis);
   for(let i = 0; i < 5; i++){
     const d = a.clone().applyAxisAngle(axis, i*TAU/5 + turn), e = b.clone().addScaledVector(axis, size*.38).addScaledVector(d, size*.09);

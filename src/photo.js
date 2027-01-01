@@ -79,12 +79,48 @@ function discAlpha() {
   return radialAlpha;
 }
 
+/** A bed plant's texture in its real colours. The live one is data (see plantTextures.js):
+    red is brightness, green picks the first or second colour. */
+const plantCache = new Map();
+function recolorPlant(tex, u) {
+  const a = u.uColA.value.clone();
+  if (u.uMixOn.value > 0.5) a.add(u.uMix1.value).add(u.uMix2.value).add(u.uMix3.value).multiplyScalar(0.25);
+  const b = u.uColB.value;
+  const norm = u.uLumaNorm.value;
+  const key = `${tex.uuid}|${a.getHexString()}|${b.getHexString()}|${norm}`;
+  if (plantCache.has(key)) return plantCache.get(key);
+  const src = tex.image;
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height);
+  const d = im.data;
+  const col = new THREE.Color();
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const l = Math.min((d[i] / 255) * norm, 1.5);
+    col.copy(a).lerp(b, d[i + 1] / 255).multiplyScalar(l);
+    col.setRGB(Math.min(1, col.r), Math.min(1, col.g), Math.min(1, col.b)).convertLinearToSRGB();
+    d[i] = col.r * 255; d[i + 1] = col.g * 255; d[i + 2] = col.b * 255;
+  }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.flipY = tex.flipY;
+  plantCache.set(key, t);
+  return t;
+}
+
 /** A plain material the path tracer understands, matching what the live material shows. */
 function photoMaterial(mat, mesh) {
   const u = mat.userData?.uniforms;
   if (mat.userData?.maple) {
     const masks = { edge: u.uEdge.value, edgeOn: u.uEdgeOn.value, stem: u.uStem.value };
     return new THREE.MeshStandardMaterial({ map: recolor(mat.map, mapleColorAt(u), u.uLumaNorm.value, masks), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
+  }
+  if (mat.userData?.plantUniforms) {
+    return new THREE.MeshStandardMaterial({ map: recolorPlant(mat.map, mat.userData.plantUniforms), alphaTest: mat.alphaTest, side: THREE.DoubleSide, roughness: 0.72 });
   }
   if (u?.uLeafColor) {
     const col = u.uLeafColor.value.clone().lerp(u.uFallColor.value, Math.min(1, (u.uFall?.value || 0) * 1.1));
@@ -195,6 +231,19 @@ function bakeInstanced(mesh) {
   return g;
 }
 
+/** Bed plants are lit by soft normals that ignore which way a card was wound. Real
+    light treats a card whose face and normal disagree as black, so turn those over. */
+function faceNormals(geo) {
+  const p = geo.attributes.position.array, n = geo.attributes.normal.array, ix = geo.index.array;
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+    const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const dot = (uy * vz - uz * vy) * (n[a] + n[b] + n[c]) + (uz * vx - ux * vz) * (n[a + 1] + n[b + 1] + n[c + 1]) + (ux * vy - uy * vx) * (n[a + 2] + n[b + 2] + n[c + 2]);
+    if (dot < 0) { ix[t + 1] = c / 3; ix[t + 2] = b / 3; }
+  }
+}
+
 function visibleChain(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
@@ -229,6 +278,7 @@ function buildPhotoScene(scene, exclude) {
     let geo;
     if (o.isInstancedMesh) {
       geo = bakeInstanced(o);
+      if (mat.userData?.plantUniforms) faceNormals(geo);
       widenColor(geo);
       if (o.instanceColor && pm === mat) {
         const vc = mat.clone();

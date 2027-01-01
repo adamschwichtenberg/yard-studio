@@ -300,7 +300,7 @@ class Plant {
   }
   /* a ring of petals round `axis`. lift: angle above the flower's face at the
      base (rad); droop: how far the petal has bent back by its tip */
-  petals(tex, c, axis, {n, r0, len, w, lift = 0, droop = .2, cup = .25, rnd, turn = 0, ao, jitter = .12, segs = 2}){
+  petals(tex, c, axis, {n, r0, len, w, lift = 0, droop = .2, cup = .25, rnd, turn = 0, ao, jitter = .12, segs = 2, own = .55, up = .4}){
     const r = this.rnd, a = perp(axis), b = V().crossVectors(axis, a);
     for(let i = 0; i < n; i++){
       const th = turn + (i + (r() - .5)*.25)/n*TAU, d = a.clone().multiplyScalar(Math.cos(th)).addScaledVector(b, Math.sin(th));
@@ -312,7 +312,7 @@ class Plant {
         q = q.clone().addScaledVector(d, Math.cos(e)*L/segs).addScaledVector(axis, Math.sin(e)*L/segs);
         pts.push(q);
       }
-      this.strip("flower", tex, pts, side, axis, w, {cup, own:.55, rnd, ao, soft:axis.clone().lerp(UP, .4).normalize()});
+      this.strip("flower", tex, pts, side, axis, w, {cup, own, rnd, ao, soft:axis.clone().lerp(UP, up).normalize()});
     }
   }
   /* a daisy: one to three rings of rays round a bristling cone.
