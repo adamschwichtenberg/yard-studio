@@ -24,7 +24,7 @@ import { edgingTexture } from "./edgingTextures.js";
 
 const IN = 1/12;
 const size = (label, min, max, def)=>({label, min:min*IN, max:max*IN, def:def*IN});
-const COURSES = {label:"Courses", min:1, max:3, def:1, count:true};
+const COURSES = {label:"Layers", min:1, max:3, def:1, count:true};
 
 /* stone colours: each piece takes one tone and drifts toward others */
 const TONES = {
