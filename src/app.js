@@ -5,7 +5,7 @@ import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextu
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TreeLibrary, SUN } from "./botany/library.js";
 import { speciesFor, phenology, growthRate } from "./botany/species.js";
-import { gardenSized, ISELI, SESTER, trainings } from "./botany/conifers.js";
+import { gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
 import { createPost } from "./post.js";
 import { Diorama, studioBackdrop } from "./scene/diorama.js";
 import { SunPath } from "./scene/sunpath.js";
@@ -350,6 +350,8 @@ const PRESETS = [
   sci:"Taxodium distichum 'Gee Whiz'", note:"A shaggy mop of arching, feathery green sprays. 2 to 3 inches a year, rust-brown in fall."},
  {gn:"Dawn redwoods & bald cypresses", n:"Dawn Redwood", cv:"dawnredwood", gr:2.5, z:[4,8], s:"pyramidal", h:100, w:40, cb:0, ev:false, d:.78, leaf:0x5e8a38, fall:0xb0683a,
   sci:"Metasequoia glyptostroboides", note:"A fast, straight, feathery cone, once known only from fossils. Turns copper and drops its needles in fall."},
+ {gn:"Giant sequoias", n:"Weeping Giant Sequoia", cv:"weepingsequoia", gr:1.25, z:[7,9], s:"columnar", h:25, w:6, cb:0, ev:true, d:0.88, leaf:0x55803e,
+  sci:"Sequoiadendron giganteum 'Pendulum'", note:"The Dr. Seuss tree: a leader that climbs, dips and climbs again, draped in thick ropes of green. No two are alike."},
  {gn:"Magnolias", n:"Merrill Magnolia", z:[5,9], s:"round", h:25, w:25, ev:false, d:.78, leaf:0x46702c, fall:0xa08a3a,
   bloom:[0xe8dcd8, 0xfcfaf6, 0xf2e6e0], bt:"White flowers before the leaves",
   sci:"Magnolia × loebneri 'Merrill'", note:"Fragrant white star-shaped flowers on bare branches in early spring. Zone 5; a late frost can brown the flowers."},
@@ -642,6 +644,12 @@ const PRESETS = [
   sci:"Abies balsamea var. phanerolepis", note:"A dense, medium-sized pyramid like a balsam fir, dark on top with silvery undersides. Takes a wide range of soils."},
  {gn:"Firs", n:"North Dakota Concolor Fir", cv:"ndconcolor", gr:1, z:[3,7], s:"pyramidal", h:50, w:30, cb:0, ev:true, d:.92, leaf:0x86a890,
   sci:"Abies concolor 'North Dakota'", note:"Silvery blue-green, straight and full. Takes drought, heat and poor soil better than most firs."},
+ {gn:"Firs", n:"Blue Cloak White Fir", cv:"bluecloak", gr:0.88, z:[4,8], s:"pyramidal", h:15, w:8, cb:0, ev:true, d:0.9, leaf:0x8eaca0,
+  sci:"Abies concolor 'Blue Cloak'", note:"Long, soft, powder-blue needles on limbs that droop in layers from a straight leader."},
+ {gn:"Firs", n:"Wintergold White Fir", cv:"wintergoldfir", gr:0.5, z:[4,8], s:"pyramidal", h:8, w:6, cb:0, ev:true, d:0.9, leaf:0x7c9c44,
+  sci:"Abies concolor 'Wintergold'", note:"Opens chartreuse, greens up for summer, then turns butter yellow all winter."},
+ {gn:"Firs", n:"Blue Compact Subalpine Fir", cv:"glaucacompacta", gr:0.5, z:[4,8], s:"pyramidal", h:8, w:5, cb:0, ev:true, d:0.94, leaf:0x86a89c,
+  sci:"Abies lasiocarpa 'Glauca Compacta'", note:"A slow, tight cone of short silver-blue needles, every shoot ending in a neat star."},
  {gn:"Firs", n:"Douglas Fir", cv:"douglasfir", gr:1.5, z:[5,7], s:"pyramidal", h:60, w:25, cb:0, ev:true, d:.9, leaf:0x4a7444,
   sci:"Pseudotsuga menziesii", note:"Soft green needles on upswept limbs, with hanging cones. The classic Christmas tree of the Northwest."},
  {gn:"Firs", n:"Green Spiral Silver Fir", cv:"greenspiral", gr:1.25, z:[4,7], s:"teardrop", h:25, w:15, cb:0, ev:true, d:0.92, leaf:0x42702f,
@@ -976,6 +984,8 @@ const PRESETS = [
   sci:"Cupressus nootkatensis 'Strict Weeping'", note:"Narrower than Jubilee: foliage hangs close against the trunk, with the odd arching side branch."},
  {gn:"False cypresses", n:"Green Arrow Alaska Cedar", cv:"greenarrow", gr:1.25, z:[4,8], s:"columnar", h:20, w:5, cb:0, ev:true, d:0.85, leaf:0x4e7652,
   sci:"Cupressus nootkatensis 'Green Arrow'", note:"A slim, bowing spire whose limbs fall straight down the trunk, then spread in a skirt at its foot."},
+ {gn:"False cypresses", n:"Van den Akker Alaska Cedar", cv:"vandenakker", gr:1.1, z:[4,8], s:"columnar", h:20, w:3, cb:0, ev:true, d:0.85, leaf:0x527c48,
+  sci:"Cupressus nootkatensis 'Van den Akker'", note:"Among the narrowest conifers there are: a green curtain hung on a pole, with the odd stray arm."},
  {gn:"False cypresses", n:"Sparkling Arrow Alaska Cedar", cv:"sparklingarrow", gr:1, z:[4,8], s:"pyramidal", h:15, w:3, cb:0, ev:true, d:0.88, leaf:0x6c8254,
   sci:"Chamaecyparis nootkatensis 'Sparkling Arrow'", note:"A very narrow weeping spire, its hanging sprays splashed with creamy yellow."},
  {gn:"False cypresses", n:"Blue Alaska Cedar", cv:"bluealaska", gr:1, z:[5,8], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:.85, leaf:0x58805e,
@@ -1160,6 +1170,8 @@ const PRESETS = [
   sci:"Juniperus communis 'Green Carpet'", note:"A slow, dense mat in bright green. Six inches tall and very hardy."},
  {gn:"Junipers", n:"Miniature Juniper", cv:"miniature", gr:0.29, z:[4,9], s:"spire", h:3, w:1.5, cb:0, ev:true, d:0.92, leaf:0x62906e,
   sci:"Juniperus communis 'Miniature'", note:"A little bluish-green pencil, tougher than the popular Compressa."},
+ {gn:"Junipers", n:"Compressa Juniper", cv:"compressa", gr:0.25, z:[4,8], s:"spire", h:3, w:1, cb:0, ev:true, d:0.96, leaf:0x5c8a5c,
+  sci:"Juniperus communis 'Compressa'", note:"The pencil point juniper: a tight little candle of blue-green needles that never outgrows a rock garden."},
  {gn:"Junipers", n:"All Gold Shore Juniper", cv:"allgold", gr:0.38, z:[6,9], s:"mound", h:1, w:8, cb:0, ev:true, d:0.92, leaf:0xc4bc3c,
   sci:"Juniperus conferta 'All Gold'", note:"A blazing yellow shore juniper that covers ground quickly. Light bronze in winter."},
  {gn:"Junipers", n:"Silver Mist Shore Juniper", cv:"silvermist", gr:0.58, z:[6,9], s:"mound", h:2, w:10, cb:0, ev:true, d:0.92, leaf:0x80a494,
@@ -1200,6 +1212,8 @@ const PRESETS = [
   sci:"Thuja occidentalis 'Little Giant'", note:"A soft, rich green ball that keeps its shape without shearing."},
  {gn:"Arborvitae", n:"Siena Sunset Arborvitae", cv:"sienasunset", gr:.25, z:[3,7], s:"globe", h:2, w:2, cb:0, ev:true, d:.95, leaf:0xc8b030,
   sci:"Thuja occidentalis 'Anniek'", note:"A little golden ball that flushes red-orange in the cold."},
+ {gn:"Arborvitae", n:"Amber Glow Arborvitae", cv:"amberglow", gr:0.2, z:[4,8], s:"globe", h:2, w:2, cb:0, ev:true, d:0.95, leaf:0xd0a830,
+  sci:"Thuja occidentalis 'Amber Glow'", note:"A small golden ball with lacy sprays that deepen to amber-orange in the cold. Holds up in full sun."},
  {gn:"Arborvitae", n:"Fairy Lights Arborvitae", cv:"fairylights", gr:.7, z:[3,7], s:"spire", h:12, w:3, cb:0, ev:true, d:.94, leaf:0x5c8c38,
   sci:"Thuja occidentalis 'Fairy Lights'", note:"Slender and green, with creamy white tips on the new growth."},
  {gn:"Arborvitae", n:"Green Giant Arborvitae", cv:"greengiant", gr:3, z:[5,8], s:"teardrop", h:50, w:16, cb:0, ev:true, d:.95, leaf:0x427030,
@@ -1211,7 +1225,9 @@ const PRESETS = [
  {gn:"Arborvitae", n:"Excelsa Western Red Cedar", cv:"excelsa", gr:2, z:[5,8], s:"teardrop", h:40, w:15, cb:0, ev:true, d:.95, leaf:0x427432,
   sci:"Thuja plicata 'Excelsa'", note:"A fast, dense, glossy western red cedar for tall screens."},
  {gn:"Arborvitae", n:"Virescens Western Red Cedar", cv:"virescens", gr:1.25, z:[5,8], s:"teardrop", h:25, w:12, cb:0, ev:true, d:.95, leaf:0x447c2e,
-  sci:"Thuja plicata 'Virescens'", note:"A narrow, bright green western red cedar for hedges."}
+  sci:"Thuja plicata 'Virescens'", note:"A narrow, bright green western red cedar for hedges."},
+ {gn:"Arborvitae", n:"Whipcord Western Red Cedar", cv:"whipcord", gr:0.33, z:[5,8], s:"globe", h:4, w:4, cb:0, ev:true, d:0.85, leaf:0x5e8a3a,
+  sci:"Thuja plicata 'Whipcord'", note:"A firework of long, glossy green cords, often taken for an ornamental grass. Bronze in winter."}
 ];
 /* Deciduous first, then evergreen; genera in the order they appear above. */
 function presetGroups(){
@@ -6537,7 +6553,7 @@ function libMatches(p){
   const z = libZone();
   if(lib.hardy && z && p.z && (z < p.z[0] || z > p.z[1])) return false;
   if(lib.q){
-    const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")+(SESTER.has(p.cv) ? " sester farms" : "")+(ISELI.has(p.cv) ? " iseli nursery" : "")).toLowerCase();
+    const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")+(SESTER.has(p.cv) ? " sester farms" : "")+(ISELI.has(p.cv) ? " iseli nursery" : "")+(KINGDOM.has(p.cv) ? " conifer kingdom" : "")).toLowerCase();
     if(!lib.q.split(/\s+/).every(w=>hay.includes(w))) return false;
   }
   return true;

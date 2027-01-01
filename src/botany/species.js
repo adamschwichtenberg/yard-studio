@@ -243,6 +243,7 @@ export const SPECIES = {
   cedar: { conifer: true, bark: 'fir' },
   hemlock: { conifer: true, bark: 'spruce' },
   falsecypress: { conifer: true, bark: 'cedar' },
+  sequoia: { conifer: true, bark: 'redwood' },
   redwood: { conifer: true, deciduous: true, bark: 'redwood', pheno: { out: 3, drop: 14 } },
   baldcypress: { conifer: true, deciduous: true, bark: 'redwood', pheno: { out: 10, drop: 14 } },
 };
@@ -270,7 +271,7 @@ const GROWTH = {
   sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
   scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1, yew: 0.5,
-  cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, redwood: 0.6, baldcypress: 0.6,
+  cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, sequoia: 1.25, redwood: 0.6, baldcypress: 0.6,
 };
 export function growthRate(key) {
   return GROWTH[key] ?? 1.5;

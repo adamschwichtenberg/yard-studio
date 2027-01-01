@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const round = (v) => Math.round(v * 100) / 100;
 
 /* ---- Foliage kits: species profile, and the shoot at a length of L inches */
-const brushy = (species, needle, width, angle, more = {}) => ({
+export const brushy = (species, needle, width, angle, more = {}) => ({
   species,
   shoot: (L) => {
     const length = round(clamp(L * 0.5, 2, 6));
@@ -47,21 +47,21 @@ const ROSETTES = (species, needle, width) => ({
 const ATLAS = ROSETTES('cedar', 1.1, 0.085);
 const DEODAR = ROSETTES('cedar', 1.6, 0.075);
 // Hinoki cypress: cupped shells of blunt sprays; FERN_HINOKI's taper like fern fronds.
-const cords = (species, k, more) => ({ species, shoot: (L) => ({ kind: 'cord', length: round(L * k), width: 0.085, scale: 0.15, every: 2, fork: 0.75, side: 0.5, crinkle: 0.14, arch: 0.3, ...more }) });
+export const cords = (species, k, more) => ({ species, shoot: (L) => ({ kind: 'cord', length: round(L * k), width: 0.085, scale: 0.15, every: 2, fork: 0.75, side: 0.5, crinkle: 0.14, arch: 0.3, ...more }) });
 const HINOKI = cords('falsecypress', 0.62);
 const LACY_HINOKI = cords('falsecypress', 0.75, { width: 0.075, scale: 0.2, fork: 0.62, side: 0.55, crinkle: 0.1 });
 const FERN_HINOKI = cords('falsecypress', 0.95, { scale: 0.24, every: 3, fork: 0.3, side: 0.5, crinkle: 0.02, arch: 0.45 });
 // Kinked, congested cords with fused tips.
 const TWISTED_HINOKI = cords('falsecypress', 0.62, { width: 0.13, fork: 0.5, crinkle: 0.6, stems: 2 });
 // Sawara cypress: whipcord threads, or fluffy young needles.
-const THREAD = cords('falsecypress', 1.25, { width: 0.075, scale: 0.34, every: 7, fork: 0.1, side: 0.5, crinkle: 0.03, arch: 0.7 });
+export const THREAD = cords('falsecypress', 1.25, { width: 0.075, scale: 0.34, every: 7, fork: 0.1, side: 0.5, crinkle: 0.03, arch: 0.7 });
 const fluffy = (species, needle, width) => ({ species, shoot: (L) => bough(L, { kind: 'brush', length: round(clamp(L * 0.5, 1.2, 4)), needle, width, angle: 0.95, count: Math.round(40 + 12 * L) }, { pairs: 4, round: 0.8 }) });
 const FLUFFY = fluffy('falsecypress', 0.32, 0.055);
 // Mossy cushions.
 const CUSHION = fluffy('falsecypress', 0.2, 0.05);
 const LAWSON = { species: 'falsecypress', shoot: (L) => fans({ length: round(L * 0.9), fork: 0.7 }) };
 const PLUMES = { species: 'juniper', shoot: (L) => plumes({ length: L }) };
-const PRICKLY = brushy('juniper', 0.42, 0.065, 0.85, { backs: 0.2 });
+export const PRICKLY = brushy('juniper', 0.42, 0.065, 0.85, { backs: 0.2 });
 const NORWAY = brushy('norway', 0.6, 0.085, 1);
 const TINY_NORWAY = brushy('norway', 0.36, 0.06, 0.95);
 const ALBERTA = { species: 'spruce', shoot: (L) => ({ kind: 'brush', length: round(clamp(L * 0.5, 1.8, 3.4)), needle: 0.42, width: 0.05, angle: 0.85, count: 90 }) };
@@ -95,7 +95,7 @@ const treeShoot = (H) => round(clamp(3.2 + 0.46 * H, 4, 15));
 const bushShoot = (H, W) => round(clamp(1.4 + 0.66 * Math.min(H, W), 1.8, 7));
 const PINE_DRESS = { bare: 0.15, gap: 0.42, pitch: 0.42, fan: 0.44, reach: 2.6, splay: 0.65, flat: 0.4, up: 0.45, tuft: 3, loose: 0.25 };
 // A leader with whorls of limbs.
-const pyramid = (H, W, frame) => ({
+export const pyramid = (H, W, frame) => ({
   L: treeShoot(H),
   frame: { kind: 'tier', whorl: round(clamp(0.16 + 0.033 * H, 0.3, 1)), per: H > 15 ? 7 : 9, low: -0.02, top: 0.6, sag: 0.05, lift: 0.14, uneven: 0.2, between: 0.75, sway: 0.01, lump: 0.14, point: 0.42, taper: true, core: H > 15 ? 0.42 : 0.54, ...frame },
   foliage: { ...SPRUCE_DRESS, gap: 0.36, pitch: 0.36, hang: 0.05, reach: round(clamp(H * 0.13, 0.8, 3.4)) },
@@ -124,7 +124,7 @@ const cone = (H, W, frame) => ({
   frame: { kind: 'mound', tip: round(0.11 + 0.023 * H), lump: 0.1, shell: 1.7, rise: 0.5, arch: 0, trunk: 0.8, core: 0.6, inset: 0.45, ...frame },
   foliage: { gap: 0.6, splay: 0.6, tuft: 3, up: 0.3, wood: H >= 4 },
 });
-const globe = (H, W, frame) => ({
+export const globe = (H, W, frame) => ({
   L: bushShoot(H, W),
   frame: { kind: 'mound', tip: round(0.1 + 0.042 * H), lump: 0.16, shell: 1.9, rise: 0.3, arch: 0.02, trunk: 0.15, core: 0.62, inset: 0.3, ...frame },
   foliage: { gap: 0.62, splay: 0.65, tuft: 3, up: 0.15, wood: H >= 4 },
@@ -138,7 +138,7 @@ const nest = (H, W, frame) => ({
   pineFoliage: { gap: 0.65, splay: 0.6, tuft: 3, up: 0.35 },
 });
 // Arching arms thrown out from the crown, tips nodding.
-const sprawl = (H, W, frame) => ({
+export const sprawl = (H, W, frame) => ({
   L: round(clamp(4 + 0.5 * W, 4.5, 9)),
   frame: { kind: 'mound', tip: 0.42, lump: 0.6, shell: 3, rise: 0.12, arch: 0.38, droop: 0.12, trunk: 0.06, core: 0.35, inset: 0.3, wander: 0.4, most: 8000, ...frame },
   foliage: { gap: 0.5, splay: 0.5, tuft: 3, up: 0.1, loose: 0.3, tumble: 0.8 },
@@ -163,19 +163,19 @@ const billow = (H, W, frame) => ({
   foliage: { gap: 0.55, splay: 0.6, tuft: 4, up: 0.18, flat: 0.4, loose: 0.35, tumble: 0.7 },
 });
 // Mops: everything falls from the top.
-const mop = (H, W, frame) => ({
+export const mop = (H, W, frame) => ({
   L: round(clamp(5 + 0.6 * H, 5, 10)),
   frame: { kind: 'mound', tip: round(0.17 + 0.028 * H), lump: 0.25, shell: 2.4, rise: 0, inset: 0.6, droop: 0.55, arch: 0.08, trunk: 0.15, core: 0.5, most: 8000, ...frame },
   foliage: { gap: 0.5, splay: 0.45, tuft: 4, hang: 0.5, loose: 0.3, tumble: 0.6 },
 });
 // Upright junipers.
-const plume = (H, W, frame) => ({
+export const plume = (H, W, frame) => ({
   L: round(clamp(3.2 + 0.6 * W, 3.8, 9)),
   frame: { kind: 'mound', tip: round(clamp(0.24 + 0.035 * W, 0.26, 0.6)), lump: 0.25, shell: 2.3, rise: 0.88, trunk: 0.86, arch: 0, core: 0.45, inset: 0.6, most: 7000, ...frame },
   foliage: { gap: 0.5, splay: 0.36, tuft: 4, up: 0.75, loose: 0.24, tumble: 1.1 },
 });
 // A trained leader with limbs hanging down it.
-const weeper = (H, W, frame) => ({
+export const weeper = (H, W, frame) => ({
   L: 6, weeps: true,
   frame: { kind: 'weep', step: round(clamp(0.07 + 0.0065 * H, 0.1, 0.24)), reach: 1, uneven: 0.52, over: 0.55, rise: 0.2, fall: 0.55, drop: round(clamp(H * 0.16, 1, 2.6)), lift: 0.14, spike: 0.3, nod: round(clamp(H * 0.07, 0.3, 1.4)), sway: 0.05, skirt: 0.3, lump: 0.3, full: Math.round(clamp(H * 0.8, 8, 15)), ...frame },
   foliage: { bare: 0, gap: 0.33, pitch: 0.48, fan: 0.32, reach: 1, splay: 0.5, flat: 0.35, hang: 0.8, tuft: 2, loose: 0.16 },
@@ -185,7 +185,7 @@ const weeper = (H, W, frame) => ({
 const curtains = (H, W, frame) => ({ L: 13, frame: CEDAR({ step: 0.5, reach: 1.02, curtain: [0.8, 2.6], fall: 0.45, skirt: 0.2, ...frame }), foliage: CEDAR_DRESS });
 
 /* ---- One variety */
-function v(name, kit, habit, color, { foliage, shoot, ...more } = {}) {
+export function v(name, kit, habit, color, { foliage, shoot, ...more } = {}) {
   let twig = habit.weeps && !kit.pine ? { ...(kit.shoot(12).of ?? kit.shoot(8)) } : kit.shoot(habit.L);
   if (habit.weeps && twig.kind === 'brush') twig = { ...twig, length: 6, count: 150, twig: 0.05 };
   const frame = { ...habit.frame, coneAt: 0.62 };
@@ -215,10 +215,10 @@ const GREEN_PINE = green(0x56823a, { tip: 0x9cba5c, amount: 0.35, under: 0x74965
 const BLUE_PINE = green(0x74988a, { tip: 0xa4c0a8, amount: 0.25, under: 0x94b2ac });
 const TEAL_PINE = green(0x668f5e, { tip: 0xa0bc7c, amount: 0.25, under: 0x8caa8c });
 // Green through summer, gold all winter.
-const winterGold = (leaf, gold) => ({ open: gold, stages: [{ day: [14, 50], color: leaf }, { day: [185, 235], color: gold }], under: 0x9a9a44, stem: 0x8a6a48, uneven: 0.45 });
+export const winterGold = (leaf, gold) => ({ open: gold, stages: [{ day: [14, 50], color: leaf }, { day: [185, 235], color: gold }], under: 0x9a9a44, stem: 0x8a6a48, uneven: 0.45 });
 // A flush of another color in spring that fades into the old needles.
 const flush = (leaf, tip, until, more) => ({ ...green(leaf, more), tip: { color: tip, amount: 0.95, from: 12, day: [until - 45, until] } });
-const PURPLE_CONES = { amount: 0.3, size: 2.6, young: { color: [0x5a4a78, 0x6a5484], day: [20, 120] }, ripe: [0x8a6a4c, 0x7a5a40], up: true };
+export const PURPLE_CONES = { amount: 0.3, size: 2.6, young: { color: [0x5a4a78, 0x6a5484], day: [20, 120] }, ripe: [0x8a6a4c, 0x7a5a40], up: true };
 const RED_CONES = { amount: 0.9, size: 3, young: { color: [0xa81c48, 0xc03458], day: [5, 52] }, ripe: [0x9a6a3c, 0x7a5030] };
 const PINE_CONES = { amount: 0.06, size: 2.2, ripe: [0x8a6a4a, 0x7a5a3a] };
 
