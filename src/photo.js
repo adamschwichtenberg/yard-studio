@@ -112,12 +112,28 @@ function recolorPlant(tex, u) {
   return t;
 }
 
+/**
+ * Needles lift by their kind of shoot (see photoLift), stopping short of a white that would lose its hue.
+ * Light bounced from needle to needle deepens the green, so a lifted color is also greyed a little.
+ */
+function lifted(color, lift = 1) {
+  if (lift <= 1) return color;
+  const grey = (color.r + color.g + color.b) / 3;
+  color.lerp(new THREE.Color(grey, grey, grey), 0.06 * Math.min(3, lift - 1));
+  return color.multiplyScalar(Math.max(1, Math.min(lift, 0.9 / Math.max(color.r, color.g, color.b))));
+}
+
 /** A plain material the path tracer understands, matching what the live material shows. */
 function photoMaterial(mat, mesh) {
   const u = mat.userData?.uniforms;
   if (mat.userData?.maple) {
     const masks = { edge: u.uEdge.value, edgeOn: u.uEdgeOn.value, stem: u.uStem.value };
-    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, mapleColorAt(u), u.uLumaNorm.value, masks), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
+    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, lifted(mapleColorAt(u), mat.userData.photoLift), u.uLumaNorm.value, masks), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
+  }
+  if (mesh.userData.heart) {
+    const m = mat.clone();
+    lifted(m.color, mesh.userData.photoLift);
+    return m;
   }
   if (mat.userData?.plantUniforms) {
     return new THREE.MeshStandardMaterial({ map: recolorPlant(mat.map, mat.userData.plantUniforms), alphaTest: mat.alphaTest, side: THREE.DoubleSide, roughness: 0.72 });

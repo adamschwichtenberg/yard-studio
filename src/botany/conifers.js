@@ -277,6 +277,30 @@ export const gardenSized = (t) => !!coniferKey(t) && CONIFERS[coniferKey(t)].gro
 /** The ways a weeping variety can be trained, or null. */
 export const trainings = (t) => CONIFERS[coniferKey(t)]?.train || null;
 
+/**
+ * How much photo mode lifts a conifer's needle color. Path-traced light fades inside packed shoots far
+ * faster than the live view's shading lets on, so dense tufts and plumes come out near black while open
+ * sprays look right. Measured against the live view, by shoot and by whether the shoots cover a
+ * mound or hang on limbs; kept a little under a full match so that crowns still have depth.
+ */
+const PHOTO_LIFT = {
+  plume: { limbs: 3, mound: 3.2 },
+  tuft: { limbs: 3, mound: 3.6 },
+  curl: { limbs: 3.2, mound: 3.6 },
+  brush: { limbs: 1.5, mound: 3.6 },
+  spur: { limbs: 1.8, mound: 1.8 },
+  cord: { limbs: 1.6, mound: 1.7, arms: 2.8 },
+  feather: { limbs: 1.6, mound: 2.2 },
+};
+/** On boughs the needles sit in flat, open fans, which pass more light; a mound packs them tight again. */
+const BOUGH_LIFT = { tuft: { limbs: 2.5, mound: 3.6 }, spur: { limbs: 1.5, mound: 1.8 } };
+export function photoLift(con) {
+  if (con.deciduous && con.frame.kind === 'weep') return 1; // thin, soft curtains: they already match
+  const { kind, of } = con.shoot;
+  const by = (kind === 'bough' && BOUGH_LIFT[of.kind]) || PHOTO_LIFT[kind === 'bough' ? of.kind : kind];
+  return by?.[con.frame.kind] ?? by?.limbs ?? 1;
+}
+
 /** Evergreens walk their calendar round the year, in hundreds of days since leaf-out. */
 export function yearTime(season = {}) {
   return ((((season.day ?? 60) % 365) + 365) % 365) / 100;
