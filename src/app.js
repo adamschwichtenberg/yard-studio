@@ -736,7 +736,7 @@ const PRESETS = [
   sci:"Pinus nigra 'Frank'", note:"Slow, tight and narrow, with shorter needles than the species."},
  {gn:"Pines", n:"Green Tower Austrian Pine", cv:"greentower", gr:.5, z:[4,7], s:"spire", h:8, w:2, cb:0, ev:true, d:.92, leaf:0x3f6830,
   sci:"Pinus nigra 'Green Tower'", note:"A sturdy, very slim dark green tower."},
- {gn:"Pines", n:"Oregon Green Austrian Pine", cv:"oregongreen", gr:1, z:[4,7], s:"pyramidal", h:18, w:15, cb:0, ev:true, d:.72, leaf:0x406c2c,
+ {gn:"Pines", n:"Oregon Green Austrian Pine", cv:"oregongreen", gr:1, z:[4,7], s:"teardrop", h:18, w:15, cb:0, ev:true, d:.72, leaf:0x406c2c,
   sci:"Pinus nigra 'Oregon Green'", note:"Open and sculptural, its branches like giant green pipe cleaners with white candles."},
  {gn:"Pines", n:"Ponderosa Pine", cv:"ponderosa", gr:1, z:[4,7], s:"pyramidal", h:35, w:15, cb:0, ev:true, d:.76, leaf:0x658c42,
   sci:"Pinus ponderosa", note:"The open, long-needled pine of the West, with cinnamon bark when old."},

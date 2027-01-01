@@ -17,6 +17,8 @@ import { maskTexture } from './mapleLeaf.js';
  *   brush    needles all round the twig: spruce, fir, hemlock, dense bald cypress
  *   curl     blunt needles curled over the twig, silver backs outward: Ice Breaker
  *   tuft     long needles in bundles crowding to a bud: pines (bands: where along each needle a dragon's-eye's accent band sits)
+ *   plume    pine foxtails: years of long needles packed down the twig, swept forward and blunt at the top.
+ *            Fatter than they are fine, they curve skyward and give a pine its bushiness
  *   spur     rosettes on short spurs: cedar, larch
  *   feather  flat, soft, two-ranked leaves: dawn redwood, bald cypress, hemlock (pairs: 0 for a single strand)
  *   cord     scale leaves on forking cords: false cypresses, arborvitae, junipers
@@ -93,6 +95,27 @@ const LAYOUT = {
     }
     if (s.candle) {
       for (let k = 0; k < 4; k++) out.push({ p: [[0, s.length * 0.96, 0], [Math.sin(k * 1.9) * (k ? 0.12 : 0), s.length + s.candle * 0.5, Math.cos(k * 1.9) * (k ? 0.12 : 0)], [Math.sin(k * 1.9) * (k ? 0.2 : 0), s.length + s.candle * (k ? 0.6 : 1), Math.cos(k * 1.9) * (k ? 0.2 : 0)]], w: 0.17, tone: 1, accent: 1, blunt: 1, front: 3 });
+    }
+  },
+  plume(s, r, out) {
+    const n = s.count ?? Math.round(s.length * 19);
+    for (let i = 0; i < n; i++) {
+      const t = (i + r()) / n;
+      const y = mix(0.02, 1, t) * s.length;
+      // Older needles spread and sit in the shade of their neighbours; the newest stand nearly straight up, so the top is a blunt dome.
+      const near = THREE.MathUtils.smoothstep(t, 0.72, 1);
+      const ang = mix(s.angle, 0.1 + 0.95 * r(), near) * (0.88 + 0.24 * r());
+      const len = s.needle * (0.72 + 0.34 * r()) * mix(0.8, 1, Math.min(1, t * 3)) * mix(1, 0.74, near);
+      const tone = mix(s.shade ?? 0.58, 1.06, t ** 0.8) * (0.6 + 0.5 * r());
+      for (let k = 0; k < (s.bundle ?? 2); k++) needle(out, [0, y, 0], i * 2.399963 + (k - 0.5) * 0.2, ang + (r() - 0.5) * 0.12, len, s.width, { bend: (s.bend ?? 0.16) * (0.6 + 0.8 * r()), tone, band: s.bands ?? 0 });
+    }
+    if (s.candle) {
+      const top = s.length + s.needle * 0.35;
+      for (let k = 0; k < 4; k++) {
+        const x = Math.sin(k * 1.9) * (k ? 0.16 : 0);
+        const z = Math.cos(k * 1.9) * (k ? 0.16 : 0);
+        out.push({ p: [[0, s.length * 0.97, 0], [x, top, z], [x * 1.7, top + s.candle * (k ? 0.6 : 1), z * 1.7]], w: 0.24, tone: 1.05, accent: 1, blunt: 1, front: 3 });
+      }
     }
   },
   spur(s, r, out) {
@@ -296,6 +319,56 @@ function brushGeometry(hw, len, disc, at) {
   g.userData.brush = true; // its normals run along the cards (photo.js)
   return g;
 }
+/**
+ * A plume: crossed planes that curve skyward (toward z, which the dresser turns up),
+ * with dishes of needles set along them, so it is as full end-on as from the side.
+ */
+function plumeGeometry(hw, len, stem, curve) {
+  const P = [];
+  const N = [];
+  const U = [];
+  const I = [];
+  const rows = 2;
+  // The axis bends by `curve` radians along its length.
+  const spine = [[0, 0]];
+  const steps = 24;
+  for (let i = 1; i <= steps; i++) {
+    const a = (curve * (i - 0.5)) / steps;
+    const [y, z] = spine[i - 1];
+    spine.push([y + (Math.cos(a) * len) / steps, z + (Math.sin(a) * len) / steps]);
+  }
+  // x across, d out from the axis, at share t of the length.
+  const place = (x, d, t, lift = 0) => {
+    const i = Math.min(steps, Math.round(t * steps));
+    const a = curve * t;
+    return [x, spine[i][0] - Math.sin(a) * d + Math.cos(a) * lift, spine[i][1] + Math.cos(a) * d + Math.sin(a) * lift];
+  };
+  const point = (x, d, t, lift, along, u, v) => {
+    P.push(...place(x, d, t, lift));
+    const a = curve * t;
+    const n = new THREE.Vector3(x, -Math.sin(a) * d, Math.cos(a) * d).normalize();
+    n.add(new THREE.Vector3(0, Math.cos(a) * along, Math.sin(a) * along)).normalize();
+    N.push(n.x, n.y, n.z);
+    U.push(u, v);
+  };
+  for (let k = 0; k < 3; k++) {
+    const c = Math.cos((k / 3) * Math.PI);
+    const s = Math.sin((k / 3) * Math.PI);
+    const b = P.length / 3;
+    for (let j = 0; j <= rows; j++) for (const x of [-1, 1]) point(c * hw * x, s * hw * x, j / rows, 0, 0.3 + 0.8 * (j / rows), ((x + 1) / 2) * 0.5, j / rows);
+    for (let j = 0; j < rows; j++) I.push(b + j * 2, b + j * 2 + 1, b + j * 2 + 3, b + j * 2, b + j * 2 + 3, b + j * 2 + 2);
+  }
+  const share = stem / len;
+  for (const [t, size] of [[0.3, 0.82], [0.62, 0.88], [0.95, 0.86]]) {
+    const b = P.length / 3;
+    point(0, 1e-4, t * share, -hw * 0.35, 1, 0.75, 0.5);
+    for (const [x, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) point(x * hw * size, d * hw * size, t * share, hw * 0.42, 1, 0.75 + x * 0.25, 0.5 - d * 0.5);
+    for (let i = 0; i < 4; i++) I.push(b, b + 1 + ((i + 1) % 4), b + 1 + i);
+  }
+  const g = geo(P, N, U, I);
+  g.userData.brush = true;
+  return g;
+}
 /** A flat spray: arched along its length, its sides falling a little. */
 function sprayGeometry(hw, len, arch) {
   const P = [];
@@ -374,8 +447,8 @@ export function shootArt(key, s, high = false) {
   }
   const { map, mean } = maskTexture(c);
   const out = {
-    map, luma: mean / 255, length: top / 12, width: (2 * hw) / 12, flat,
-    geometry: () => (flat ? sprayGeometry(hw / 12, top / 12, s.arch ?? 0.12) : brushGeometry(hw / 12, top / 12, hw / 12, (s.length * (s.kind === 'tuft' ? 0.72 : 0.62)) / 12)),
+    map, luma: mean / 255, length: top / 12, width: (2 * hw) / 12, flat, rises: s.kind === 'plume',
+    geometry: () => (s.kind === 'plume' ? plumeGeometry(hw / 12, top / 12, s.length / 12, s.curve ?? 0.5) : flat ? sprayGeometry(hw / 12, top / 12, s.arch ?? 0.12) : brushGeometry(hw / 12, top / 12, hw / 12, (s.length * (s.kind === 'tuft' ? 0.72 : 0.62)) / 12)),
   };
   cache.set(ck, out);
   return out;

@@ -6,7 +6,7 @@
  *
  *   key: v('Name', KIT, habit(height, width, { frame tweaks }), color, { anything else })
  */
-import { green, bough, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, CEDAR_DRESS, CEDAR, plumes, fans, UPRIGHT, ANY } from './coniferSpecies.js';
+import { green, bough, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, CEDAR_DRESS, CEDAR, plume as foxplume, plumes, fans, UPRIGHT, ANY } from './coniferSpecies.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const round = (v) => Math.round(v * 100) / 100;
@@ -25,6 +25,11 @@ const tufty = (species, needle, width, angle, more = {}) => ({
   shoot: (L) => (L > 9
     ? bough(L, { kind: 'tuft', length: round(L * 0.34), needle, width, angle, count: 56, crowd: 0.7, from: 0.15, ...more }, { pairs: 2, lead: round(L * 0.4), side: 0.45, base: 0.35, round: 0.8 })
     : { kind: 'tuft', length: round(clamp(L * 0.75, 1.8, 7)), needle, width, angle, count: Math.round(44 + 7 * L), crowd: 0.85, from: 0.08, ...more }),
+});
+// Stiff two-needle pines: fat, blunt, upswept foxtails.
+const bushy = (species, needle, width, angle, more = {}) => ({
+  species, pine: true, bushy: true,
+  shoot: (L) => foxplume({ length: round(clamp(L, 2.2, 11)), needle: round(Math.min(needle, 0.7 + L * 0.5)), width, angle, ...more }),
 });
 const SILVER_FIR = brushy('fir', 0.95, 0.12, 1.1, { backs: 0.2 });
 const KOREAN_FIR = brushy('fir', 0.68, 0.13, 1.15, { backs: 0.2 });
@@ -66,15 +71,15 @@ const SHORT_COLORADO = brushy('bluespruce', 0.6, 0.1, 1);
 const SERBIAN = brushy('norway', 0.65, 0.11, 1, { backs: 0.3 });
 const ORIENTAL = brushy('spruce', 0.42, 0.12, 0.85);
 const SITKA = brushy('bluespruce', 0.6, 0.1, 1.05, { backs: 0.45 });
-const MUGO = tufty('pine', 1.6, 0.09, 0.95);
-const TINY_MUGO = tufty('pine', 1.05, 0.075, 1);
-const BOSNIAN = tufty('pine', 2.8, 0.105, 0.85);
-const TINY_BOSNIAN = tufty('pine', 1.5, 0.085, 0.95);
-const AUSTRIAN = tufty('pine', 3.6, 0.125, 0.9);
+const MUGO = bushy('pine', 2.4, 0.085, 0.85);
+const TINY_MUGO = bushy('pine', 1.2, 0.07, 0.9);
+const BOSNIAN = bushy('pine', 3, 0.095, 0.75);
+const TINY_BOSNIAN = bushy('pine', 1.5, 0.08, 0.85);
+const AUSTRIAN = bushy('pine', 4, 0.11, 0.8);
 const SCOTS = tufty('scotchpine', 2, 0.095, 0.95);
 const RED_PINE = tufty('scotchpine', 3.4, 0.085, 0.9);
 const TINY_RED = tufty('scotchpine', 1.6, 0.07, 1);
-const BLACK_PINE = tufty('pine', 3.4, 0.13, 0.95, { candle: 1.2 });
+const BLACK_PINE = bushy('pine', 3.6, 0.12, 0.85, { candle: 1 });
 const SHORE = tufty('pine', 1.5, 0.09, 1);
 const PONDEROSA = tufty('scotchpine', 5.5, 0.11, 1, { bundle: 3 });
 const CURVED = tufty('whitepine', 1.9, 0.09, 1, { bundle: 3, bend: 0.65 });
@@ -183,8 +188,15 @@ const curtains = (H, W, frame) => ({ L: 13, frame: CEDAR({ step: 0.5, reach: 1.0
 function v(name, kit, habit, color, { foliage, shoot, ...more } = {}) {
   let twig = habit.weeps && !kit.pine ? { ...(kit.shoot(12).of ?? kit.shoot(8)) } : kit.shoot(habit.L);
   if (habit.weeps && twig.kind === 'brush') twig = { ...twig, length: 6, count: 150, twig: 0.05 };
+  const frame = { ...habit.frame, coneAt: 0.62 };
+  // Plumes leave shadowed gaps between them: keep the dark heart well behind, and turn the tips up.
+  if (kit.bushy) {
+    frame.core = Math.min(frame.core ?? 0, 0.42);
+    frame.most ??= 7000;
+    foliage = { up: 0.65, ...foliage };
+  }
   return {
-    name, species: kit.species, frame: { ...habit.frame, coneAt: 0.62 }, shoot: twig.of ? { ...twig, of: { ...twig.of, ...shoot } } : { ...twig, ...shoot },
+    name, species: kit.species, frame, shoot: twig.of ? { ...twig, of: { ...twig.of, ...shoot } } : { ...twig, ...shoot },
     foliage: { ...((kit.pine && habit.pineFoliage) || habit.foliage), ...foliage }, color, ...more,
   };
 }
@@ -432,10 +444,10 @@ export const ISELI_CONIFERS = {
   laarheide: v('Laarheide Mugo Pine', MUGO, nest(3, 4), winterGold(0x608838, 0xe0bc24)),
   minimakalous: v('Minima Kalous Mugo Pine', TINY_MUGO, globe(3, 3, { lump: 0.1 }), DARK_PINE),
   jezek: v('Jezek Mugo Pine', TINY_MUGO, globe(2, 2, { lump: 0.05 }), DARK_PINE),
-  paradekissen: v('Paradekissen Mugo Pine', TINY_MUGO, nest(2, 6, { lump: 0.08 }), DARK_PINE),
+  paradekissen: v('Paradekissen Mugo Pine', TINY_MUGO, nest(2, 6, { lump: 0.08, tip: 0.24 }), DARK_PINE),
   wintersonne: v('Wintersonne Mugo Pine', MUGO, globe(6, 4, { lump: 0.2 }), winterGold(0x5e8638, 0xecc820)),
   woodspillar: v("Wood's Pillar Mugo Pine", TINY_MUGO, cone(3, 2, { lump: 0.1, rise: 0.7 }), DARK_PINE),
-  helga: v('Helga Austrian Pine', AUSTRIAN, globe(8, 8, { lump: 0.24 }), GREEN_PINE),
+  helga: v('Helga Austrian Pine', AUSTRIAN, globe(8, 8, { lump: 0.24 }), GREEN_PINE, { shoot: { length: 8, count: 110 } }),
   komet: v('Komet Austrian Pine', AUSTRIAN, column(15, 4, { low: 1.1, top: 1.9, uneven: 0.16 }), DARK_PINE),
   bergman: v('Bergman Japanese White Pine', CURVED, globe(10, 8, { lump: 0.34, rise: 0.4 }), TEAL_PINE, { cones: { amount: 0.2, size: 1.1, young: { color: [0xb83850, 0xc85060], day: [15, 55] }, ripe: [0x8a6a4a, 0x7a5a3a] } }),
   blauerengel: v('Blue Angel Japanese White Pine', CURVED, pyramid(12, 8, { low: 0.2, uneven: 0.32, core: 0.35 }), green(0x8cb0a8, { tip: 0xb4d0c8, amount: 0.3, under: 0xa4c0bc })),

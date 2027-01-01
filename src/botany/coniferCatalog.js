@@ -5,7 +5,7 @@
  * that entry and merges frame, foliage and shoot one level deep.
  */
 import {
-  green, bough, SPRUCE, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, MUGO_TIERS, MUGO_DRESS, foxtail,
+  green, bough, SPRUCE, spruceCones, SPRUCE_DRESS, COLUMN_TIERS, foxtail, plume,
   fans, ARB, ARB_DRESS, plumes, JUN, JUN_DRESS, CEDAR, UPRIGHT, ANY,
 } from './coniferSpecies.js';
 
@@ -33,6 +33,8 @@ const PINE_CONES = { amount: 0.03, size: 2.2, ripe: [0x8a6a4a, 0x7a5a3a] };
 const BLACK_PINE = { kind: 'tuft', length: 5, needle: 4, width: 0.13, angle: 0.95, count: 60, crowd: 0.75, from: 0.15 };
 const PINE_TIERS = { kind: 'tier', whorl: 1.4, per: 6, low: 0.1, top: 0.7, sag: 0.06, lift: 0.22, uneven: 0.26, between: 0.5, sway: 0.02, lump: 0.24, core: 0.3 };
 const PINE_DRESS = { bare: 0.2, gap: 0.4, pitch: 0.42, fan: 0.45, reach: 3, splay: 0.7, flat: 0.5, up: 0.4, tuft: 3, loose: 0.25 };
+/* Upswept limbs carrying candelabras of thick plumes. */
+const PLUMED_DRESS = { bare: 0.3, gap: 0.3, pitch: 0.42, fan: 0.5, reach: 2.6, splay: 0.75, up: 0.9, tuft: 6, loose: 0.14 };
 const PINE_COLUMN = { kind: 'tier', whorl: 0.6, per: 6, low: 0.8, top: 1.6, sag: 0.1, lift: 0.3, uneven: 0.22, between: 0.7, sway: 0.01, lump: 0.2, core: 0.45, point: 0.35 };
 const COLUMN_PINE_DRESS = { bare: 0.1, gap: 0.5, pitch: 0.5, fan: 0.35, reach: 1, splay: 0.5, up: 0.8, tuft: 3, loose: 0.2 };
 /* Five-needle pines: soft, fine needles. */
@@ -272,28 +274,28 @@ export function catalogConifers(base) {
     },
     vanderwolf,
     // Dark, even and dense, cobalt cones in summer (Sester).
-    bosnian: like('compactgem', { name: 'Bosnian Pine', frame: { whorl: 0.85, lump: 0.22 }, shoot: { length: 7, needle: 3 }, cones: { amount: 0.05, size: 2.6, young: { color: [0x34407a, 0x4a4a80], day: [40, 150] }, ripe: [0x9a7850, 0x8a6840] } }),
+    bosnian: like('compactgem', { name: 'Bosnian Pine', frame: { tip: 0.95, lump: 0.2 }, shoot: { length: 9.5, needle: 3.2 }, cones: { amount: 0.05, size: 2.6, young: { color: [0x34407a, 0x4a4a80], day: [40, 150] }, ripe: [0x9a7850, 0x8a6840] } }),
     pumilio: {
       name: 'Pumilio Mugo Pine', species: 'pine', frame: { kind: 'mound', tip: 0.4, lump: 0.4, shell: 1.7, rise: 0.55, trunk: 0.06, arch: 0, core: 0.5 },
-      shoot: foxtail({ length: 4.5, needle: 1.7 }), foliage: { gap: 0.7, splay: 0.55, tuft: 3, up: 0.55 }, cones: { amount: 0.03, size: 1.5, ripe: [0x7a5a40, 0x8a6a4c] }, color: green(0x4e7834, { tip: 0x98b05c, amount: 0.4, winter: 0x5e7834 }),
+      shoot: plume({ length: 5, needle: 1.9 }), foliage: { gap: 0.7, splay: 0.55, tuft: 3, up: 0.55 }, cones: { amount: 0.03, size: 1.5, ripe: [0x7a5a40, 0x8a6a4c] }, color: green(0x4e7834, { tip: 0x98b05c, amount: 0.4, winter: 0x5e7834 }),
     },
     selectmugo: {
       name: 'Select Dwarf Mugo Pine', species: 'pine', frame: { kind: 'mound', tip: 0.34, lump: 0.16, shell: 1.6, rise: 0.5, trunk: 0.06, arch: 0, core: 0.55 },
-      shoot: foxtail({ length: 4, needle: 1.5 }), foliage: { gap: 0.7, splay: 0.55, tuft: 3, up: 0.5 }, color: green(0x487232, { tip: 0x94a85c, amount: 0.35 }),
+      shoot: plume({ length: 4.2, needle: 1.6 }), foliage: { gap: 0.7, splay: 0.55, tuft: 3, up: 0.5 }, color: green(0x487232, { tip: 0x94a85c, amount: 0.35 }),
     },
     slowmound: {
-      name: 'Slowmound Mugo Pine', species: 'pine', frame: { kind: 'mound', tip: 0.3, lump: 0.12, shell: 1.5, rise: 0.55, trunk: 0.05, arch: 0, core: 0.6 },
-      shoot: foxtail({ length: 3, needle: 1.2, width: 0.075, count: 100, candle: 0.4 }), foliage: { gap: 0.7, splay: 0.55, tuft: 3, up: 0.5 }, color: green(0x406a2e, { tip: 0x88a44c, amount: 0.3, edge: 0xb09068, edgeAmount: 0.8 }),
+      name: 'Slowmound Mugo Pine', species: 'pine', frame: { kind: 'mound', tip: 0.27, lump: 0.1, shell: 1.5, rise: 0.55, trunk: 0.05, arch: 0, core: 0.5, most: 7000 },
+      shoot: plume({ length: 3.2, needle: 1.3, width: 0.075, candle: 0.35 }), foliage: { gap: 0.55, splay: 0.55, tuft: 3, up: 0.5 }, color: green(0x406a2e, { tip: 0x88a44c, amount: 0.3, edge: 0xb09068, edgeAmount: 0.8 }),
     },
     austrian: {
-      name: 'Austrian Pine', species: 'pine', growth: 'species', frame: PINE_TIERS, shoot: bough(15, BLACK_PINE, { pairs: 2, lead: 6, side: 0.45, base: 0.35, round: 0.8 }), foliage: PINE_DRESS,
+      name: 'Austrian Pine', species: 'pine', growth: 'species', frame: { ...PINE_TIERS, low: 0.25, top: 0.9, lift: 0.26, between: 0.7, point: 0.8, core: 0.35 }, shoot: plume({ length: 15, needle: 5, width: 0.14, angle: 0.85, count: 220 }), foliage: PLUMED_DRESS,
       cones: PINE_CONES, color: green(0x456e34, { tip: 0x8aa858, amount: 0.3, under: 0x648a50 }),
     },
-    arnoldsentinel: { name: "Arnold's Sentinel Austrian Pine", species: 'pine', growth: 'species', frame: { ...PINE_COLUMN, whorl: 0.75 }, shoot: { ...BLACK_PINE, length: 7, count: 90 }, foliage: { ...COLUMN_PINE_DRESS, reach: 1.5 }, color: green(0x426a32, { tip: 0x88a656, amount: 0.3, under: 0x628850 }) },
-    franksaustrian: { name: "Frank's Columnar Austrian Pine", species: 'pine', frame: { ...PINE_COLUMN, whorl: 0.45, low: 1.2, top: 2, uneven: 0.14, core: 0.5 }, shoot: { ...BLACK_PINE, length: 5, needle: 2.3, width: 0.1, count: 84, angle: 0.8 }, foliage: COLUMN_PINE_DRESS, color: green(0x426c34, { tip: 0x88a656, amount: 0.3, under: 0x628850 }) },
-    greentower: { name: 'Green Tower Austrian Pine', species: 'pine', frame: { ...PINE_COLUMN, whorl: 0.4, low: 1, top: 1.8, uneven: 0.2, core: 0.45 }, shoot: { ...BLACK_PINE, length: 5, needle: 3, width: 0.11, count: 80, angle: 0.8 }, foliage: COLUMN_PINE_DRESS, color: green(0x3f6830, { tip: 0x88a656, amount: 0.3, edge: 0xe0dac4, edgeAmount: 0.8, under: 0x628850 }) },
+    arnoldsentinel: { name: "Arnold's Sentinel Austrian Pine", species: 'pine', growth: 'species', frame: { ...PINE_COLUMN, whorl: 0.75 }, shoot: plume({ length: 11, needle: 4.4, width: 0.12 }), foliage: { ...COLUMN_PINE_DRESS, reach: 1.5 }, color: green(0x426a32, { tip: 0x88a656, amount: 0.3, under: 0x628850 }) },
+    franksaustrian: { name: "Frank's Columnar Austrian Pine", species: 'pine', frame: { ...PINE_COLUMN, whorl: 0.45, low: 1.2, top: 2, uneven: 0.14, core: 0.5 }, shoot: plume({ length: 6, needle: 2.5, width: 0.09 }), foliage: COLUMN_PINE_DRESS, color: green(0x426c34, { tip: 0x88a656, amount: 0.3, under: 0x628850 }) },
+    greentower: { name: 'Green Tower Austrian Pine', species: 'pine', frame: { ...PINE_COLUMN, whorl: 0.4, low: 1, top: 1.8, uneven: 0.2, core: 0.45 }, shoot: plume({ length: 5.5, needle: 3, width: 0.1, candle: 0.5 }), foliage: COLUMN_PINE_DRESS, color: green(0x3f6830, { tip: 0x88a656, amount: 0.3, edge: 0xe0dac4, edgeAmount: 0.8, under: 0x628850 }) },
     // Sparse, lopsided limbs, each a fat green pipe cleaner (Sester).
-    oregongreen: { name: 'Oregon Green Austrian Pine', species: 'pine', frame: { kind: 'tier', whorl: 1.3, per: 5, low: 0.25, top: 0.8, sag: 0.12, lift: 0.3, uneven: 0.45, between: 0.35, sway: 0.08, lump: 0.42 }, shoot: { kind: 'tuft', length: 11, needle: 3.2, width: 0.14, angle: 0.85, count: 170, crowd: 0.95, from: 0.05, candle: 1.4 }, foliage: { bare: 0.2, gap: 0.5, pitch: 0.55, fan: 0.5, reach: 2.6, splay: 0.7, up: 0.55, tuft: 3, loose: 0.2 }, color: green(0x406c2c, { tip: 0x88a650, amount: 0.25, edge: 0xe4dec8, edgeAmount: 0.9, under: 0x5c8444 }) },
+    oregongreen: { name: 'Oregon Green Austrian Pine', species: 'pine', frame: { kind: 'tier', whorl: 1.15, per: 6, low: 0.25, top: 1, sag: 0.2, lift: 0.24, uneven: 0.34, between: 0.7, sway: 0.05, lump: 0.4, point: 1.2, limb: 1.3 }, shoot: plume({ length: 12, needle: 4.2, width: 0.1, angle: 0.8, candle: 0.9 }), foliage: PLUMED_DRESS, color: green(0x406c2c, { tip: 0x88a650, amount: 0.25, edge: 0xe4dec8, edgeAmount: 0.9, under: 0x5c8444 }) },
     ponderosa,
     sesterselect: like(ponderosa, { name: 'Sester Select Ponderosa Pine', frame: { whorl: 1.3, per: 8, uneven: 0.2, core: 0.35 }, growth: 'species' }),
     southwestern: like(vanderwolf, { name: 'Southwestern White Pine', frame: { whorl: 1.9, per: 6, low: 0.15, top: 0.7, uneven: 0.34, core: 0 }, growth: 'species', color: green(0x5e8868, { tip: 0x98b884, amount: 0.25, under: 0x84a498 }) }),
