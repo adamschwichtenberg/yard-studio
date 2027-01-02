@@ -966,7 +966,7 @@ function placeOrnaments(nodes, depth, p) {
       const hang = { blossom: false, panicle: false, smoke: false }[orn.type] === false ? false : true;
       const d = hang ? V(dir.x * 0.25, -1, dir.z * 0.25).addScaledVector(randUnit(r), 0.25).normalize()
         : dir.clone().lerp(UP, orn.type === 'panicle' ? 0.6 : orn.type === 'smoke' ? 0.45 : 0.3).addScaledVector(randUnit(r), 0.4).normalize();
-      const reps = orn.type === 'blossom' ? (bareWood ? 4 : 3) : orn.type === 'pome' ? 2 : 1;
+      const reps = orn.many ?? (orn.type === 'blossom' ? (bareWood ? 4 : 3) : orn.type === 'pome' ? 2 : 1);
       // The coverage pass clothes the crown out past the twig tips, so flowers
       // sit out at that leaf surface (fruit a little inside it) to be seen.
       // (Flowers that open on bare wood stay on the twigs.)

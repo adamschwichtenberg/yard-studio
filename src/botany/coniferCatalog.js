@@ -265,7 +265,7 @@ export function catalogConifers(base) {
       shoot: foxtail({ length: 9, needle: 1.3, width: 0.1, count: 170, bend: 0.5 }), foliage: { bare: 0.25, gap: 0.5, pitch: 0.45, fan: 0.42, reach: 1.6, splay: 0.6, up: 0.45, tuft: 3, loose: 0.25, wood: true }, color: green(0x56865c, { tip: 0x88a868, amount: 0.25, under: 0x7e9c8c }),
     },
     prairiestatesman: {
-      name: 'Prairie Statesman Swiss Stone Pine', species: 'whitepine', frame: { ...PINE_COLUMN, whorl: 0.6, low: 0.5, top: 1.2 },
+      name: 'Prairie Statesman Swiss Stone Pine', species: 'whitepine', growth: 'species', frame: { ...PINE_COLUMN, whorl: 0.6, low: 0.5, top: 1.2 },
       shoot: { ...SOFT, length: 5.5, needle: 2.9, angle: 0.75, count: 60 }, foliage: COLUMN_PINE_DRESS, color: green(0x4e7a4c, { tip: 0x8cb070, amount: 0.25, under: 0x86a89c }),
     },
     cesarini: {

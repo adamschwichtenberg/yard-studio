@@ -66,6 +66,20 @@ export const MAPLES = {
     seeds: { color: 0xf0707e, seed: 0xe0d880, day: [30, 165], amount: 0.6, size: 0.9, up: true },
     twig: { color: 0x6a4450, reach: 2.6 },
   },
+  // Fan-shaped green leaves, red as they open, on a broad crown in layers; blazes orange, then scarlet (NDSU).
+  northernspotlight: {
+    name: 'Northern Spotlight Korean Maple',
+    frame: { kind: 'upright', fork: 0.07, limbs: 7, spread: 0.7, layers: 5, gap: 0.34, pad: 0.5, flat: 0.5, wander: 0.35 },
+    leaf: { lobes: 9, sinus: 0.56, w: 0.15, peak: 0.42, teeth: 13, reach: 2.05, length: 4, petiole: 1.5 },
+    foliage: { pairs: 2, hang: 0.3, loose: 0.42, twiggy: 0.8, fill: 1 },
+    color: {
+      open: 0xa04434,
+      stages: [{ day: [8, 30], color: 0x5c8432 }, { day: [45, 80], color: 0x44702e }, { fall: [0, 0.2], color: 0xe08a1c }, { fall: [0.16, 0.45], color: 0xd8401a }, { fall: [0.6, 1], color: 0xb8201c }],
+      under: 0x92a478, stem: 0x9a4a38, uneven: 0.9,
+    },
+    seeds: { color: 0xc8706a, seed: 0xc8b878, day: [30, 165], amount: 0.35, size: 0.9 },
+    twig: { color: 0x8a4038, reach: 2.2 },
+  },
   // Merlot leaves under bright red tips burnish to bronze, then turn golden orange and red; a neat oval in level tiers (Iseli).
   alpenglow: {
     name: 'Alpenglow Maple',
