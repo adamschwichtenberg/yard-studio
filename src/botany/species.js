@@ -155,7 +155,7 @@ const PLUMES = { kind: 'plumes', fork: 0.34, stems: 4, limbs: 30, rise: 0.5, rag
 /* Weeping crabapple: arching arms hung with a curtain of long cords (growCurtain). */
 const CURTAIN = { kind: 'curtain', graft: true, fork: 0.58, arms: 7, high: 0.72, forks: 2, gap: 0.42, hem: [0.16, 0.5], wild: 9, flat: 0.2, weep: 0.9, clothe: 30, strung: 70, pipe: 2, big: 1.15, dress: 3, cover: 0.42, proud: 0.12 };
 /* Pink Spires: a bundle of upswept wands. */
-const SPIRES = { kind: 'spires', fork: 0.16, stems: 9, lean: 0.8, rods: 8, flat: 0, clothe: 20, strung: 30, big: 1.2, dress: 3, cover: 0.3, proud: 0.2 };
+const SPIRES = { kind: 'spires', fork: 0.16, stems: 9, lean: 0.8, rods: 8, old: [9, 18], flat: 0, clothe: 20, strung: 30, big: 1.2, dress: 3, cover: 0.3, proud: 0.2 };
 const MALUS_POME = { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true };
 const ACORNS = { type: 'acorn', from: 110, to: 160, color: [0x7a7a3a, 0x7a5430], size: 0.9 };
 
@@ -315,6 +315,8 @@ export const SPECIES = {
   leaderoak: { leaf: 'swampoak', bark: 'oak', leader: true, angle: 52, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.7, ornaments: [ACORNS] },
   // Sold as podless; Skyline keeps a leader, Sunburst's new leaves are gold until midsummer.
   podlesslocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.75, droop: 0.7, leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  // Northern Acclaim, after NDSU's photos: pyramidal while young, then steep limbs that open into a broad top. No pods.
+  acclaimlocust: { leaf: 'locust', bark: 'locust', frame: { ...PLUMES, stems: 5, limbs: 32, rise: 0.72 }, airy: 0.75, droop: 0.7, leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
   skylinelocust: { leaf: 'locust', bark: 'locust', frame: { ...PLUMES, leader: true, limbs: 28, rise: 0.7, taper: 0.8 }, airy: 0.75, droop: 0.7, leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
   goldlocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.75, droop: 0.7, flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
   // Cottonwood: a huge open crown on a few great limbs, furrowed bark.
@@ -411,7 +413,7 @@ export const SPECIES = {
    leaf-drop dates, in days (+ later). Also used by the shade engine. */
 const PHENO = {
   buroak: { out: 7, drop: 0 }, swampoak: { out: 7, drop: 0 }, locust: { out: 7, drop: -7 },
-  podlesslocust: { out: 7, drop: -7 }, skylinelocust: { out: 7, drop: -7 }, goldlocust: { out: 7, drop: -7 }, walnut: { out: 12, drop: -12 },
+  podlesslocust: { out: 7, drop: -7 }, acclaimlocust: { out: 7, drop: -7 }, skylinelocust: { out: 7, drop: -7 }, goldlocust: { out: 7, drop: -7 }, walnut: { out: 12, drop: -12 },
   cottonwood: { out: 0, drop: -5 }, broadoak: { out: 5, drop: 6 }, americanwhiteoak: { out: 7, drop: 3 }, chinkapin: { out: 7, drop: 0 }, leaderoak: { out: 7, drop: 0 }, leaderplane: { out: 7, drop: 0 },
   willow: { out: -10, drop: 12 }, aspen: { out: 0, drop: -5 }, poplar: { out: 0, drop: -5 }, columnaraspen: { out: 0, drop: -5 },
 };
@@ -431,7 +433,7 @@ const GROWTH = {
   mtnash: 1.4, pagoda: 1, dogwood: 1, ironwood: 0.9, bluebeech: 0.9, ginkgo: 1.1, magnolia: 1.3, densemagnolia: 0.8, redbud: 1.6, bronzeredbud: 1.6,
   sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5, planetree: 2.5, katsura: 1.8, pear: 1.7,
   ivorybirch: 2.2, dwarfbirch: 0.5, japaneseelm: 1.7, earlysugar: 1.2, scorchfree: 1.2, pekinlilac: 1.2,
-  broadoak: 1.3, americanwhiteoak: 1, chinkapin: 1.3, leaderoak: 1.6, podlesslocust: 2.2, skylinelocust: 2, goldlocust: 1.8, cottonwood: 4,
+  broadoak: 1.3, americanwhiteoak: 1, chinkapin: 1.3, leaderoak: 1.6, podlesslocust: 2.2, acclaimlocust: 2.2, skylinelocust: 2, goldlocust: 1.8, cottonwood: 4,
   miyabemaple: 1.6, paperbarkmaple: 0.8, leaderplane: 2.5, walnut: 1.8, goldenrain: 1.3, yellowwood: 1.2, beech: 1, tricolorbeech: 0.8, weepingbeech: 1,
   kwanzan: 1.6, weepingcherry: 1, rubyfalls: 0.8, columnarredmaple: 2, pansyredbud: 1.5, lavendertwist: 0.8, fruitlesscrab: 1.4, showycrab: 1.3, spirecrab: 1.3, weepingcrab: 0.9, redhorsechestnut: 1,
   gobletmagnolia: 1, treemagnolia: 1.5, starmagnolia: 0.7, kousa: 1.1, sevenson: 1.4, pawpaw: 1.2, pussywillow: 1,
@@ -482,6 +484,7 @@ const BROADLEAF_BY_NAME = [
   [/ruby tears|louisa|weeping crab/, 'weepingcrab'],
   [/pussy ?willow|salix caprea|discolor/, 'pussywillow'],
   [/armstrong/, 'columnarredmaple'],
+  [/northern acclaim/, 'acclaimlocust'],
   [/skyline/, 'skylinelocust'],
   [/shademaster/, 'podlesslocust'],
   [/sunburst|suncole/, 'goldlocust'],

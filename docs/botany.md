@@ -109,7 +109,8 @@ Forty-six trees ranked by about 580,000 public tree records in Bismarck, Sioux F
 - Yearly growth is an estimate from the sources' "slow", "medium" and "fast".
 - All five honeylocusts follow [Oregon State's](https://landscapeplants.oregonstate.edu/plants/gleditsia-triacanthos-var-inermis) photos and description ("light airy shade", leaves 6 to 8 in with slender leaflets) and the plant finders' whole-tree photos: limbs climb, level out and nod, and each carries its own flat plate of drooping fronds (`PLUMES`, `growPlumes` in `src/botany/grow.js`) with sky between them. A lower density makes their shade lighter.
 - All crabapples now carry clusters of separate five-petal flowers.
-- Ruby Tears and Louisa grow as arching arms hung with a curtain of long cords (`CURTAIN`, `growCurtain`); Pink Spires as a bundle of upswept wands that end at different heights (`SPIRES`, `growSpires`).
+- Ruby Tears and Louisa grow as arching arms hung with a curtain of long cords (`CURTAIN`, `growCurtain`); Pink Spires as a narrow bundle of upswept wands (`SPIRES`, `growSpires`) that fills out between 9 and 18 ft into a full oval, widest below the middle, after [a grown street tree](http://www.thesitegardener.com/master_plants/plant.php?id=1875); [Falk Nurseries](https://falknurseries.com/product/flowering-crabapple-pink-spire/) gives 15 to 20 ft by 12 to 15 ft.
+- Northern Acclaim follows [NDSU's data sheet](https://www.ndsu.edu/agriculture/sites/default/files/2026-07/Northern-Acclaim-Datasheet.pdf): steeper limbs opening into a broad top, and no pods.
 - New frames in `src/botany/species.js`: `UMBRELLA` (grafted on a stem) and `FOUNTAIN` (staked up a leader), both on the cascading frame the laceleaf maples use.
 
 ## Conifers in photo mode

@@ -594,6 +594,7 @@ function growPlumes(nodes, tops, f, { H, R, cb, crownH, envelope, D, variant, r 
   // The trunk, and the leaders it parts into, which the limbs spring from.
   const wood = [];
   for (let i = tops[0]; i > 0; i = nodes.parent[i]) if (nodes.pos[i].y > cb * 0.9 || !wood.length) wood.push(i);
+  const ends = [];
   const stems = f.leader ? 0 : f.stems;
   for (let k = 0; k < stems; k++) {
     const a = (k / stems) * Math.PI * 2 + variant * 0.9 + (r() - 0.5) * 0.7;
@@ -604,19 +605,22 @@ function growPlumes(nodes, tops, f, { H, R, cb, crownH, envelope, D, variant, r 
     const c1 = V(p0.x + Math.cos(a) * out * 0.5, p0.y + (y - p0.y) * 0.25, p0.z + Math.sin(a) * out * 0.5);
     const c2 = V(Math.cos(a) * out * 0.9, p0.y + (y - p0.y) * 0.65, Math.sin(a) * out * 0.9);
     wood.push(...layCurve(nodes, tops[0], c1, c2, end, { step, sway: R * 0.03, r, axis: true }));
+    ends.push(wood[wood.length - 1]);
   }
   const limbs = Math.round(f.limbs * THREE.MathUtils.clamp(0.5 + H / 50, 0.6, 1));
-  for (let k = 0; k < limbs; k++) {
-    const u = (k + 0.35 + 0.3 * r()) / limbs;
-    const a = k * GOLDEN + variant + (r() - 0.5) * 0.5;
+  // Every leader also ends in a pair of limbs of its own, so none stands up bare.
+  for (let k = 0; k < limbs + ends.length * 2; k++) {
+    const tip = k < limbs ? null : ends[(k - limbs) >> 1];
+    const u = tip ? 1 : (k + 0.35 + 0.3 * r()) / limbs;
+    const a = tip ? Math.atan2(nodes.pos[tip].z, nodes.pos[tip].x) + (k % 2 ? 0.9 : -0.9) + (r() - 0.5) * 0.6 : k * GOLDEN + variant + (r() - 0.5) * 0.5;
     const dir = V(Math.cos(a), 0, Math.sin(a));
-    const y = cb + crownH * (0.1 + 0.9 * u);
-    const reach = Math.max(R * 0.22, envelope(Math.min(y, cb + crownH * 0.93))) * (1 - f.ragged + 1.4 * f.ragged * r()) * (1 - (f.taper || 0) * Math.max(0, u - 0.3));
+    const y = tip ? Math.min(H, nodes.pos[tip].y + crownH * 0.05) : cb + crownH * (0.1 + 0.9 * u);
+    const reach = tip ? Math.hypot(nodes.pos[tip].x, nodes.pos[tip].z) + R * (0.22 + 0.15 * r()) : Math.max(R * 0.22, envelope(Math.min(y, cb + crownH * 0.93))) * (1 - f.ragged + 1.4 * f.ragged * r()) * (1 - (f.taper || 0) * Math.max(0, u - 0.3));
     // Leave from wood a climb's height below where the limb ends, on its own side.
     const want = V(dir.x * reach * 0.2, y - reach * f.rise, dir.z * reach * 0.2);
-    let from = wood[0];
+    let from = tip ?? wood[0];
     let bd = Infinity;
-    for (const i of wood) {
+    if (!tip) for (const i of wood) {
       const d = nodes.pos[i].distanceToSquared(want);
       if (d < bd) { bd = d; from = i; }
     }
@@ -723,38 +727,58 @@ function growCurtain(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) 
  * A spire of upswept stems (Pink Spires crabapple): limbs leave low on the
  * trunk, bend upward and run on as straight, separate rods, so the crown is a
  * bundle of wands that end at different heights.
- *   stems; lean: how far out they start, of the crown's radius; rods: side wands each
+ * With age the outer limbs lean out and stop lower, and more of them fill in,
+ * so the narrow bundle becomes a full egg, widest below the middle.
+ *   stems; lean: how far out they start, of the crown's radius; rods: side wands each;
+ *   old: [height where it starts to fill out, height where it has], ft
  */
 function growSpires(nodes, tops, f, { H, R, cb, crownH, envelope, D, variant, r }) {
   const step = D * 1.1;
   const wood = [];
   for (let i = tops[0]; i > 0; i = nodes.parent[i]) if (nodes.pos[i].y > cb * 0.75 || !wood.length) wood.push(i);
-  const wand = (from, a, rad, y, sway) => {
+  const age = f.old ? THREE.MathUtils.smoothstep(H, f.old[0], f.old[1]) : 0;
+  const mix = THREE.MathUtils.lerp;
+  // The grown tree's outline: an egg, widest a third of the way up the crown.
+  const egg = (y) => {
+    const v = THREE.MathUtils.clamp((y - cb) / crownH, 0, 1);
+    return R * (v < 0.33 ? 0.7 + 0.3 * Math.sin((Math.PI / 2) * (v / 0.33)) : Math.pow(1 - Math.pow((v - 0.33) / 0.67, 1.5), 0.75));
+  };
+  let core = [];
+  const wand = (from, a, rad, y, sway, open = 0) => {
     const p0 = nodes.pos[from].clone();
     const end = V(Math.cos(a) * rad, y, Math.sin(a) * rad);
     const rise = y - p0.y;
     // Out first, then straight up.
-    const c1 = V(p0.x + (end.x - p0.x) * 0.55, p0.y + rise * 0.16, p0.z + (end.z - p0.z) * 0.55);
-    const c2 = V(p0.x + (end.x - p0.x) * 0.92, p0.y + rise * 0.55, p0.z + (end.z - p0.z) * 0.92);
+    const o1 = mix(0.55, 0.42, open);
+    const o2 = mix(0.92, 0.84, open);
+    const c1 = V(p0.x + (end.x - p0.x) * o1, p0.y + rise * mix(0.16, 0.3, open), p0.z + (end.z - p0.z) * o1);
+    const c2 = V(p0.x + (end.x - p0.x) * o2, p0.y + rise * mix(0.55, 0.66, open), p0.z + (end.z - p0.z) * o2);
     return layCurve(nodes, from, c1, c2, end, { step, sway, r, axis: true });
   };
-  const n = f.stems + (variant % 2);
+  const n = Math.round(f.stems * (1 + 1.4 * age)) + (variant % 2);
   for (let k = 0; k < n; k++) {
     const mid = k === 0;
     const a = k * GOLDEN + variant + (r() - 0.5) * 0.4;
     // Inner stems run to the top; outer ones stop lower, round the shoulder.
     const u = mid ? 1 : Math.sqrt(k / n);
-    const y = mid ? H : cb + crownH * (0.96 - 0.6 * u * u + 0.3 * (r() - 0.5));
-    const rad = mid ? R * 0.05 : R * f.lean * u * (0.85 + 0.25 * r());
-    const stem = wand(wood[Math.floor(r() * Math.min(wood.length, 3))], a, rad, y, R * 0.03);
+    const y = mid ? H : cb + crownH * (0.96 - mix(0.6, 0.86, age) * u * u + mix(0.3, 0.12, age) * (r() - 0.5));
+    const rad = mid ? R * 0.05 : mix(R * f.lean * u, egg(y) * 0.92, age) * (0.85 + 0.25 * r());
+    let from = wood[Math.floor(r() * Math.min(wood.length, 3))];
+    // On an older tree the trunk runs on up the middle, and limbs leave it all the way up.
+    if (!mid && age > 0.3) {
+      const at = y - rad * 1.15;
+      for (const i of core) if (nodes.pos[i].y <= at) from = i;
+    }
+    const stem = wand(from, a, rad, y, R * 0.03, age * u);
+    if (mid) core = stem;
     for (let j = 0; j < f.rods; j++) {
       const t = 0.12 + (0.72 * (j + r() * 0.7)) / f.rods;
       const i = stem[Math.floor(stem.length * t)];
       const b = nodes.pos[i];
       const a2 = mid ? j * GOLDEN : Math.atan2(b.z, b.x) + (j % 2 ? 1 : -1) * (0.3 + 0.9 * r());
-      const len = crownH * (0.22 + 0.18 * r()) * (1.1 - 0.45 * t);
+      const len = crownH * (0.22 + 0.18 * r()) * (1.1 - 0.45 * t) * (1 - 0.35 * age * u);
       const y2 = Math.min(H * 0.97, b.y + len);
-      const out = Math.min(envelope(Math.min(y2, H * 0.9)) * 1.04, Math.hypot(b.x, b.z) + len * (0.16 + 0.24 * r()));
+      const out = Math.min(mix(envelope(Math.min(y2, H * 0.9)), egg(Math.min(y2, H * 0.93)), age) * 1.04, Math.hypot(b.x, b.z) + len * (0.16 + 0.24 * r() + 0.2 * age * u));
       const rod = wand(i, a2, out, y2, len * 0.03);
       // Spurs and short upswept shoots up each wand.
       for (let m = 1; m < rod.length; m += 2) {
