@@ -3908,11 +3908,13 @@ function applyImportedBoundary({points, labels, reference, source}){
 /* ---------- find my lot on a map ---------- */
 let lotMap = null, propertySetup = null;
 /* ---------- set up a new property from its address ---------- */
-function openSetup(){
+let setupGuide = false;          // came from the welcome card: carry on into the yard guide
+function openSetup(guide = false){
+  setupGuide = guide;
   if(obsMode) exitObserve();
   if(playing) $("playbtn").click();
   propertySetup ??= new PropertySetup({len:ft=>uL(ft), sq:uArea, metric, fences:FENCE_STYLES,
-    onBuild:(yard, {photos})=>guardSample(()=>openPlanDialog("new", {yard, photos}), "Build your yard?")});
+    onBuild:(yard, {photos})=>guardSample(()=>openPlanDialog("new", {yard, photos, tour:setupGuide}), "Build your yard?")});
   propertySetup.open({lat:S.lat, lon:S.lon});
 }
 const TRACED_TREES = {shade:"Redmond Linden", small:"Snowdrift Crabapple", evergreen:"White Spruce", narrow:"Spartan Juniper", shrub:"Snowdance Tree Lilac"};
@@ -6618,7 +6620,6 @@ function renderPanel(){
     }
   }
   syncRanges(props);
-  if(o.type === "tree" || o.type === "bed" || o.type === "fence") setTimeout(()=>tourTip(o.type), 400);
 }
 /* drag the brass canopy line on the elevation */
 let elevDrag = null;
@@ -7544,7 +7545,6 @@ function showTab(tab){
   if(open && tab === currentTab){ setNavCollapsed(true); return; }
   currentTab = tab;
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.dataset.pane === tab));
-  setTimeout(()=>tourTip(tab), 350);
   $("dockeyebrow").textContent = TAB_EYEBROW[tab] || "";
   setNavCollapsed(false);
 }
@@ -7680,7 +7680,6 @@ function openLibrary(mode, kind){
   $("library").hidden = false;
   $("libfilterlist").innerHTML = filtersHTML(libKind);
   drawLibrary();
-  setTimeout(()=>tourTip("library"), 400);
   /* Reopen where you left off, so changing species can step along the list. */
   $("libgrid").scrollTop = libScroll[libKind];
   setTimeout(()=>{ if(!look) $("libsearch").focus({preventScroll:true}); }, 30);
@@ -9090,7 +9089,7 @@ $("heat").addEventListener("change", e=>{
 });
 $("leaf").addEventListener("change", e=>{ S.leafSeason = e.target.checked; lastLeaf = null; afterDateChange(); });
 document.querySelectorAll("[data-lotmap]").forEach(b=>b.addEventListener("click", openLotMap));
-document.querySelectorAll("[data-setup]").forEach(b=>b.addEventListener("click", openSetup));
+document.querySelectorAll("[data-setup]").forEach(b=>b.addEventListener("click", ()=>openSetup()));
 $("editBoundary").addEventListener("click", ()=>{
   select(BOUNDARY);
   nodeEdit = true;
@@ -9328,6 +9327,7 @@ async function persistPlan(fromClick, opts = {}){
 }
 /* A minute-by-minute safety copy in this browser, separate from autosave. */
 async function keepRecovery(){
+  if(practice) return;           // the practice yard isn't anyone's work
   const key = saveKey(S);
   if(!planDirty() || key === recoveryKey) return;
   recoveryKey = key;
@@ -9406,7 +9406,7 @@ $("plandlgbox").addEventListener("submit", async e=>{
     toast("Your yard is built. Drag anything that looks off, or turn on Aerial photo below to check it.");
     if(photos && house) openHouseEditor(house, yardFrontWall(house));
   }
-  if(mode === "new" && withTour){ if(obsMode) exitObserve(); tour.start(0); }
+  if(mode === "new" && withTour) startYardGuide(!!yard);
 });
 
 /* ---------- recent plans ---------- */
@@ -9941,88 +9941,218 @@ async function boot(){
   setTimeout(()=>bd.remove(), 650);
   setTimeout(maybeWelcome, 700);
 }
-/* ============================================================ guided tour
-   First launch shows a welcome card with the four steps; the guided tour then
-   points at the controls for each one, moves on when you do the thing it
-   asks, and drops one-off tips as you open panels. */
+/* ============================================================ tutorial
+   Two short guides. The basics is hands-on, in a practice copy of the sample
+   yard, so a beginner sees what the app is for before drawing anything; their
+   own plan is set aside and comes back at the end. The yard guide then walks
+   through filling in a yard of their own. */
 const WELCOME_KEY = "yard-shade-studio:welcomed";
 const treeCount = ()=>S.objects.filter(o=>o.type === "tree").length;
-const builtCount = ()=>S.objects.filter(o=>o.type !== "tree" && o.type !== "bed").length;
-const paneOpen = tab=>currentTab === tab && !$("dock").classList.contains("min");
-let tourMark = {};
-const TOUR_STEPS = [
-  {part:"1 · Map your lot", title:"Open your lot", target:'#tabs [data-tab="prop"]',
-   body:`<p>Everything starts with the property line. Open <b>Lot</b> in the sidebar.</p>`,
-   done:()=>paneOpen("prop")},
-  {part:"1 · Map your lot", title:"Shape the property line", target:"#editBoundary",
-   body:`<p><b>Reshape the lot</b> lets you drag corners, add corners with +, and type exact lengths.</p>
-     <p>Have a survey, plat or aerial photo? <b>Import image</b> traces it for you. For a plain rectangle, type a width and depth.</p>`,
-   enter:()=>{ if(!paneOpen("prop")) showTab("prop"); }},
-  {part:"1 · Map your lot", title:"Point north", target:".northcard",
-   body:`<p>Turn the house angle until the compass matches your lot. Shadows fall the right way only when north is right.</p>`,
-   enter:()=>{ if(!paneOpen("prop")) showTab("prop"); document.querySelector(".northcard")?.scrollIntoView?.({block:"center", behavior:"smooth"}); }},
-  {part:"1 · Map your lot", title:"Set your location", target:'#tabs [data-tab="site"]',
-   body:`<p>The sun's path depends on where you are. Open <b>Sun</b>, then pick your city or use your location.</p>`,
-   done:()=>paneOpen("site")},
-  {part:"2 · Buildings & hardscape", title:"Add what's already there", target:"#addbtn",
-   body:`<p>Optional, but anything that casts shade matters: your house, garage, decks, driveway, walks and fences.</p>
-     <p>Open <b>Add to yard</b>.</p>`,
-   enter:()=>{ tourMark.built = builtCount(); },
-   done:()=>!addMenu.hidden},
-  {part:"2 · Buildings & hardscape", title:"Place and shape it", target:"#addmenu",
-   body:`<p>Pick one, then click the yard where it goes. Buildings and decks are outlines you can reshape; driveways, walks and fences open ready to drag into shape.</p>
-     <p>Nothing to add? Choose <b>Skip</b>.</p>`, next:"Skip",
-   done:()=>builtCount() > (tourMark.built ?? 0)},
-  {part:"3 · Plant your trees", title:"Open the tree library", target:"#railPlants",
-   body:`<p>${PRESETS.length} hardy trees, from maples and lindens to spruces and junipers, each grown to its species' shape.</p>
-     <p>Open <b>Plants</b>.</p>`,
-   enter:()=>{ tourMark.trees = treeCount(); },
-   done:()=>!$("library").hidden},
-  {part:"3 · Plant your trees", title:"Choose a tree and place it", target:()=>$("library").hidden ? $("railPlants") : document.querySelector("#libfilters"),
-   body:`<p>Filter by height, shade, flowers or your hardiness zone; open a folder, such as <b>Conifers</b>, to narrow it down.</p>
-     <p>Choose <b>Place</b>, then click the yard where the tree goes.</p>`,
-   done:()=>treeCount() > (tourMark.trees ?? 0)},
-  {part:"3 · Plant your trees", title:"When it goes in, and how big", target:()=>document.querySelector(".growbox") || $("inspector"),
-   body:`<p>A new tree goes in this year at nursery size. In its panel, set the <b>year planted</b>, <b>height at planting</b> and, if you like, its <b>growth rate</b>; the chart shows how it grows toward full size.</p>
-     <p>Established trees can be set to <b>full grown</b>.</p>`},
-  {part:"3 · Plant your trees", title:"Look years ahead", target:"#yearsahead",
-   body:`<p><b>Trees in</b> on the sun card moves the plan 5, 10 or 20 years on. Trees grow up first, then out, and fill in last, so young trees cast lighter shade.</p>`,
-   enter:()=>{ if($("sunbody")?.offsetParent === null) toggleSun?.(); }},
-  {part:"4 · Observe", title:"Move the sun", target:"#arc",
-   body:`<p>Drag the sun along its arc to any time of day. Click the year ribbon, or use the season buttons, for any date.</p>`},
-  {part:"4 · Observe", title:"See the hours of sun", target:"#layers",
-   body:`<p><b>Sun hours</b> paints how many hours of direct sun each spot gets that day. Garden beds report their own total.</p>`,
-   enter:()=>{ if(S.sel != null){ select(null); openSheet(false); } },
-   done:()=>!!S.heat},
-  {part:"4 · Observe", title:"Go in", target:'#modeseg [data-mode="observe"]',
-   body:`<p><b>Observe</b> locks the layout so nothing moves by accident.</p>`,
-   done:()=>!!obsMode},
-  {part:"4 · Observe", title:"Walk it, or fly over it", target:"#obsmodes",
-   body:`<p><b>Walk</b> the yard at eye height with W A S D and drag to look; buildings, decks, fences and trunks are solid.</p>
-     <p><b>Drone</b> flies from the ground up to 200 ft. Press <b>Esc</b> to stop, and <b>Build</b> to get back to arranging.</p>`},
-];
-const tour = new Tour({steps:TOUR_STEPS, onEnd:(finished)=>{
-  if(finished) toast("That's the tour. Tutorial in the sidebar brings it back.");
-}});
-/* one-off tips while the tour runs */
-function tourTip(key){
-  if(!tour.active) return;
-  const T = {
-    prop:["#fenceedges", "<b>Fence by side</b>: switch each side on or off, or set where its fence starts and stops. <b>Draw a fence</b> for one that leaves the line."],
-    site:["#locpreset", "Pick your city or type coordinates. The clock and time zone follow."],
-    objs:["#objlist", "Everything in the yard. Tap one to select it and edit it on the right."],
-    view:["#rstage", "<b>Display</b>: stage, units, quality and tree detail. Lower tree detail if things feel slow."],
-    file:['[data-pane="file"]', "Save your plan to a file and open it again later. Plans stay on your computer."],
-    library:["#libtools", "Drag for bigger or smaller pictures, or choose <b>Details</b> to sort by size. Zone tags in orange aren't hardy where your yard is."],
-    tree:[".growbox", "<b>Growth</b>: year planted, size and growth rate, and what to expect in 5, 10 and 20 years."],
-    bed:[".bedins", "Beds report hours of direct sun for the day shown, and through the season."],
-    fence:["#props select[data-key=\"style\"]", "Fence style, height and how much sun it blocks. <b>Reshape fence</b> moves its posts."],
-  }[key];
-  if(T) tour.tip(key, T[0], T[1]);
+const touchy = ()=>matchMedia("(pointer:coarse)").matches;
+const shows = q=>!!document.querySelector(q)?.checkVisibility();
+/* windows the guide waits behind */
+const tour = new Tour({
+  blocked:step=>["#welcome", "#plandlg", "#modal", "#setup", "#housedlg", "#lotmap", "#byoover", "#lookover", "#pii-dialog", "#library"].some(q=>q !== step.over && shows(q))
+    || !!photo?.active,
+  /* naming, opening or setting up a plan during practice makes that the real one */
+  watch:()=>{ if(practice && plan){ practice = null; tour.end(false); } }
+});
+
+/* ---------- the practice yard ---------- */
+let practice = null;             // the person's own yard while they practise, put back by endPractice
+async function startPractice(){
+  clearYard();
+  if(playing) $("playbtn").click();
+  const own = !!plan || planDirty();
+  if(plan && planDirty()) await persistPlan(false); else if(own) await keepRecovery();
+  practice = {own, data:JSON.stringify(S), plan, savedKey, everSaved, savedMark, stack:hist.stack, i:hist.i};
+  plan = null;
+  const st = freshState();
+  /* leaves on, and the sun low enough to throw shade */
+  st.date = todayISO().slice(0,4) + "-06-21"; st.minutes = 17*60;
+  loadState(st, true);
+  setView("v3d", true);
+  hist.stack = []; hist.i = -1; pushHist();
 }
+function endPractice(keep){
+  const p = practice;
+  if(!p) return;
+  practice = null;
+  clearYard();
+  if(keep && !p.own) return;
+  loadState(JSON.parse(p.data), true);
+  plan = p.plan; savedKey = p.savedKey; everSaved = p.everSaved; savedMark = p.savedMark;
+  hist.stack = p.stack; hist.i = p.i; histBtns();
+  if(plan) store.setMeta("last", plan.id).catch(()=>{});
+  syncProject();
+}
+/* put away whatever is open, so each step starts from the plain yard */
+function clearYard(){
+  if(obsMode) exitObserve();
+  exitDesign(true);
+  if(!$("library").hidden) closeLibrary();
+  nodeEdit = false; activeNode = null;
+  showAddMenu(false); setTool("select"); select(null); openSheet(false); setNavCollapsed(true);
+}
+function showSunCard(on){ if($("sunpanel").classList.contains("min") === on) toggleSun(); }
+const smallScreen = ()=>window.innerWidth <= 1020;
+
+/* ---------- guide one: the basics ---------- */
+let tourMark = {};
+/* an open patch of lawn that can be tapped right now, for the ring */
+function lawnSpot(){
+  const clear = (x, y)=>{
+    const q = project(x, groundHeight(x, y), y);
+    return q.z < 1 && document.elementFromPoint(q.x, q.y) === canvas && !pickObject(q.x, q.y) ? q : null;
+  };
+  let at = tourMark.spot, q = at && clear(at.x, at.y);
+  if(!q && !camAnim){
+    const b = yardBounds(), cx = window.innerWidth/2, cy = window.innerHeight/2;
+    const open = [];
+    for(let i=1;i<12;i++) for(let j=1;j<12;j++){
+      const x = b.cx + (i/12 - .5)*b.w, y = b.cy + (j/12 - .5)*b.h;
+      if(!pointInPoly(S.boundary, x, y) || S.objects.some(o=>o.type === "tree" && Math.hypot(o.x - x, o.y - y) < 11)) continue;
+      const p = project(x, 0, y);
+      open.push({x, y, far:Math.hypot(p.x - cx, p.y - cy)});
+    }
+    open.sort((m, n)=>m.far - n.far);
+    at = open.find(o=>q = clear(o.x, o.y));
+    tourMark.spot = at || null;
+  }
+  return q ? {left:q.x - 26, top:q.y - 26, width:52, height:52} : null;
+}
+const TOUR_TREE = "Autumn Blaze Maple";
+const BASICS = [
+  {title:"Take a look around",
+   body:()=>`<p>${practice?.own ? "This is a practice yard. Your own yard is put away safely and comes back at the end." : "This is a sample yard to practise on. You can't break anything."}</p>
+     <p>${touchy() ? "<b>Drag</b> with one finger to turn it. <b>Pinch</b> to zoom." : "<b>Drag</b> the lawn to turn it. <b>Scroll</b> to zoom."}</p>`,
+   enter:()=>{ clearYard(); showSunCard(false); tourMark = {}; },
+   auto:()=>flyTo({az:orbit.az + 55, el:38}, 1400),
+   done:()=>{
+     if(camAnim) return false;
+     const v = tourMark.view ??= {az:orbit.az, el:orbit.el, dist:orbit.dist};
+     return Math.abs(orbit.az - v.az) + Math.abs(orbit.el - v.el) > 14 || Math.abs(orbit.dist/v.dist - 1) > .15;
+   },
+   after:{title:"That's how you get around", body:()=>`<p>${touchy() ? "Slide two fingers to move across the yard." : "Hold <b>Shift</b> and drag to slide across the yard."} If you ever get lost, the <svg class="ic"><use href="#i-fit"/></svg> button up top brings the whole lot back.</p>`}},
+  {title:"Move the sun", target:"#arc", avoid:["#sunpanel"],
+   body:`<p>Drag the <b>sun</b> along its path and watch the shadows swing round.</p>`,
+   enter:()=>{ clearYard(); showSunCard(true); tourMark.min = S.minutes; },
+   auto:()=>{ const t0 = performance.now(), from = S.minutes, step = ()=>{ const k = Math.min(1, (performance.now() - t0)/1800); S.minutes = Math.round(from + (11*60 - from)*k); markDirty(); if(k < 1 && tour.active) requestAnimationFrame(step); }; step(); },
+   done:()=>Math.abs(S.minutes - tourMark.min) > 75,
+   after:{title:"Real sun, real shadows", body:`<p>The sun follows its true path for the yard's location. The four date buttons jump between seasons: try <b>Dec 21</b> to see how long winter shadows get.</p>`}},
+  {title:"Find the sunny spots", target:"#lySun", avoid:["#sunpanel", "#layers"],
+   body:`<p>Shadows show one moment. Choose <b>Sun hours</b> to add up the whole day.</p>`,
+   enter:()=>{ clearYard(); showSunCard(false); flipCheck("heat", false); syncLayers(); $("lySun").scrollIntoView({block:"nearest", inline:"center"}); },
+   auto:()=>$("lySun").click(),
+   done:()=>!!S.heat,
+   after:{title:"Your yard's sun map", body:`<div class="sunkey"><i></i><span>Shade all day</span><span>Sun all day</span></div>
+     <p>It fills in over a few seconds. Most vegetables and “full sun” plants want <b>6 hours or more</b>; hostas and ferns are happy with less than 4.</p>`}},
+  {title:"Now plant a tree", target:"#railPlants",
+   body:`<p>Open <b>Plants</b>, where every tree and plant lives.</p>`,
+   enter:()=>{ clearYard(); showSunCard(false); flipCheck("heat", false); syncLayers(); libKind = "trees"; tourMark.q = lib.q; lib.q = TOUR_TREE.toLowerCase(); },
+   auto:()=>openLibrary("place", "trees"),
+   done:()=>!$("library").hidden},
+  {title:"Pick this one", over:"#library",
+   target:()=>document.querySelector("#libgrid [data-pick]"),
+   body:`<p>We've searched for a popular shade tree. Choose <b>Place</b>.</p><p>Later, clear the search to browse all ${PRESETS.length} by folder.</p>`,
+   enter:()=>{ lib.q = TOUR_TREE.toLowerCase(); if($("library").hidden) openLibrary("place", "trees");
+     document.querySelector("#libgrid [data-pick]")?.scrollIntoView({block:"center"}); },
+   auto:()=>{ closeLibrary(); pendingPreset = treeKey(PRESET_BY_NAME.get(TOUR_TREE) || PRESETS[0]); setTool("tree"); },
+   done:()=>tool === "tree"},
+  {title:"Put it in the ground", target:lawnSpot,
+   body:()=>`<p>${touchy() ? "Tap" : "Click"} the lawn where the ring is, or any open spot you like.</p>`,
+   enter:()=>{
+     lib.q = tourMark.q || "";
+     if(tool !== "tree"){ clearYard(); pendingPreset = treeKey(PRESET_BY_NAME.get(TOUR_TREE) || PRESETS[0]); setTool("tree"); }
+     tourMark.trees = treeCount(); tourMark.spot = null;
+   },
+   auto:()=>{ lawnSpot(); const b = yardBounds(), p = tourMark.spot || {x:b.cx, y:b.cy}; addObject("tree", {x:p.x, y:p.y}); },
+   done:()=>treeCount() > tourMark.trees,
+   after:{title:"Planted!", body:()=>`<p><b>Drag</b> a tree to move it. Its own menu, ${smallScreen() ? "behind the yellow <b>Edit</b> button" : "on the right"}, sets its size and the year it was planted.</p>
+     <p>Changed your mind? <b>Undo</b> is in the bar up top.</p>`}},
+  {title:"Jump ahead 10 years", target:'#yearset [data-yset="10"]', avoid:["#sunpanel"],
+   body:`<p>It's small today, like the real thing from a nursery. Press <b>+10</b> to see the yard in 10 years.</p>`,
+   enter:()=>{ clearYard(); showSunCard(true); if(yearsAhead()) setYearsAhead(0); },
+   auto:()=>setYearsAhead(10),
+   done:()=>yearsAhead() >= 5,
+   after:{title:"Ten years of growth", enter:()=>{ if(smallScreen()) showSunCard(false); }, body:`<p>Every tree grows at its own real-life pace, and its shade grows with it. Checking this first is how you avoid a tree that ends up too big or shades out the garden.</p>`}},
+  {title:"Step into the yard", avoid:["#obspad", "#obshud"],
+   target:()=>obsMode ? document.querySelector('#obsmodes [data-obs="walk"]') : document.querySelector('#modeseg [data-mode="observe"]'),
+   body:()=>obsMode ? `<p>Now choose <b>Walk</b> up top.</p>` : `<p>Choose <b>Observe</b>, then <b>Walk</b>, to see it all at eye height.</p>`,
+   /* Walk starts from the middle of the view: stand on the back lawn, looking down its length */
+   enter:()=>{ clearYard(); showSunCard(false); setView("v3d"); flyTo({tx:38, tz:-49, az:90, el:34}, 900); },
+   auto:()=>setObsMode("walk"),
+   done:()=>obsMode === "walk",
+   after:{title:"You're standing in it", body:()=>touchy() ? `<p><b>Drag</b> to look around and hold the <b>arrows</b> to walk. <b>Drone</b> flies you over the top.</p>`
+     : `<p><b>Drag</b> to look around and walk with <b>W A S D</b>. <b>Drone</b> flies you over the top, and <b>Esc</b> brings you back.</p>`}},
+  {title:"That's the basics", enter:()=>{ clearYard(); showSunCard(false); setView("v3d", true); },
+   body:()=>practice?.own ? `<p>You can find this again under <b>Tutorial</b>. Your own yard is ready where you left it.</p>`
+     : `<p>Ready for your own yard? Type your address and the app looks for your house on an aerial photo, then helps you trace the rest.</p>`,
+   get actions(){
+     return practice?.own ? [{label:"Back to my yard", solid:true, run:()=>tour.end(true)}]
+       : [{label:"Set up my yard", solid:true, run:()=>{ endPractice(false); tour.end(true); openSetup(true); }},
+          {label:"Keep playing here", run:()=>tour.end(true)}];
+   }}
+];
+async function startBasics(){
+  const sunOpen = !$("sunpanel").classList.contains("min");
+  await startPractice();
+  tour.start(BASICS, {label:"Tutorial", onEnd:()=>{
+    lib.q = lib.q === TOUR_TREE.toLowerCase() ? "" : lib.q;
+    const back = practice?.own;
+    showSunCard(sunOpen);
+    endPractice(true);
+    if(back) toast("Back to your own yard");
+  }});
+}
+
+/* ---------- guide two: a yard of your own ---------- */
+const openPane = tab=>{ clearYard(); showSunCard(false); showTab(tab); };
+const adding = (title, kind, count, text, after)=>({title, skip:"Skip",
+  target:()=>!addMenu.hidden ? addMenu.querySelector(`[data-tool="${kind}"]`) : tool === kind ? null : $("addbtn"),
+  avoid:["#addmenu"], body:()=>text, after,
+  enter:()=>{ clearYard(); showSunCard(false); tourMark[kind] = count(); },
+  done:()=>count() > tourMark[kind]});
+const countOf = type=>()=>S.objects.filter(o=>o.type === type).length;
+const YARD_LOT = [
+  {title:"Set the size of your lot", target:".lotplan", avoid:["#dockfly"],
+   body:`<p>For a plain rectangle, type the <b>width</b> and <b>depth</b> in this panel. For any other shape, choose <b>Reshape the lot</b> and drag the corners.</p><p>A rough size is fine. You can change it any time.</p>`,
+   enter:()=>openPane("prop")},
+  {title:"Say where it is", target:"#locpreset", avoid:["#dockfly"],
+   body:`<p>Pick the nearest city. It sets how high the sun climbs and when it rises.</p>`,
+   enter:()=>{ openPane("site"); $("locpreset").scrollIntoView({block:"center"}); }},
+  {title:"Point it north", target:".northcard", avoid:["#dockfly"],
+   body:`<p>Turn this until the compass matches your yard. The map on your phone shows which way is north.</p><p>This one matters: it decides which side gets the shade.</p>`,
+   enter:()=>{ openPane("prop"); document.querySelector(".northcard").scrollIntoView({block:"center"}); }},
+  adding("Add your house", "structure", countOf("structure"),
+    `<p>Choose <b>+</b>, then <b>Building</b>, and ${touchy() ? "tap" : "click"} the lot where the house sits.</p>`,
+    {title:"There's your house", body:`<p>It starts small. In its menu, choose <b>Reshape outline</b> to match its real shape, and set its height: taller houses cast longer shade.</p>`})
+];
+const YARD_GARDEN = [
+  {title:"Plant what's there, or what you want", target:"#railPlants", skip:"Skip",
+   body:`<p>Open <b>Plants</b>, pick a tree and place it. For trees you already have, set the year planted and size in the tree's menu.</p>`,
+   enter:()=>{ clearYard(); showSunCard(false); tourMark.trees = treeCount(); },
+   done:()=>treeCount() > tourMark.trees,
+   after:{title:"One tree in", body:`<p>Add as many as you like, now or later. If yours isn't in the list, the library can build your own.</p>`}},
+  adding("Add a planting bed", "planting", countOf("planting"),
+    `<p>Choose <b>+</b>, then <b>Planting bed</b>, and ${touchy() ? "tap" : "click"} where it goes.</p>`,
+    {title:"Your first bed", body:`<p>In its menu, <b>Edit this bed</b> fills it with flowers and shrubs, and suggests ones that suit its sun.</p>`}),
+  {title:"You're all set", target:()=>shows("#projstatus") ? $("projstatus") : document.querySelector('#tabs [data-tab="file"]'),
+   body:`<p>Your plan saves itself every 10 minutes. <b>Save now</b>, other yards and downloads are under <b>File</b>.</p><p><b>Tutorial</b> brings this guide back.</p>`,
+   enter:()=>clearYard()}
+];
+function startYardGuide(hasLot){
+  const sunOpen = !$("sunpanel").classList.contains("min");
+  clearYard();
+  tour.start(hasLot ? YARD_GARDEN : [...YARD_LOT, ...YARD_GARDEN], {label:"Your yard", onEnd:()=>showSunCard(sunOpen)});
+}
+
+/* ---------- the welcome card ---------- */
 function showWelcome(on){
+  if(on) document.querySelector('#welcome [data-w="guide"]').hidden = !plan;
   $("welcome").hidden = !on;
-  if(!on) try{ localStorage.setItem(WELCOME_KEY, "1"); }catch{ /* storage off */ }
+  if(on) document.querySelector('#welcome [data-w="basics"]').focus();
+  else try{ localStorage.setItem(WELCOME_KEY, "1"); }catch{ /* storage off */ }
 }
 function startBlankYard(){
   const st = baseState();
@@ -10039,11 +10169,12 @@ $("welcome").addEventListener("click", e=>{
   if(!b) return;
   const w = b.dataset.w;
   showWelcome(false);
-  if(w === "setup"){ openSetup(); return; }
-  if(w === "blank"){ guardSample(()=>openPlanDialog("new", {tour:true}), "Start a new yard?"); return; }
-  if(w === "sample"){ if(obsMode) exitObserve(); tour.start(0); }
+  if(w === "basics") startBasics();
+  if(w === "setup") openSetup(true);
+  if(w === "blank") guardSample(()=>openPlanDialog("new", {tour:true}), "Start a new yard?");
+  if(w === "guide") startYardGuide(S.objects.some(o=>o.type === "structure"));
 });
-$("railGuide").addEventListener("click", ()=>{ if(tour.active) tour.end(false); showWelcome(true); });
+$("railGuide").addEventListener("click", ()=>{ tour.end(false); showWelcome(true); });
 document.addEventListener("keydown", e=>{ if(e.key === "Escape" && !$("welcome").hidden){ showWelcome(false); e.stopPropagation(); } }, true);
 function maybeWelcome(){
   let seen = false;

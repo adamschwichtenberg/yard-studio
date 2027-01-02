@@ -494,21 +494,15 @@
 <div id="welcome" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="wtitle">
     <span class="eyebrow">Welcome to Yard Shade Studio</span>
-    <h1 id="wtitle">Plan your yard around the sun</h1>
-    <p class="lede">See where the shade falls at any hour, on any date, and years from now as your trees grow.</p>
-    <ol class="wsteps">
-      <li><b>Map your lot</b><span>Type your address to find the lot and house and trace your yard on an aerial photo, or shape it by hand or from a survey image.</span></li>
-      <li><b>Add buildings and hardscape</b><em>Optional</em><span>House, garage, decks, driveways, walks and fences: anything that casts shade or takes up room.</span></li>
-      <li><b>Plant your trees</b><span>Choose from 164 hardy species, set when each one goes in, and look ahead to see how big it gets.</span></li>
-      <li><b>Observe</b><span>Move the sun through any day, read the hours of sun on your beds, then walk the yard or fly a drone over it.</span></li>
-    </ol>
-    <div class="wbtns">
-      <button class="btn solid" data-w="setup">Set up my yard from its address</button>
-      <button class="btn" data-w="blank">Start from an empty lot</button>
-      <button class="btn" data-w="sample">Tour the sample yard</button>
-      <button class="btn ghost" data-w="skip">Skip, I'll explore</button>
+    <h1 id="wtitle">See your yard's sun and shade before you plant</h1>
+    <p class="lede">New here? Start with the tutorial. You'll move the sun, plant a tree and watch it grow, all in a practice yard.</p>
+    <div class="wpick">
+      <button data-w="basics" class="first"><svg class="ic"><use href="#i-sun"/></svg><span><b>Show me how it works</b><i>Hands-on, about 2 minutes</i></span></button>
+      <button data-w="setup"><svg class="ic"><use href="#i-house"/></svg><span><b>Set up my own yard</b><i>Type your address to find your house on an aerial photo</i></span></button>
+      <button data-w="guide" hidden><svg class="ic"><use href="#i-help"/></svg><span><b>Help me finish this yard</b><i>Step by step: what to add next to the plan you have open</i></span></button>
     </div>
-    <p class="hint">You can reopen this any time from <b>Tutorial</b> in the sidebar.</p>
+    <div class="wmore"><button data-w="blank">Start with an empty lot</button><button data-w="skip">Look around on my own</button></div>
+    <p class="hint">This is always here under <b>Tutorial</b>.</p>
   </section>
 </div>
 
