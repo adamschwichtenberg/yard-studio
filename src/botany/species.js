@@ -150,8 +150,12 @@ export const LEAF = {
 const UMBRELLA = { kind: 'cascade', graft: true, fork: 0.7, limbs: 6, spread: 0.5, layers: 3, arches: 10, rise: 0.08, hang: 0.5, slope: 0.35, fan: 0.24, weep: 0.8, flat: 0.3, wander: 0.5, irregular: 0.35 };
 const FOUNTAIN = { kind: 'cascade', graft: true, leader: 0.3, fork: 0.93, limbs: 2, spread: 0.2, layers: 6, arches: 7, rise: 0.05, hang: 0.34, slope: 0.3, fan: 0.3, weep: 0.9, flat: 0.3, wander: 0.5, irregular: 0.45 };
 
-/* Honeylocust: limbs carry their fronds in loose, level plumes with sky between them. */
-const PLUMES = { kind: 'upright', fork: 0.34, limbs: 7, spread: 0.55, layers: 6, gap: 0.5, pad: 0.36, flat: 0.45, wander: 0.9 };
+/* Honeylocust: limbs that level out into flat, feathery plates with sky between them. */
+const PLUMES = { kind: 'plumes', fork: 0.34, stems: 4, limbs: 30, rise: 0.5, ragged: 0.24, side: 0.27, sag: 0.4, dress: 1.4, big: 1.25, flat: 0.5, weep: 0.15 };
+/* Weeping crabapple: arching arms hung with a curtain of long cords (growCurtain). */
+const CURTAIN = { kind: 'curtain', graft: true, fork: 0.58, arms: 7, high: 0.72, forks: 2, gap: 0.42, hem: [0.16, 0.5], wild: 9, flat: 0.2, weep: 0.9, clothe: 30, strung: 70, pipe: 2, big: 1.15, dress: 3, cover: 0.42, proud: 0.12 };
+/* Pink Spires: a bundle of upswept wands. */
+const SPIRES = { kind: 'spires', fork: 0.16, stems: 9, lean: 0.8, rods: 8, flat: 0, clothe: 20, strung: 30, big: 1.2, dress: 3, cover: 0.3, proud: 0.2 };
 const MALUS_POME = { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true };
 const ACORNS = { type: 'acorn', from: 110, to: 160, color: [0x7a7a3a, 0x7a5430], size: 0.9 };
 
@@ -209,7 +213,7 @@ export const SPECIES = {
                 { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true }] },
   hydrangea: { leaf: 'hydrangea', bark: 'hydrangea', leader: false, angle: 45, tropism: 0.2, arrange: 'opposite', perShoot: 6, twiggy: 0.6, standard: true,
     ornaments: [{ type: 'panicle', from: 62, to: 150, bloom: true }] },
-  locust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, leader: false, angle: 55, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.5, scaffolds: 4,
+  locust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.75, droop: 0.7, leader: false, angle: 55, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.5, scaffolds: 4,
     ornaments: [{ type: 'pod', from: 110, to: 330, color: [0x7a5a2a, 0x4a2a1a], winter: true }] },
   // Apple: the crabapple's habit and leaves, with big fruit ripening in September instead of small persistent crabs.
   apple: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 45, tropism: 0.2, arrange: 'alternate', perShoot: 5, twiggy: 0.75, spurs: true,
@@ -310,9 +314,9 @@ export const SPECIES = {
   // American Dream and its kind: a straight leader and a tidy pyramid.
   leaderoak: { leaf: 'swampoak', bark: 'oak', leader: true, angle: 52, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.7, ornaments: [ACORNS] },
   // Sold as podless; Skyline keeps a leader, Sunburst's new leaves are gold until midsummer.
-  podlesslocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
-  skylinelocust: { leaf: 'locust', bark: 'locust', frame: { ...PLUMES, leader: true, layers: 8, limbs: 0 }, airy: 0.45, droop: 0.55, leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
-  goldlocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  podlesslocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.75, droop: 0.7, leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  skylinelocust: { leaf: 'locust', bark: 'locust', frame: { ...PLUMES, leader: true, limbs: 28, rise: 0.7, taper: 0.8 }, airy: 0.75, droop: 0.7, leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
+  goldlocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.75, droop: 0.7, flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
   // Cottonwood: a huge open crown on a few great limbs, furrowed bark.
   cottonwood: { leaf: 'poplar', bark: 'ash', leader: false, angle: 38, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.5, scaffolds: 4, gnarl: 0.1 },
   miyabemaple: { leaf: 'miyabe', bark: 'maple', leader: false, angle: 40, tropism: 0.3, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5 },
@@ -353,8 +357,10 @@ export const SPECIES = {
   // Pink Spires, Sugar Tyme: flowers so thick at full size that they hide the leaves.
   showycrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 28, tropism: 0.35, arrange: 'alternate', perShoot: 5, twiggy: 0.85, spurs: true, scaffolds: 5, shift: { from: 8, to: 38 },
     ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.3, many: 10, loose: 1.1 }, MALUS_POME] },
-  weepingcrab: { leaf: 'crabapple', under: 'leaf', bark: 'crabapple', shift: { from: 8, to: 45 }, leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.6, weeping: true, frame: UMBRELLA,
-    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 0.95, many: 5, loose: 0.35, fill: 1 }, { ...MALUS_POME, size: 0.8 }] },
+  weepingcrab: { leaf: 'crabapple', under: 'leaf', bark: 'crabapple', shift: { from: 8, to: 45 }, leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.6, weeping: true, frame: CURTAIN,
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.15, many: 5, loose: 0.28, fill: 1 }, { ...MALUS_POME, size: 0.8 }] },
+  spirecrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 20, tropism: 0.5, arrange: 'alternate', perShoot: 5, twiggy: 0.5, spurs: true, shift: { from: 8, to: 38 }, frame: SPIRES,
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.3, many: 8, loose: 0.5, fill: 1 }, MALUS_POME] },
   // Red horse chestnut: rosy spikes with yellow throats, and leaves that hold through summer.
   redhorsechestnut: { leaf: 'buckeye', bark: 'oak', leader: false, angle: 42, tropism: 0.25, arrange: 'opposite', perShoot: 4, twiggy: 0.65, scaffolds: 5, pheno: { out: -5, drop: -5 },
     ornaments: [{ type: 'panicle', from: 10, to: 30, bloom: true, size: 1.5, many: 3, loose: 1.2 }, { type: 'drupe', from: 100, to: 140, color: [0x8a6a3a, 0x5a3a20], size: 2 }] },
@@ -427,7 +433,7 @@ const GROWTH = {
   ivorybirch: 2.2, dwarfbirch: 0.5, japaneseelm: 1.7, earlysugar: 1.2, scorchfree: 1.2, pekinlilac: 1.2,
   broadoak: 1.3, americanwhiteoak: 1, chinkapin: 1.3, leaderoak: 1.6, podlesslocust: 2.2, skylinelocust: 2, goldlocust: 1.8, cottonwood: 4,
   miyabemaple: 1.6, paperbarkmaple: 0.8, leaderplane: 2.5, walnut: 1.8, goldenrain: 1.3, yellowwood: 1.2, beech: 1, tricolorbeech: 0.8, weepingbeech: 1,
-  kwanzan: 1.6, weepingcherry: 1, rubyfalls: 0.8, columnarredmaple: 2, pansyredbud: 1.5, lavendertwist: 0.8, fruitlesscrab: 1.4, showycrab: 1.3, weepingcrab: 0.9, redhorsechestnut: 1,
+  kwanzan: 1.6, weepingcherry: 1, rubyfalls: 0.8, columnarredmaple: 2, pansyredbud: 1.5, lavendertwist: 0.8, fruitlesscrab: 1.4, showycrab: 1.3, spirecrab: 1.3, weepingcrab: 0.9, redhorsechestnut: 1,
   gobletmagnolia: 1, treemagnolia: 1.5, starmagnolia: 0.7, kousa: 1.1, sevenson: 1.4, pawpaw: 1.2, pussywillow: 1,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
   scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1, yew: 0.5,
@@ -471,7 +477,8 @@ const BROADLEAF_BY_NAME = [
   [/spring welcome/, 'densemagnolia'],
   // Varieties and trees with a model of their own, before the genus they would fall into
   [/spring snow/, 'fruitlesscrab'],
-  [/pink spires|sugar tyme/, 'showycrab'],
+  [/pink spires/, 'spirecrab'],
+  [/sugar tyme/, 'showycrab'],
   [/ruby tears|louisa|weeping crab/, 'weepingcrab'],
   [/pussy ?willow|salix caprea|discolor/, 'pussywillow'],
   [/armstrong/, 'columnarredmaple'],

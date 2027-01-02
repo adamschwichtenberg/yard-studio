@@ -107,8 +107,9 @@ Forty-six trees ranked by about 580,000 public tree records in Bismarck, Sioux F
 - Zone 5 here means most sources say 5; some garden centers list a few of them (Galaxy magnolia, kousa dogwood, paperbark maple, Fort McNair horse chestnut) at 4b.
 - A grafted weeper (Louisa, Ruby Tears, Lavender Twist, Snow Fountains, weeping pussy willow) is as tall as its graft or stake, so its height is a typical nursery size.
 - Yearly growth is an estimate from the sources' "slow", "medium" and "fast".
-- All five honeylocusts follow [Oregon State's](https://landscapeplants.oregonstate.edu/plants/gleditsia-triacanthos-var-inermis) photos and description ("light airy shade", leaves 6 to 8 in with slender leaflets) and the plant finders' whole-tree photos: long drooping fronds in loose, level plumes (`PLUMES`) with sky between them, and a lower density, so their shade is lighter.
+- All five honeylocusts follow [Oregon State's](https://landscapeplants.oregonstate.edu/plants/gleditsia-triacanthos-var-inermis) photos and description ("light airy shade", leaves 6 to 8 in with slender leaflets) and the plant finders' whole-tree photos: limbs climb, level out and nod, and each carries its own flat plate of drooping fronds (`PLUMES`, `growPlumes` in `src/botany/grow.js`) with sky between them. A lower density makes their shade lighter.
 - All crabapples now carry clusters of separate five-petal flowers.
+- Ruby Tears and Louisa grow as arching arms hung with a curtain of long cords (`CURTAIN`, `growCurtain`); Pink Spires as a bundle of upswept wands that end at different heights (`SPIRES`, `growSpires`).
 - New frames in `src/botany/species.js`: `UMBRELLA` (grafted on a stem) and `FOUNTAIN` (staked up a leader), both on the cascading frame the laceleaf maples use.
 
 ## Conifers in photo mode

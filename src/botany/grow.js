@@ -199,7 +199,8 @@ export function growBroadleaf(p) {
     }
     lastAxis.push(prev);
   }
-  if (frame?.kind === 'cascade') growArches(nodes, lastAxis, frame, { H, R, envelope, ground, D, variant, r });
+  if (HABITS[frame?.kind]) HABITS[frame.kind](nodes, lastAxis, frame, { H, R, cb, crownH, envelope, ground, D, variant, r });
+  else if (frame?.kind === 'cascade') growArches(nodes, lastAxis, frame, { H, R, envelope, ground, D, variant, r });
   else if (frame) growLimbs(nodes, lastAxis, frame, { H, R, cb, crownH, envelope, axisStep, variant, r });
   // Forking crowns: scaffold limbs leave the trunk top at the species' angle.
   else if (!sp.leader) {
@@ -329,7 +330,7 @@ export function growBroadleaf(p) {
         dir.normalize();
       }
       const q = nodes.pos[from].clone().addScaledVector(dir, len);
-      if (frame?.kind === 'cascade') q.y = Math.max(q.y, ground(q.x, q.z) + 0.05);
+      if (frame?.kind === 'cascade' || frame?.graft) q.y = Math.max(q.y, ground(q.x, q.z) + 0.05);
       const j = nodes.add(q, from, { grow: false });
       if (order > 0) {
         const n2 = 1 + Math.round(r() * 1.4);
@@ -342,6 +343,8 @@ export function growBroadleaf(p) {
       return j;
     };
     for (const i of ends) {
+      // Wands and hanging cords are already whole shoots: they run to a point, with no fan.
+      if (frame?.strung) continue;
       const par = nodes.parent[i];
       const dir = par >= 0 ? V().subVectors(nodes.pos[i], nodes.pos[par]).normalize() : UP.clone();
       const phase = r() * Math.PI * 2;
@@ -359,7 +362,7 @@ export function growBroadleaf(p) {
   const N = nodes.length;
   const tipsCount = nodes.kids.filter((k) => !k.length).length || 1;
   const trunkR = Math.max(0.12, 0.019 * H + 0.011 * R) * (stems > 1 ? 0.7 : 1);
-  const e = frame?.kind === 'cascade' ? 3 : 2.3; // a mound's many hanging shoots are hair-fine
+  const e = frame?.pipe ?? (frame?.kind === 'cascade' ? 3 : 2.3); // a mound's many hanging shoots are hair-fine
   const r0 = THREE.MathUtils.clamp(trunkR / Math.pow(tipsCount / stems, 1 / e), 0.012, 0.06);
   const rad = new Float32Array(N);
   const depth = new Int32Array(N); // steps to the farthest tip
@@ -555,6 +558,217 @@ function growArches(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
   }
 }
 
+/** Nodes along a cubic from an existing node; returns their indices. */
+function layCurve(nodes, from, c1, c2, end, { step, sway = 0, r, floor = null, ...opts }) {
+  const p0 = nodes.pos[from].clone();
+  const len = p0.distanceTo(c1) + c1.distanceTo(c2) + c2.distanceTo(end);
+  const n = Math.max(3, Math.ceil((len * 0.85) / step));
+  const along = V().subVectors(end, p0).normalize();
+  const side = perp(along);
+  const other = V().crossVectors(along, side);
+  const ph = r() * Math.PI * 2;
+  const ids = [];
+  let prev = from;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const m = 1 - t;
+    const q = p0.clone().multiplyScalar(m * m * m).addScaledVector(c1, 3 * m * m * t).addScaledVector(c2, 3 * m * t * t).addScaledVector(end, t * t * t);
+    const s = sway * Math.sin(Math.PI * t);
+    q.addScaledVector(side, Math.sin(t * 8 + ph) * s).addScaledVector(other, Math.cos(t * 6 + ph) * s * 0.7);
+    if (floor) q.y = Math.max(q.y, floor(q.x, q.z) + 0.15);
+    prev = nodes.add(q, prev, { grow: false, ...opts });
+    ids.push(prev);
+  }
+  return ids;
+}
+
+/*
+ * Honeylocust. Long limbs climb off the trunk, then level out and nod at the
+ * tips. Side branches leave them in one flat plane, so each limb carries its
+ * own feathery plate of foliage, with sky above and below it.
+ *   limbs; rise: how steeply they climb; ragged: how unevenly they end;
+ *   taper: how much the crown narrows upward; side: side branches' length; sag: how far their tips droop; stems: leaders past the fork
+ */
+function growPlumes(nodes, tops, f, { H, R, cb, crownH, envelope, D, variant, r }) {
+  const step = D * 1.1;
+  // The trunk, and the leaders it parts into, which the limbs spring from.
+  const wood = [];
+  for (let i = tops[0]; i > 0; i = nodes.parent[i]) if (nodes.pos[i].y > cb * 0.9 || !wood.length) wood.push(i);
+  const stems = f.leader ? 0 : f.stems;
+  for (let k = 0; k < stems; k++) {
+    const a = (k / stems) * Math.PI * 2 + variant * 0.9 + (r() - 0.5) * 0.7;
+    const p0 = nodes.pos[tops[0]];
+    const y = cb + crownH * (k === 0 ? 0.93 : 0.68 + 0.2 * r());
+    const out = (k === 0 ? 0.1 : 0.34 + 0.12 * r()) * R;
+    const end = V(Math.cos(a) * out, y, Math.sin(a) * out);
+    const c1 = V(p0.x + Math.cos(a) * out * 0.5, p0.y + (y - p0.y) * 0.25, p0.z + Math.sin(a) * out * 0.5);
+    const c2 = V(Math.cos(a) * out * 0.9, p0.y + (y - p0.y) * 0.65, Math.sin(a) * out * 0.9);
+    wood.push(...layCurve(nodes, tops[0], c1, c2, end, { step, sway: R * 0.03, r, axis: true }));
+  }
+  const limbs = Math.round(f.limbs * THREE.MathUtils.clamp(0.5 + H / 50, 0.6, 1));
+  for (let k = 0; k < limbs; k++) {
+    const u = (k + 0.35 + 0.3 * r()) / limbs;
+    const a = k * GOLDEN + variant + (r() - 0.5) * 0.5;
+    const dir = V(Math.cos(a), 0, Math.sin(a));
+    const y = cb + crownH * (0.1 + 0.9 * u);
+    const reach = Math.max(R * 0.22, envelope(Math.min(y, cb + crownH * 0.93))) * (1 - f.ragged + 1.4 * f.ragged * r()) * (1 - (f.taper || 0) * Math.max(0, u - 0.3));
+    // Leave from wood a climb's height below where the limb ends, on its own side.
+    const want = V(dir.x * reach * 0.2, y - reach * f.rise, dir.z * reach * 0.2);
+    let from = wood[0];
+    let bd = Infinity;
+    for (const i of wood) {
+      const d = nodes.pos[i].distanceToSquared(want);
+      if (d < bd) { bd = d; from = i; }
+    }
+    const p0 = nodes.pos[from];
+    const end = V(dir.x * reach, y, dir.z * reach);
+    const up = Math.max(0, y - p0.y);
+    const c1 = p0.clone().lerp(end, 0.33).setY(p0.y + up * 0.55);
+    const c2 = p0.clone().lerp(end, 0.72).setY(y + up * 0.12);
+    const limb = layCurve(nodes, from, c1, c2, end, { step, sway: reach * 0.035, r, axis: true });
+    const L = p0.distanceTo(end);
+    const side = V(-dir.z, 0, dir.x);
+    const first = Math.floor(limb.length * 0.3);
+    for (let i = first; i < limb.length; i++) {
+      const t = i / limb.length;
+      const s = i % 2 ? 1 : -1;
+      if (r() < 0.12) continue;
+      const len = L * f.side * (1.15 - 0.6 * t) * (0.65 + 0.6 * r());
+      const b0 = nodes.pos[limb[i]];
+      const go = dir.clone().multiplyScalar(0.55 + 0.35 * r()).addScaledVector(side, s * (0.75 + 0.3 * r())).normalize();
+      const e2 = b0.clone().addScaledVector(go, len).add(V(0, len * (0.1 - f.sag * (0.5 + r())), 0));
+      const b = layCurve(nodes, limb[i], b0.clone().addScaledVector(go, len * 0.35).add(V(0, len * 0.14, 0)), b0.clone().addScaledVector(go, len * 0.75).add(V(0, len * 0.1, 0)), e2, { step: step * 0.8, sway: len * 0.03, r });
+      // Short shoots along it, still in the plate's plane.
+      const s2 = V(-go.z, 0, go.x);
+      for (let j = 1; j < b.length; j++) {
+        const w = len * 0.3 * (0.6 + 0.7 * r());
+        const q = nodes.pos[b[j]].clone().addScaledVector(go, w * 0.6).addScaledVector(s2, (j % 2 ? 1 : -1) * w * 0.8);
+        q.y -= w * f.sag * (0.3 + r());
+        nodes.add(q, b[j], { grow: false });
+      }
+    }
+  }
+}
+
+/*
+ * A weeping crabapple: crooked arms climb from a short trunk, arch over and
+ * run out wide, and long straight cords hang from them like a curtain, ending
+ * unevenly well above the ground. The newest shoots still stick out past it.
+ *   arms; high: lowest arm's crest, of height; forks: side arms each; gap: between cords, ft;
+ *   hem: [lowest, highest] cord ends, of height; wild: shoots that stick out of the top
+ */
+function growCurtain(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
+  const step = D * 0.9;
+  const runs = [];
+  const arms = f.arms + (variant % 2);
+  const p0 = nodes.pos[tops[0]].clone();
+  for (let k = 0; k < arms; k++) {
+    const a = (k / arms) * Math.PI * 2 + variant * 0.8 + (r() - 0.5) * 0.5;
+    const dir = V(Math.cos(a), 0, Math.sin(a));
+    const crest = H * (k % 3 === 0 ? 0.94 : f.high + (0.94 - f.high) * r());
+    const reach = R * (0.8 + 0.2 * r());
+    const end = dir.clone().multiplyScalar(reach).setY(Math.max(H * 0.5, crest - H * (0.16 + 0.2 * r())));
+    const c1 = V(p0.x + dir.x * reach * 0.1, crest + H * 0.08, p0.z + dir.z * reach * 0.1);
+    const c2 = dir.clone().multiplyScalar(reach * 0.6).setY(crest + H * 0.08);
+    const arm = layCurve(nodes, tops[0], c1, c2, end, { step, sway: R * 0.05, r, axis: true });
+    runs.push({ ids: arm, dir, from: 0.25 });
+    for (let j = 0; j < f.forks; j++) {
+      const i = arm[Math.floor(arm.length * (0.22 + (0.5 * (j + 0.5 * r())) / f.forks))];
+      const b = nodes.pos[i].clone();
+      const a2 = a + (j % 2 ? 1 : -1) * (0.35 + 0.4 * r());
+      const d2 = V(Math.cos(a2), 0, Math.sin(a2));
+      const e2 = d2.clone().multiplyScalar(R * (0.6 + 0.38 * r()));
+      e2.y = Math.max(H * 0.45, b.y - H * (0.02 + 0.22 * r()));
+      const m1 = b.clone().lerp(e2, 0.35).setY(b.y + H * 0.06);
+      const m2 = b.clone().lerp(e2, 0.75).setY(b.y + H * 0.03);
+      runs.push({ ids: layCurve(nodes, i, m1, m2, e2, { step, sway: R * 0.04, r }), dir: d2, from: 0.1 });
+    }
+  }
+  // Cords. Spaced by distance along the arm, so big trees carry more of them.
+  const gap = Math.max(f.gap, R * 0.06);
+  for (const run of runs) {
+    let since = 0;
+    for (let n = Math.floor(run.ids.length * run.from); n < run.ids.length; n++) {
+      const i = run.ids[n];
+      since += nodes.pos[i].distanceTo(nodes.pos[nodes.parent[i]]);
+      const last = n === run.ids.length - 1;
+      if (since < gap * (0.7 + 0.6 * r()) && !last) continue;
+      since = 0;
+      const b = nodes.pos[i].clone();
+      const out = Math.hypot(b.x, b.z) / R;
+      const s = r() < 0.5 ? -1 : 1;
+      const bow = (0.25 + 0.5 * r()) * Math.min(1, R / 5);
+      const go = run.dir.clone().multiplyScalar(0.3 + 0.5 * r()).add(V(-run.dir.z * s, 0, run.dir.x * s).multiplyScalar(0.5 + 0.4 * r())).multiplyScalar(bow);
+      const x = b.x + go.x;
+      const z = b.z + go.z;
+      // Near the trunk the cords stay short, which leaves it in view.
+      const hem = H * (f.hem[0] + (f.hem[1] - f.hem[0]) * Math.pow(r(), 1.3) + 0.3 * Math.max(0, 0.45 - out));
+      const y = Math.min(b.y - H * 0.06, Math.max(hem, b.y - H * 0.72)) + ground(x, z);
+      layCurve(nodes, i, V(b.x + go.x * 0.7, b.y + bow * 0.25, b.z + go.z * 0.7), V(x, b.y - (b.y - y) * 0.3, z), V(x + run.dir.x * bow * 0.15, y, z + run.dir.z * bow * 0.15), { step, sway: 0.05 * Math.min(1, R / 5), r, floor: ground });
+    }
+  }
+  // Young shoots, not yet bent down.
+  for (let k = 0; k < f.wild; k++) {
+    const run = runs[Math.floor(r() * runs.length)];
+    const i = run.ids[Math.floor(run.ids.length * (0.3 + 0.55 * r()))];
+    const b = nodes.pos[i].clone();
+    const L = H * (0.12 + 0.12 * r());
+    const e2 = b.clone().addScaledVector(run.dir, L * (0.8 + 0.4 * r())).add(V(0, L * (0.25 + 0.6 * r()), 0));
+    e2.y = Math.min(e2.y, H * 1.04);
+    layCurve(nodes, i, b.clone().lerp(e2, 0.3).add(V(0, L * 0.2, 0)), b.clone().lerp(e2, 0.7).add(V(0, L * 0.15, 0)), e2, { step, sway: L * 0.04, r });
+  }
+}
+
+/*
+ * A spire of upswept stems (Pink Spires crabapple): limbs leave low on the
+ * trunk, bend upward and run on as straight, separate rods, so the crown is a
+ * bundle of wands that end at different heights.
+ *   stems; lean: how far out they start, of the crown's radius; rods: side wands each
+ */
+function growSpires(nodes, tops, f, { H, R, cb, crownH, envelope, D, variant, r }) {
+  const step = D * 1.1;
+  const wood = [];
+  for (let i = tops[0]; i > 0; i = nodes.parent[i]) if (nodes.pos[i].y > cb * 0.75 || !wood.length) wood.push(i);
+  const wand = (from, a, rad, y, sway) => {
+    const p0 = nodes.pos[from].clone();
+    const end = V(Math.cos(a) * rad, y, Math.sin(a) * rad);
+    const rise = y - p0.y;
+    // Out first, then straight up.
+    const c1 = V(p0.x + (end.x - p0.x) * 0.55, p0.y + rise * 0.16, p0.z + (end.z - p0.z) * 0.55);
+    const c2 = V(p0.x + (end.x - p0.x) * 0.92, p0.y + rise * 0.55, p0.z + (end.z - p0.z) * 0.92);
+    return layCurve(nodes, from, c1, c2, end, { step, sway, r, axis: true });
+  };
+  const n = f.stems + (variant % 2);
+  for (let k = 0; k < n; k++) {
+    const mid = k === 0;
+    const a = k * GOLDEN + variant + (r() - 0.5) * 0.4;
+    // Inner stems run to the top; outer ones stop lower, round the shoulder.
+    const u = mid ? 1 : Math.sqrt(k / n);
+    const y = mid ? H : cb + crownH * (0.96 - 0.6 * u * u + 0.3 * (r() - 0.5));
+    const rad = mid ? R * 0.05 : R * f.lean * u * (0.85 + 0.25 * r());
+    const stem = wand(wood[Math.floor(r() * Math.min(wood.length, 3))], a, rad, y, R * 0.03);
+    for (let j = 0; j < f.rods; j++) {
+      const t = 0.12 + (0.72 * (j + r() * 0.7)) / f.rods;
+      const i = stem[Math.floor(stem.length * t)];
+      const b = nodes.pos[i];
+      const a2 = mid ? j * GOLDEN : Math.atan2(b.z, b.x) + (j % 2 ? 1 : -1) * (0.3 + 0.9 * r());
+      const len = crownH * (0.22 + 0.18 * r()) * (1.1 - 0.45 * t);
+      const y2 = Math.min(H * 0.97, b.y + len);
+      const out = Math.min(envelope(Math.min(y2, H * 0.9)) * 1.04, Math.hypot(b.x, b.z) + len * (0.16 + 0.24 * r()));
+      const rod = wand(i, a2, out, y2, len * 0.03);
+      // Spurs and short upswept shoots up each wand.
+      for (let m = 1; m < rod.length; m += 2) {
+        const c = nodes.pos[rod[m]];
+        const a3 = m * GOLDEN + j;
+        const w = len * 0.24 * (0.6 + 0.6 * r());
+        nodes.add(c.clone().add(V(Math.cos(a3) * w * 0.55, w * 0.85, Math.sin(a3) * w * 0.55)), rod[m], { grow: false });
+      }
+    }
+  }
+}
+
+const HABITS = { plumes: growPlumes, curtain: growCurtain, spires: growSpires };
+
 /** Branch chains for tube meshes: follow the thickest child, start a new chain at each fork. */
 export function buildChains(nodes, rad) {
   const chains = [];
@@ -604,7 +818,7 @@ function placeLeaves(nodes, rad, depth, p) {
   const leafArea = p.leafArea || 0.3; // opaque area of one leaf card, per length²
   const shoots = [];
   for (let i = 0; i < nodes.length; i++) {
-    if (depth[i] > (p.frame?.kind === 'cascade' ? 5 : 1) || nodes.pos[i].y - ground(nodes.pos[i].x, nodes.pos[i].z) < cb * 0.85) continue;
+    if (depth[i] > (p.frame?.clothe ?? (p.frame?.kind === 'cascade' ? 5 : 1)) || nodes.pos[i].y - ground(nodes.pos[i].x, nodes.pos[i].z) < cb * 0.85) continue;
     if (nodes.parent[i] < 0) continue;
     shoots.push(i);
   }
@@ -622,7 +836,7 @@ function placeLeaves(nodes, rad, depth, p) {
   }
   if (!shoots.length) return emptyLeaves();
   // A mound has far more shoots than it needs sprays: clothe an even share of them.
-  if (p.frame?.kind === 'cascade') {
+  if (p.frame?.kind === 'cascade' || p.frame?.clothe) {
     const keep = Math.min(1, (target * 2) / shoots.length);
     for (let i = shoots.length - 1; i >= 0; i--) if (r() > keep) shoots.splice(i, 1);
   }
@@ -645,7 +859,7 @@ function placeLeaves(nodes, rad, depth, p) {
   // Maple sprays hold life-size leaves, so they stay near that; only a sapling's are smaller.
   const spray = p.foliage;
   const scale = spray ? THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 0.9, 1.25) * THREE.MathUtils.clamp(p.R / 2.5, 0.5, 1)
-    : THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 1, Math.max(2.2, Math.sqrt(0.12 / (len * len * leafArea))));
+    : THREE.MathUtils.clamp(Math.sqrt((shell * want) / (count * len * len * leafArea)), 1, p.frame?.big ?? Math.max(2.2, Math.sqrt(0.12 / (len * len * leafArea))));
   const perShoot = Math.max(1, Math.round((count * 0.75) / shoots.length));
 
   const P = [];
@@ -709,7 +923,7 @@ function placeLeaves(nodes, rad, depth, p) {
   }
 
   // ---- coverage pass
-  const goal = THREE.MathUtils.clamp(0.3 + 0.68 * p.dens, 0.5, 0.97) * (1 - 0.6 * airy);
+  const goal = p.frame?.cover ?? THREE.MathUtils.clamp(0.3 + 0.68 * p.dens, 0.5, 0.97) * (1 - 0.6 * airy);
   const foot = Math.sqrt(leafArea / Math.PI); // footprint radius per unit leaf length
   const meanLen = len * scale;
   const cell = THREE.MathUtils.clamp(meanLen * foot * 0.5, 0.05, 0.4);
@@ -876,7 +1090,7 @@ function placeLeaves(nodes, rad, depth, p) {
           best = twigNodes[k];
         }
       });
-      const graft = p.frame?.graft; // no stray twigs: they would bristle out of a bare weeper
+      const graft = p.frame?.graft || p.frame?.strung; // no stray twigs: they would bristle out of a bare weeper
       if ((spray || graft || sp.airy) && bd > (D * 1.2 + meanLen * (graft ? 0.8 : 0.4)) ** 2) {
         // Too far from any twig: a spray here would float.
         cov[gk] = 1;
@@ -959,15 +1173,15 @@ function placeOrnaments(nodes, depth, p) {
     const bareWood = orn.type === 'blossom' && orn.to != null && orn.to <= 8;
     for (let i = 0; i < nodes.length; i++) {
       // Weeping branches flower down their length, below the crown's foot too.
-      const along = sp.weeping && (orn.type === 'blossom' || orn.type === 'pussy');
-      if (depth[i] > (along ? (crownH * 0.7) / p.D : bareWood ? 1 : 0) || nodes.pos[i].y < (along ? cb * 0.4 : p.frame ? 0 : cb)) continue;
+      const along = (sp.weeping || p.frame?.strung) && ((p.frame?.strung && orn.type === 'pome') || orn.type === 'blossom' || orn.type === 'pussy');
+      if (depth[i] > (along ? p.frame?.strung ?? (crownH * 0.7) / p.D : bareWood ? 1 : 0) || nodes.pos[i].y < (along ? cb * 0.4 : p.frame ? 0 : cb)) continue;
       const b = nodes.pos[i];
       const a = nodes.pos[nodes.parent[i]] || b;
       const dir = V().subVectors(b, a).normalize();
       const outer = THREE.MathUtils.clamp(Math.hypot(b.x, b.z) / Math.max(0.3, envelope(b.y)), 0, 1);
       const height = (b.y - cb) / crownH;
       let chance = { blossom: 0.9, panicle: 0.65, smoke: 0.5, bract: 0.35, catkin: 0.3, strobile: 0.25, acorn: 0.3, drupe: 0.4, pome: 0.55, pod: 0.25, pussy: 0.9 }[orn.type] ?? 0.3;
-      if (along) chance *= orn.fill ?? 0.55;
+      if (along) chance *= orn.type === 'pome' ? 0.2 : orn.fill ?? 0.55;
       if (orn.type === 'panicle' && !orn.hang) chance *= height > 0.35 ? 1 : 0.3;
       if (r() > chance * (0.5 + 0.5 * outer)) continue;
       const hang = !!orn.hang || !(orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke');
@@ -982,7 +1196,7 @@ function placeOrnaments(nodes, depth, p) {
       // (Flowers that open on bare wood stay on the twigs.)
       const leafy = orn.to == null || orn.to > 8;
       // Smoke sits down among the leaves, not out past them.
-      const reach = leafy ? (p.D * 1.3 + (p.leafLen || p.D) * 0.9) * (orn.type === 'smoke' ? 0.35 : hang ? 0.6 : 1.15) : 0;
+      const reach = along && p.frame?.strung ? p.frame.proud * Math.min(1, p.D / 0.45) : leafy ? (p.D * 1.3 + (p.leafLen || p.D) * 0.9) * (orn.type === 'smoke' ? 0.35 : hang ? 0.6 : 1.15) : 0;
       const out = V(b.x, 0, b.z).normalize().multiplyScalar(0.7).add(dir.clone().multiplyScalar(0.5)).add(V(0, hang ? 0 : 0.3, 0)).normalize();
       const at = b.clone().addScaledVector(out, reach);
       for (let k = 0; k < reps; k++) {

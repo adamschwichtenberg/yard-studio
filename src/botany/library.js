@@ -511,6 +511,7 @@ export class TreeLibrary {
       p.target = Math.round(target * maple.foliage.fill);
     } else {
       if (sp.frame) p.frame = sp.frame;
+      p.target = Math.round(target * (sp.frame?.dress ?? 1));
       p.leaf = LEAF[sp.leaf];
       p.leafArea = leafCard(sp.leaf, this.high).area;
     }
