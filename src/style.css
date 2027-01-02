@@ -499,14 +499,13 @@ body.photo #gl{pointer-events:none}
 #libhead .search:focus-within{border-color:var(--brass-line)}
 #libhead .search input{flex:1;min-width:0;border:0;outline:none;background:none;color:var(--text);font:inherit;font-size:13.5px}
 #libmain{display:flex;gap:32px;flex:1;min-height:0}
-#libfilters,#plantfilters{width:236px;flex:none;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
-#libfilters[hidden],#plantfilters[hidden]{display:none}
-#libfilters h2,#plantfilters h2{margin:0;font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--label)}
+#libfilters{width:244px;flex:none;display:flex;flex-direction:column;gap:16px;min-height:0}
+#libfilterlist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--line-3) transparent}
+#libfilters h2{margin:0;font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--label)}
+.fsheet,#libshow,#libfilterbtn{display:none}
 .fgroup{display:flex;flex-direction:column;gap:9px}
 .fgroup .fh{margin:0}
 .fgroup .fh span{font-family:var(--mono);font-size:12px;color:var(--text)}
-#libtype{background:var(--well)}
-#libtype button{flex:1;height:34px;padding:0 6px}
 .dual{position:relative;height:18px}
 .dual input{position:absolute;inset:0;pointer-events:none;background:none}
 .dual input::-webkit-slider-runnable-track{background:none}
@@ -516,29 +515,39 @@ body.photo #gl{pointer-events:none}
 .dual input::-moz-range-thumb{pointer-events:auto}
 .dual::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;border-radius:2px;
   background:linear-gradient(90deg,var(--line-3) var(--a,0%),var(--brass) var(--a,0%),var(--brass) var(--b,100%),var(--line-3) var(--b,100%))}
-#libshade{display:flex;flex-direction:column;gap:6px}
-#libshade label,.fgroup .chk{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);cursor:pointer}
-#libshade input,.fgroup .chk input{accent-color:var(--brass);margin:0}
-#libshade i{width:28px;height:10px;border-radius:3px;display:block}
-.sh1{background:rgba(143,184,202,.35)} .sh2{background:rgba(143,184,202,.6)} .sh3{background:var(--sky)}
-#libfilters .grow,#plantfilters .grow{flex:1}
+.fgroup.fits{padding:12px 14px;border:1px solid #242D29;border-radius:14px;background:#171E1B}
+.fits label{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+.fits b{font-weight:500;font-size:14px;color:var(--text)}
+.fits p{margin:0;font-size:12px;line-height:1.45;color:var(--dim)}
+.fits select{height:34px;font-size:12.5px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchips button{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line-3);color:var(--text-2);font-size:12px;cursor:pointer;white-space:nowrap}
+.fchips button>i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.35)}
+.fchips button span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.fchips button:hover:enabled{border-color:var(--brass-line);color:var(--text)}
+.fchips button[aria-pressed="true"]{border-color:var(--brass);color:var(--text);background:var(--brass-dim)}
+.fchips button:disabled{opacity:.38;cursor:default}
+.fchips.month{display:grid;grid-template-columns:repeat(4,1fr)}
+.fchips.month button{justify-content:center;padding:0 4px}
+#libtags{display:flex;flex-wrap:wrap;gap:6px}
+#libtags[hidden]{display:none}
+#libtags button{display:flex;align-items:center;gap:7px;height:28px;padding:0 9px 0 11px;border-radius:999px;background:var(--brass-dim);border:1px solid var(--brass-line);color:var(--text);font-size:12px;cursor:pointer}
+#libtags button .ic{width:10px;height:10px;color:var(--dim)}
+#libtags button:hover .ic{color:var(--text)}
+#libtags .all{background:none;border-color:transparent;color:var(--dim)}
+#libtags .all:hover{color:var(--text)}
+#libsort{width:auto;height:34px;font-size:12.5px}
+.libempty .btn{margin-left:10px}
 #libkind{align-self:flex-start;background:var(--well)}
 #libkind button{height:30px;padding:0 12px}
-#plheight{background:var(--well);flex-wrap:wrap}
-#plheight button{flex:1 1 auto;height:32px}
-#plsun{display:flex;flex-direction:column;gap:6px}
-#plcolor{display:flex;flex-wrap:wrap;gap:6px}
-#plcolor button{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--line-3);color:var(--text-2);font-size:12px;cursor:pointer}
-#plcolor button i{width:12px;height:12px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.35)}
-#plcolor button[aria-pressed="true"]{border-color:var(--brass);color:var(--text);background:var(--brass-dim)}
 .lcard .pthumb{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;background:linear-gradient(#222b30,#161c19);object-fit:cover}
 .lcard .mt .wr{color:var(--warn)}
 .lcard p.nt{margin:0;font-size:12px;line-height:1.45;color:var(--dim)}
 .palhead{margin:12px 8px 4px;font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--label)}
 .palhead:first-child{margin-top:2px}
-.libnote{padding:14px;display:flex;flex-direction:column;gap:6px;border:1px solid #242D29;border-radius:14px;background:#171E1B;font-size:12.5px;color:var(--text-2)}
+.libnote{flex:none;padding:10px 13px;line-height:1.45;border:1px solid #242D29;border-radius:14px;background:#171E1B;font-size:12.5px;color:var(--text-2)}
 .libnote:empty{display:none}
-.libnote b{font-family:var(--serif);font-weight:400;font-size:17px;line-height:1.25;color:var(--text)}
+.libnote b{font-weight:500;color:var(--text)}
 #libgrid{flex:1;min-width:0;overflow-y:auto;padding-right:6px}
 .libgroup{margin-bottom:26px}
 .libgroup>h2{display:flex;align-items:baseline;gap:12px;margin:0 0 4px;font-family:var(--serif);font-weight:400;font-size:28px}
@@ -763,14 +772,28 @@ body.photo #gl{pointer-events:none}
   #libhead p{display:none}
   #libhead .search{order:3;width:100%}
   #libmain{flex-direction:column;gap:14px}
-  #libfilters{width:auto;flex-direction:row;flex-wrap:wrap;gap:12px;overflow:visible}
-  #libfilters .fgroup:nth-child(n+3),#libfilters .grow,.libnote{display:none}
+  /* filters wait behind a button and open over the whole library */
+  #libsheet{position:relative}
+  #libfilters{display:none}
+  .filtering #libfilters{display:flex;position:absolute;inset:0;z-index:5;width:auto;padding:16px;background:#121815}
+  .fsheet{display:flex;align-items:center;gap:10px}
+  #libfilters .fsheet h2{flex:1;font-family:var(--serif);font-weight:400;font-size:28px;letter-spacing:0;text-transform:none;color:var(--text)}
+  #libshow{display:flex;justify-content:center;height:48px;flex:none}
+  #libfilterbtn{display:flex;align-items:center;gap:8px;height:38px}
+  #libfilterbtn b{min-width:18px;padding:1px 5px;border-radius:9px;background:var(--brass);color:#1D1606;font-size:11px;font-weight:600}
+  .fchips button{height:38px;padding:0 13px;font-size:13px}
+  #libfilters .dual{margin:6px 8px}
+  #libsort{flex:1;min-width:0;height:38px}
+  #libtags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}
+  #libtags button{flex:none;height:34px}
+  .libnote{display:none}
   .libcards,.sz0 .libcards,.sz4 .libcards{grid-template-columns:1fr}
   .sz2 .libcards,.libfolders{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sz1 .libcards{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sz0 .ltile{min-height:44px}
   #libbody{gap:10px}
-  #libtools{gap:12px;width:100%;justify-content:space-between}
+  #libtools{gap:10px 12px;width:100%;justify-content:space-between;flex-wrap:wrap}
+  #libsort{flex-basis:55%}
   #libview button{height:36px}
   #libzoom .ic{display:none}
   #libzoom input{width:72px}
