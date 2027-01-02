@@ -39,7 +39,15 @@ const GENUS_FOLDER = {
   Hemerocallis:"Daylilies", Monarda:"Bee balms", Phlox:"Phlox", Lilium:"Lilies", Allium:"Alliums", Paeonia:"Peonies", Baptisia:"False indigos",
   Astilbe:"Astilbes", Heuchera:"Coral bells", Aquilegia:"Columbines", Iris:"Irises",
   Hydrangea:"Hydrangeas", Viburnum:"Viburnums", Weigela:"Weigelas", Spiraea:"Spireas", Cornus:"Dogwoods", Physocarpus:"Ninebarks",
-  Syringa:"Lilacs", Berberis:"Barberries"
+  Syringa:"Lilacs", Berberis:"Barberries", Rhododendron:"Azaleas & rhododendrons", Rosa:"Roses", Buddleia:"Butterfly bushes", Diervilla:"Diervillas",
+  Cotinus:"Smokebushes", Dasiphora:"Potentillas", Deutzia:"Deutzias", Forsythia:"Forsythias", Sambucus:"Elderberries",
+  Lonicera:"Flowering vines", Clematis:"Flowering vines", Anemone:"Anemones", Coreopsis:"Coreopsis", Dianthus:"Pinks", Hylotelephium:"Tall sedums", Nepeta:"Catmints",
+  Dicentra:"Bleeding hearts", Lamprocapnos:"Bleeding hearts", "×":"Coral bells"
+};
+/* One genus, two very different plants. */
+const bedFolder = sci=>{
+  const g = (sci || "").split(" ")[0];
+  return g === "Hibiscus" ? (binomial(sci) === "hibiscus syriacus" ? "Roses of Sharon" : "Hardy hibiscus") : GENUS_FOLDER[g];
 };
 const binomial = sci=>{
   const w = (sci || "").toLowerCase().replace(/['‘(].*/, "").trim().split(/\s+/);
@@ -78,7 +86,7 @@ export function bedFolders(plants){
   root.kids = CATEGORIES.map(c=>({id:"plants/"+c.k, label:c.label, items:plants.filter(p=>p.cat === c.k), kids:[]})).filter(c=>c.items.length);
   for(const c of root.kids){
     if(c.items.length <= SPLIT) continue;
-    c.kids = file(c.id, c.items, p=>GENUS_FOLDER[(p.sci || "").split(" ")[0]], {other:"More "+c.label.toLowerCase(), sort:true});
+    c.kids = file(c.id, c.items, p=>bedFolder(p.sci), {other:"More "+c.label.toLowerCase(), sort:true});
     for(const g of c.kids) if(g.items.length > SPLIT && !g.label.startsWith("More ")) g.kids = file(g.id, g.items, p=>MODELS[p.model]?.label);
   }
   return root;

@@ -918,6 +918,89 @@ function berries(){
   };
 }
 
+/* ---------- azaleas, roses, hibiscus, thistles ---------- */
+/* a funnel flower of five wavy petals; the upper one carries the blotch, and
+   long stamens curve out of the throat (azaleas) */
+function azalea({blotch = .55, ruffle = .03} = {}){
+  return (g, N, r)=>{
+    const c = N/2, R = N*.48;
+    for(const i of [2, 3, 1, 4, 0]){
+      g.save(); g.translate(c, c); g.rotate(i*TAU/5); const top = i === 0;
+      const shape = ()=>{ g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(R*.2, -R*.25, R*.52, -R*.5, R*.34, -R*.84);
+        for(let k = 0; k <= 8; k++){ const x = .34 - .68*k/8; g.lineTo(R*x, -R*(1 - 1.35*x*x + (k%2 ? ruffle : 0))); }
+        g.bezierCurveTo(-R*.52, -R*.5, -R*.2, -R*.25, 0, 0); g.closePath(); };
+      shape(); g.fillStyle = ink(top ? .92 : .84 + .06*(i%2)); g.fill();
+      g.save(); shape(); g.clip();
+      g.strokeStyle = "rgba(0,0,0,.16)"; g.lineWidth = N*.012; for(const k of [-.28, 0, .28]){ g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(R*k*.9, -R*.5, R*k*.8, -R*.95); g.stroke(); }
+      g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = N*.02; shape(); g.stroke();
+      if(top && blotch) for(let k = 0; k < 44; k++){ const t = .2 + .5*r(), x = (r() - .5)*.42*(1 - t*.5); g.fillStyle = `rgba(190,255,0,${blotch})`; g.beginPath(); g.arc(R*x, -R*t, N*.02, 0, TAU); g.fill(); }
+      g.restore(); g.restore();
+    }
+    g.save(); g.globalCompositeOperation = "source-atop"; const gr = g.createRadialGradient(c, c, 0, c, c, R*.45); gr.addColorStop(0, "rgba(0,0,0,.5)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N); g.restore();
+    for(let i = 0; i < 5; i++){ const x = c + (i - 2)*N*.05, y = c + N*(.16 + .03*(i%2)); stemLine(g, c, c, x, y, N*.014, 1); g.fillStyle = ink(.5, 1); g.beginPath(); g.arc(x, y, N*.02, 0, TAU); g.fill(); }
+  };
+}
+/* a broad hibiscus petal: overlapping, crinkled, the eye bleeding out along the veins */
+function hibiscusPetal({eye = .26} = {}){
+  return (g, N, r)=>{
+    petal({tip:"frill", from:.26, ridges:5})(g, N, r);
+    g.save(); g.globalCompositeOperation = "source-atop";
+    const gr = g.createLinearGradient(0, N, 0, N*(1 - eye*1.5)); gr.addColorStop(0, ink(.72, 1)); gr.addColorStop(.6, ink(.8, 1)); gr.addColorStop(1, "rgba(205,255,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    for(let i = -4; i <= 4; i++){ const a = i/4; g.strokeStyle = "rgba(190,255,0,.45)"; g.lineWidth = N*.014; g.beginPath(); g.moveTo(N*(.5 + a*.1), N); g.quadraticCurveTo(N*(.5 + a*.34), N*.72, N*(.5 + a*.4), N*(.42 + .12*Math.abs(a))); g.stroke(); }
+    g.restore();
+  };
+}
+/* the hibiscus column: pale, crowded with anthers toward its end */
+function column(){ return (g, N, r)=>{ stemLine(g, N/2, N, N/2, N*.06, N*.16, 1); for(let i = 0; i < 46; i++){ g.fillStyle = ink(.8 + .2*r()); g.beginPath(); g.arc(N*(.5 + (r() - .5)*.8), N*(.06 + .62*r()), N*.05, 0, TAU); g.fill(); } }; }
+/* spiny points, solid: the ball of a globe thistle, the cone of a sea holly */
+function spines(){
+  return (g, N, r)=>{ g.fillStyle = ink(.42); g.fillRect(0, 0, N, N); for(let j = 0; j <= 9; j++) for(let i = 0; i < 9; i++) for(const ox of [0, -N, N]) floret(g, (i + (j%2)*.5)/9*N + ox, j/9*N, N*.07, 6, .7 + .3*r(), {eye:.2, eyeL:1, eyeM:0, pw:.3, rot:j}); };
+}
+/* a lobed leaf. lobes: [angle, reach]…; sharp: pointed lobes (maple, hibiscus) or blunt (oak)
+   heart: the second colour spreads out of the centre along the veins (foamy bells) */
+function lobedLeaf({lobes, sharp = true, heart = false, y = .78, spine = false}){
+  return (g, N, r)=>{
+    const c = N/2, y0 = N*y; stemLine(g, c, N, c, y0, N*.03, .6);
+    const draw = (k, l, m)=>{ for(const [a, L, w = .3, at = 0] of lobes){ g.save(); g.translate(c, y0 - at*N); g.rotate(a); g.fillStyle = ink(l, m); g.beginPath(); g.moveTo(0, N*.05);
+      const W = N*w*k*L, T = -N*L*(.25 + .75*k);
+      if(sharp){ g.bezierCurveTo(W*.9, T*.25, W*.72, T*.68, 0, T); g.bezierCurveTo(-W*.72, T*.68, -W*.9, T*.25, 0, N*.05); }
+      else { g.bezierCurveTo(W*.35, T*.3, W*1.15, T*.95, 0, T); g.bezierCurveTo(-W*1.15, T*.95, -W*.35, T*.3, 0, N*.05); }
+      g.fill(); g.restore(); } };
+    draw(1, .78, 0);
+    if(heart){ g.save(); g.filter = `blur(${N*.018}px)`; draw(.55, .72, 1); g.restore(); }
+    g.save(); g.globalCompositeOperation = "source-atop";
+    for(const [a, L,, at = 0] of lobes){ const sx = c, sy = y0 - at*N, d = (k, b = 0)=>[sx + Math.sin(a + b)*N*L*k, sy - Math.cos(a + b)*N*L*k];
+      g.strokeStyle = "rgba(0,0,0,.2)"; g.lineWidth = N*.022; g.beginPath(); g.moveTo(sx, sy); g.lineTo(...d(.95)); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = N*.012; g.beginPath(); g.moveTo(sx, sy); g.lineTo(...d(.95)); g.stroke();
+      g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = N*.01; for(const t of [.35, .55, .72]) for(const b of [-.28, .28]){ g.beginPath(); g.moveTo(...d(t)); g.lineTo(...d(t + .16, b)); g.stroke(); } }
+    g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(c, 0, N, N); g.restore();
+  };
+}
+/* Brunnera: a heart of frosted silver netted with green (the second colour) */
+function frosted(){
+  return (g, N, r)=>{
+    const c = N/2, W = N*.48, half = t=>Math.pow(Math.sin(Math.PI*Math.pow(c01(t*.96 + .04), .5)), .8);
+    const shape = k=>{ g.beginPath(); for(let i = 0; i <= 60; i++){ const t = i/60; g[i ? "lineTo" : "moveTo"](c + W*half(t)*k, N*(.97 - .95*(t*k + (1 - k)*.5))); } for(let i = 60; i >= 0; i--){ const t = i/60; g.lineTo(c - W*half(t)*k, N*(.97 - .95*(t*k + (1 - k)*.5))); } g.closePath(); };
+    shape(1); g.fillStyle = ink(.66, 1); g.fill(); shape(.94); g.fillStyle = ink(.9, 0); g.fill();
+    g.save(); shape(1); g.clip(); g.strokeStyle = ink(.52, 1); g.lineWidth = N*.022; g.beginPath(); g.moveTo(c, N); g.lineTo(c, N*.04); g.stroke();
+    for(let i = 0; i < 6; i++) for(const s of [1, -1]){ const y = N*(.93 - i*.13); g.lineWidth = N*.015; g.beginPath(); g.moveTo(c, y); g.quadraticCurveTo(c + s*W*.5, y - N*.06, c + s*W*.95, y - N*(.26 - .02*i)); g.stroke();
+      g.lineWidth = N*.007; for(let k = 1; k < 4; k++){ const x = c + s*W*k*.24, yy = y - N*.04*k; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + s*N*.05, yy - N*.1); g.stroke(); } }
+    g.fillStyle = "rgba(0,0,0,.07)"; g.fillRect(c, 0, N, N); g.restore();
+  };
+}
+/* a fern frond whose midrib and heart take the second colour (painted fern) */
+function paintedFern(){ return (g, N, r)=>{ compound({pairs:15, asp:.105, len:.36, lance:true})(g, N, r); g.save(); g.globalCompositeOperation = "source-atop"; const gr = g.createLinearGradient(N*.3, 0, N*.7, 0); gr.addColorStop(0, "rgba(140,255,0,0)"); gr.addColorStop(.4, "rgba(140,255,0,.35)"); gr.addColorStop(.5, "rgba(130,255,0,1)"); gr.addColorStop(.6, "rgba(140,255,0,.35)"); gr.addColorStop(1, "rgba(140,255,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N); g.restore(); }; }
+/* a lavender or rosemary shoot: narrow leaves in pairs up a stem */
+function sprig(){ return (g, N, r)=>{ stemLine(g, N/2, N, N/2, N*.1, N*.02, .6); for(let i = 0; i < 9; i++) for(const s of [1, -1]) leaf(g, N/2, N*(.95 - i*.095), N*.42*(1 - .45*i/9), N*.05, s*(.62 - .25*i/9 + .2*(r() - .5)), .62 + .36*r(), {vein:false}); leaf(g, N/2, N*.16, N*.15, N*.05, 0, 1, {vein:false}); }; }
+/* the mouth of a foxglove: a pale throat with dark freckles */
+function throat(){ return (g, N, r)=>{ const c = N/2; g.fillStyle = ink(.95); g.beginPath(); g.ellipse(c, c, N*.48, N*.46, 0, 0, TAU); g.fill(); g.fillStyle = ink(.9, 1); g.beginPath(); g.ellipse(c, c, N*.35, N*.33, 0, 0, TAU); g.fill(); for(let i = 0; i < 16; i++){ const a = r()*TAU, d = Math.sqrt(r())*N*.28; g.fillStyle = ink(.3, 0); g.beginPath(); g.arc(c + Math.cos(a)*d, c + Math.sin(a)*d, N*.035, 0, TAU); g.fill(); } }; }
+/* one shiny berry */
+function bead(){ return (g, N)=>{ const gr = g.createRadialGradient(N*.38, N*.36, N*.03, N/2, N/2, N*.48); gr.addColorStop(0, ink(1)); gr.addColorStop(.25, ink(.86)); gr.addColorStop(1, ink(.5)); g.fillStyle = gr; g.beginPath(); g.arc(N/2, N/2, N*.48, 0, TAU); g.fill(); }; }
+/* eight notched petals with a ring of the second colour round the eye (tickseed) */
+function tickseed(){ return (g, N, r)=>{ daisy({n:8, pw:.5, eye:.2})(g, N, r); g.save(); g.globalCompositeOperation = "source-atop"; for(let i = 0; i < 24; i++){ const a = i/24*TAU, L = N*(.24 + .05*(i%3)); stemLine(g, N/2 + Math.cos(a)*N*.1, N/2 + Math.sin(a)*N*.1, N/2 + Math.cos(a)*L, N/2 + Math.sin(a)*L, N*.05, .8); g.strokeStyle = ink(.8, 1); g.stroke(); } g.restore(); g.fillStyle = ink(.62, 1); g.beginPath(); g.arc(N/2, N/2, N*.1, 0, TAU); g.fill(); }; }
+/* the silvery bract of Kintzley's Ghost: a shallow dish with a pale bloom */
+function bractDisc(){ return (g, N, r)=>{ const c = N/2, gr = g.createRadialGradient(c, c, 0, c, c, N*.48); gr.addColorStop(0, ink(.6, 1)); gr.addColorStop(.14, ink(.7, .6)); gr.addColorStop(.3, ink(.82)); gr.addColorStop(1, ink(.98)); g.fillStyle = gr; g.beginPath(); g.ellipse(c, c, N*.48, N*.44, 0, 0, TAU); g.fill(); g.strokeStyle = "rgba(0,0,0,.1)"; g.lineWidth = N*.012; for(let i = 0; i < 12; i++){ const a = i/12*TAU; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a)*N*.44, c + Math.sin(a)*N*.4); g.stroke(); } }; }
+
 /* ---------- the catalogue of textures ---------- */
 const KINDS = {
   /* foliage sprigs */
@@ -1034,7 +1117,40 @@ const KINDS = {
   "petal:stamen":        [32, stamen()],
   "flower:rosette":      [128, double5()],
   "flower:buttercup":    [128, single({n:5, pw:.98, eye:.2})],
-  "flower:berries":      [256, berries()]
+  "flower:berries":      [256, berries()],
+  "leaf:whorl-lance":    [256, whorl({n:7, rings:3, asp:.26})],
+  "leaf:whorl-palm":     [128, whorl({n:10, rings:1, asp:.25, tip:.85})],
+  "leaf:one-oak":        [256, lobedLeaf({sharp:false, lobes:[[0, .74, .4], [.72, .5, .46, .2], [-.72, .5, .46, .2], [1.15, .47, .5], [-1.15, .47, .5], [0, .34, .7]]})],
+  "leaf:one-maple":      [256, lobedLeaf({lobes:[[0, .76, .5], [.8, .52, .52], [-.8, .52, .52], [1.5, .3, .6], [-1.5, .3, .6]]})],
+  "leaf:one-thistle":    [256, lobedLeaf({y:.97, lobes:[[0, .95, .16], ...[.1, .24, .38, .52, .66].flatMap(t=>[[1.1 - t*.5, .44 - t*.28, .4, t], [-1.1 + t*.5, .44 - t*.28, .4, t]])]})],
+  "leaf:maple+heart":    [256, lobedLeaf({y:.62, sharp:false, heart:true, lobes:[[0, .6, .7], [.85, .5, .72], [-.85, .5, .72], [1.75, .42, .72], [-1.75, .42, .72]]})],
+  "leaf:heart+frost":    [256, frosted()],
+  "leaf:fern+painted":   [512, paintedFern()],
+  "leaf:sprig":          [128, sprig()],
+  "flower:azalea":       [128, azalea()],
+  "flower:azalea-plain": [128, azalea({blotch:0})],
+  "petal:rose":          [128, petal({tip:"round", from:.4, ridges:2})],
+  "petal:round":         [64, petal({tip:"round", from:.3, ridges:3})],
+  "petal:hibiscus":      [128, hibiscusPetal()],
+  "petal:column":        [64, column()],
+  "petal:spine":         [64, tepal({throat:.02})],
+  "petal:tube-two":      [64, petal({tip:"lip", from:.35, ridges:2, second:[.45, .7]})],
+  "flower:buddleia":     [128, handful({n:13, size:.09, petals:4, gap:.12, spread:.38, eye:.13, dark:12, pw:.8, low:.6})],
+  "flower:bead":         [32, bead()],
+  "flower:lacebuds":     [128, cluster({shape:"flat", size:.05, n:230, eye:0})],
+  "flower:sepals":       [64, single({n:4, pw:.85, eye:.1})],
+  "flower:bract":        [64, bractDisc()],
+  "flower:spines":       [128, spines()],
+  "flower:spark":        [64, daisy({n:9, pw:.14, eye:.08})],
+  "flower:eye":          [64, daisy({n:18, pw:.18, eye:.42})],
+  "flower:stars":        [256, (g, N, r)=>{ for(let i = 0; i < 11; i++){ const a = i*2.4, d = N*.33*Math.sqrt((i + .4)/11); floret(g, N/2 + Math.cos(a)*d, N/2 + Math.sin(a)*d, N*.13, 5, .7 + .3*i/11, {pw:.26, eye:.14, eyeL:1, rot:r()*6}); } }],
+  "flower:cups":         [128, handful({n:6, size:.16, petals:5, gap:.22, spread:.33, eye:.2, pw:.95})],
+  "flower:daisy8-tip":   [128, (g, N, r)=>{ daisy({n:8, pw:.5, eye:.2})(g, N, r); g.save(); g.globalCompositeOperation = "source-atop"; const gr = g.createRadialGradient(N/2, N/2, N*.28, N/2, N/2, N*.48); gr.addColorStop(0, "rgba(220,255,0,0)"); gr.addColorStop(.5, "rgba(225,255,0,.9)"); gr.addColorStop(1, ink(.92, 1)); g.fillStyle = gr; g.fillRect(0, 0, N, N); g.restore(); }],
+  "leaf:whorl-silk":     [256, whorl({n:24, rings:4, asp:.12})],
+  "flower:throat":       [64, throat()],
+  "flower:tickseed":     [128, tickseed()],
+  "flower:clematis":     [64, star5({n:4, point:.6, join:.22, eye:.14})],
+  "flower:forget":       [128, handful({n:9, size:.085, petals:5, gap:.16, spread:.36, stalks:true, eye:.16})]
 };
 export const TEXTURE_KINDS = Object.keys(KINDS);
 

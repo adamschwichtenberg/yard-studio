@@ -21,13 +21,13 @@ const SHOOTS = {
   arb:   {side:"leaf:arborvitae",   fan:true,               L:.5,  w:.42, up:.7,  lump:.06, cover:3.4}
 };
 export function evergreen(P, {form, kind, trunk = 0}){
-  const r = P.rnd, H = P.H, R = P.R, ch = H - trunk, K = SHOOTS[kind], shape = OUTLINES[form], k = clamp(Math.pow(R/2, .5), .62, 1.2), L = K.L*k, w = K.w*k;
+  const r = P.rnd, H = P.H, R = P.R, ch = H - trunk, K = SHOOTS[kind], shape = OUTLINES[form], tall = H > 9, k = tall ? clamp(Math.pow(R/2, .75), 1, 2) : clamp(Math.pow(R/2, .5), .62, 1.2), L = K.L*k, w = K.w*k;
   const a = r()*TAU, b = r()*TAU, swell = (u, az)=>1 - K.lump*(.5 - .3*Math.sin(az*4 + a + u*5) - .2*Math.sin(az*7 + b - u*8)), Re = R - L*.45, he = ch - L*.5;
   P.nrm = q=>V(q.x, (q.y - trunk - ch*.35)*R/ch + R*.3, q.z).normalize();
   P.ao = q=>{ const u = clamp((q.y - trunk)/ch, 0, 1), f = Math.hypot(q.x, q.z)/Math.max(.1, R*shape(u)); return clamp(.1 + .95*Math.pow(Math.max(f, u), 3), .1, 1); };
   if(trunk) P.tube("wood", [V(0, 0, 0), V(.03, trunk*.5, .02), V(0, trunk + ch*.2, 0)], Math.max(.07, H*.016), Math.max(.06, H*.012), 7);
   P.lathe("mass", Array.from({length:10}, (_, i)=>{ const u = i/9; return [trunk + u*he*.9, Math.max(.01, Re*shape(u)*.84)]; }), 12);
-  const area = Math.PI*R*(R*.9 + 1.7*ch), n = clamp(Math.round(area*K.cover/(w*w)), 160, K.fan ? 1500 : 1000);
+  const area = Math.PI*R*(R*.9 + 1.7*ch), n = clamp(Math.round(area*K.cover/(w*w)), 160, K.fan ? (tall ? 3600 : 1500) : 1000);
   surface(shape, Re, he, n, r).forEach(({u, az, k:kt}, i)=>{
     const e = .03, slope = Re*(shape(Math.max(0, u - e)) - shape(Math.min(1, u + e)))/(2*e*he), nr = V(Math.cos(az), clamp(slope, -.5, 5), Math.sin(az)).normalize();
     const deep = i%5 === 4 ? .86 : 1, q = polar(az, Re*shape(u)*kt*swell(u, az)*deep, trunk + he*u*lerp(1, deep, .5)*(.5 + .5*swell(u, az)) + .02);

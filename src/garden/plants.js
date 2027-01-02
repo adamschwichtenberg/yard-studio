@@ -289,6 +289,177 @@ group({model:"iris", cat:"perennial", sci:"Iris", sun:FP, zone:[3,8], bloom:["05
   ["Bearded Iris", 2.5, 1.5, 0x8A6AC8, {sci:"Iris × germanica", sun:FULL, zone:[3,9], foliage:0x7f9a8a, opt:{bearded:true, flowerSize:.42, foliage:.6}, note:"Broad grey-green fans and big ruffled flowers. Comes in every colour; this one stands in for them."}]
 ]);
 
+/* ------------------------------------------------------- more coneflowers and daisies */
+group(ECH, [
+  ["Coneflower 'PowWow White'", 1.75, 1.5, 0xF7F5EE, {sci:"Echinacea purpurea 'PowWow White'", zone:[4,9], flower2:0xD8A030, opt:{droop:.2}, note:"Broad white petals round a golden cone, on a compact plant that branches well and blooms long."}],
+  ["Coneflower 'Sombrero Lemon Yellow'", 1.75, 1.75, 0xF6DC3A, {zone:[4,9], sci:"Echinacea 'Balsomemyim'", flower2:0xB07A2A, opt:{droop:.2}, note:"Clear lemon yellow flowers in quantity on sturdy, well-branched stems."}],
+  ["Coneflower 'Sombrero Adobe Orange'", 1.6, 1.75, 0xF0641E, {zone:[4,9], sci:"Echinacea 'Balsomador'", flower2:0x8a3a14, opt:{droop:.2}, note:"Bright, unfading orange on sturdy stems."}],
+  ["Coneflower 'Sombrero Sangrita'", 2, 1.75, 0xC8281E, {zone:[4,9], sci:"Echinacea 'Balsomanita'", flower2:0x6a2010, opt:{droop:.2}, note:"Deep red with a hint of orange, on sturdy stems."}],
+  ["Coneflower 'Color Coded Frankly Scarlet'", 2.25, 1.7, 0xE0381E, {sci:"Echinacea 'Frankly Scarlet'", flower2:0x8a3214, opt:{droop:.12}, note:"Vivid scarlet-orange flowers that hold their colour, on a full, basal-branching plant."}]
+]);
+group({...ECH, sci:"Rudbeckia", zone:[5,9], bloom:["07-10","10-01"], foliage:0x5f7a4a, flower2:0x2a1a10, opt:{droop:.12, tall:.8, eye:.24, rays:13}}, [
+  ["Black-eyed Susan 'American Gold Rush'", 2.1, 3.3, 0xF6BC10, {sci:"Rudbeckia 'American Gold Rush'", zone:[4,9], opt:{leaf:"lance", droop:.08, flowerSize:.26}, note:"Perennial Plant of the Year 2023. Gold daisies for months over narrow, hairy leaves that shrug off leaf spot."}]
+]);
+group({...ECH, sci:"Leucanthemum × superbum", zone:[5,9], bloom:["06-20","09-01"], foliage:0x2f5a2e, flower2:0xE0B428, winter:"dormant"}, [
+  ["Shasta Daisy 'Banana Cream II'", 1.75, 1.75, [0xF6E45A, 0xF6EEA0, 0xF8F6E6], {sci:"Leucanthemum × superbum 'Banana Cream II'", opt:{droop:0, leaf:"daisy", rays:20, rings:2, eye:.3, tall:.45}, note:"Lemon buds open butter yellow and age to creamy white, all on the plant at once."}]
+]);
+group({...ECH, opt:{droop:.08, leaf:"lance", tall:.5}}, [
+  ["False Sunflower 'Tuscan Gold'", 2.75, 2, 0xF2AE10, {sci:"Heliopsis helianthoides 'Inhelsodor'", sun:FULL, zone:[4,9], flower2:0xB87A10, bloom:["06-25","09-10"], note:"Golden yellow daisies all summer on a sturdy native that needs no staking."}]
+]);
+
+/* -------------------------------------------------- hardy hibiscus, anemones, spires */
+const HIB = {model:"hibiscus", cat:"perennial", sci:"Hibiscus", sun:FULL, zone:[4,9], bloom:["07-25","09-25"], foliage:0x3a5a30, stem:0x5a5a34, flower2:0xB0102E, winter:"dormant",
+             note:"Dinner-plate flowers from midsummer into fall. Dies to the ground in winter and comes up late, then grows to the size of a shrub."};
+group(HIB, [
+  ["Hardy Hibiscus 'Berry Awesome'", 4, 4.5, 0xC878C0, {note:"Seven-inch ruffled lavender-pink flowers with a cherry red eye. Dies back in winter and comes up late."}],
+  ["Hardy Hibiscus 'Cherry Choco Latte'", 4, 4.2, 0xF4D8DE, {foliage:0x46402c, flower2:0xC01440, note:"White flowers veined and edged in pink round a deep red eye, eight or nine inches across, over bronze-green leaves."}],
+  ["Hardy Hibiscus 'Evening Rose'", 4, 4.5, 0xD8287A, {foliage:0x2e1f24, flower2:0x9a0a3a, note:"Hot pink flowers up to eight inches across on near-black foliage."}],
+  ["Hardy Hibiscus 'Holy Grail'", 4.25, 4.75, 0xB01222, {foliage:0x2a1a20, flower2:0x6a0814, note:"Deep red, nine-inch flowers on near-black foliage."}],
+  ["Hardy Hibiscus 'French Vanilla'", 4, 4, 0xF6ECC4, {foliage:0x46633a, flower2:0xC01A30, note:"Custard yellow buds open to creamy, ruffled eight-inch flowers with a red eye."}],
+  ["Hardy Hibiscus 'Perfect Storm'", 3, 4.5, 0xF6E4E6, {foliage:0x2e1c28, flower2:0xB81038, note:"A compact one: white to pale pink flowers with a red eye that rays outward, over dark maple-shaped leaves."}],
+  ["Hardy Hibiscus 'Valentine's Crush'", 5, 3.7, 0xD0102A, {foliage:0x3c4a30, flower2:0x8a0a1c, note:"True red, overlapping petals in flowers seven or eight inches wide."}]
+]);
+const ANE = {model:"anemone", cat:"perennial", sci:"Anemone × hybrida", sun:FP, zone:[4,8], bloom:["08-15","10-10"], foliage:0x3f6a38, flower2:0xE8B428, winter:"dormant",
+             note:"Flowers dance on wiry stems in late summer and fall, over a mound of lobed leaves. Likes moist soil and afternoon shade."};
+group(ANE, [
+  ["Japanese Anemone 'Honorine Jobert'", 3.5, 2.5, 0xF8F7F2, {sci:"Anemone × hybrida 'Honorine Jobert'", opt:{flowerSize:.24, mound:.42}, note:"The heirloom white, in gardens since 1858: pure, rounded flowers with gold stamens, high above the leaves."}],
+  ["Japanese Anemone 'Curtain Call Deep Rose'", 1.6, 1.75, 0xD83A80, {sci:"Anemone 'Curtain Call Deep Rose'", opt:{double:true, flowerSize:.2}, note:"Semi-double deep rose flowers on a compact plant that needs no staking."}],
+  ["Japanese Anemone 'Fall in Love Sweetly'", 2, 2.2, 0xE88AB0, {sci:"Anemone 'Fall in Love Sweetly'", opt:{double:true, flowerSize:.22}, note:"Large, semi-double rose-pink flowers in late summer and fall."}]
+]);
+const SPR = {model:"spires", cat:"perennial", sun:FP, zone:[4,8], bloom:["06-05","07-10"], foliage:0x4a7436, winter:"dormant"};
+group(SPR, [
+  ["Foxglove 'Candy Mountain'", 3.8, 1.75, 0xD85A94, {zone:[4,9], sci:"Digitalis purpurea 'Candy Mountain'", flower2:0xF4D8E0, opt:{form:"bells"}, note:"Thick spires of rosy pink bells that face up and out, so the freckles inside show. Poisonous if eaten."}],
+  ["Foxglove 'Dalmatian Purple'", 2.4, 1.35, 0xA048A8, {zone:[4,9], sci:"Digitalis purpurea 'Dalmatian Purple'", flower2:0xF0DCEE, opt:{form:"bells"}, note:"Lavender-purple bells with a freckled white throat, on a short plant that flowers in its first year. Poisonous if eaten."}],
+  ["Lupine 'Westcountry Red Rum'", 2.75, 2, 0xC01A30, {zone:[3,9], sci:"Lupinus polyphyllus 'Red Rum'", flower2:0xD83A48, foliage:0x4f8038, opt:{form:"peas"}, note:"Dense, deep red spires over leaves like open hands. Likes cool summers and soil that drains."}]
+]);
+group({...SPR, model:"thistle", sun:FULL, zone:[3,8], bloom:["07-01","08-25"], winter:"standing"}, [
+  ["Globe Thistle 'Blue Glow'", 3.75, 2.25, 0x5468C0, {sci:"Echinops bannaticus 'Blue Glow'", foliage:0x6f8a6c, stem:0x9aa898, opt:{head:"burr", headSize:.2}, note:"Steel blue balls on silver stems above thistle leaves. Bees love them, deer do not, and they dry well."}],
+  ["Sea Holly 'Blue Glitter'", 2.9, 1.75, 0x5a6ac8, {sci:"Eryngium planum 'Blue Glitter'", zone:[4,8], foliage:0x5f8068, stem:0x6a78b8, opt:{head:"ruff", headSize:.17}, note:"Swarms of small, spiny blue cones on steel blue stems. Thrives in heat and poor, dry soil."}]
+]);
+group({model:"lavender", cat:"perennial", sci:"Lavandula", sun:FULL, zone:[4,8], foliage:0x7a9678, winter:"evergreen", winterFoliage:0x8a9488}, [
+  ["Lavender 'Phenomenal'", 2.1, 2.9, 0x7A68C4, {zone:[4,9], sci:"Lavandula × intermedia 'Niko'", bloom:["06-25","08-20"], opt:{spike:.28}, note:"The one to try in the cold: proven through harsh winters and humid summers, with tall lavender-purple wands. Needs sharp drainage."}],
+  ["Lavender 'Sweet Romance'", 1.25, 1.35, 0x5A3EA8, {sci:"Lavandula angustifolia 'Kerlavangem'", zone:[5,9], bloom:["06-15","08-25"], foliage:0x6f9070, note:"A compact English lavender with a long season of rich purple flowers. Needs sharp drainage."}]
+]);
+
+/* --------------------------------------------------------------- more spikes */
+group(SAL, [
+  ["Salvia 'Pink Profusion'", 1.25, 1.5, 0xE07AA8, {sci:"Salvia nemorosa 'Pink Profusion'", zone:[3,8], bloom:["05-28","08-01"], note:"Rose pink spikes in such numbers that they hide the leaves, and again after a trim."}],
+  ["Salvia 'Violet Profusion'", 1.25, 1.5, 0x5A3EB0, {sci:"Salvia nemorosa 'Violet Profusion'", zone:[3,8], bloom:["05-28","08-01"], note:"Violet-blue spikes packed onto a low, wide plant."}],
+  ["Salvia 'Color Spires Pink Dawn'", 1.9, 1.9, 0xE08AB4, {sci:"Salvia 'Pink Dawn'", zone:[3,8], note:"Soft pink spikes that open from darker calyces; bushy, and quick to rebloom when cut back."}],
+  ["Salvia 'Color Spires Crystal Blue'", 1.75, 1.9, 0x8AACE4, {sci:"Salvia nemorosa 'Crystal Blue'", zone:[3,8], note:"The first perennial salvia in true sky blue."}],
+  ["Salvia 'Color Spires Violet Riot'", 1.9, 1.9, 0x5238A8, {sci:"Salvia nemorosa 'Violet Riot'", zone:[3,8], note:"Thick, violet-blue spikes on a full, wide mound."}],
+  ["Speedwell 'Magic Show Pink Potion'", 1.4, 1.5, 0xE06AA8, {sci:"Veronica 'Pink Potion'", bloom:["06-10","08-01"], foliage:0x4a7436, opt:{density:"tight", spike:.62}, note:"Slim, baby pink candles from early summer over a tidy mat of glossy leaves."}],
+  ["Hummingbird Mint 'Mango Tango'", 1.4, 1.6, 0xF09A62, {sci:"Agastache 'Mango Tango'", zone:[6,9], bloom:["06-25","10-01"], foliage:0x7f9a78, stem:0xa06a5a, opt:{density:"loose"}, note:"Bright orange tubes with rosy calyces on airy stems, all summer. Hummingbirds work it constantly. Needs good drainage."}],
+  ["Catmint 'Cat's Pajamas'", 1.15, 1.6, 0x6A64C8, {sci:"Nepeta 'Cat's Pajamas'", sun:FP, zone:[3,8], bloom:["05-20","08-25"], foliage:0x7f9878, stem:0x6a5a80, opt:{density:"loose"}, note:"Flowers from the ground to the tips two or three weeks before other catmints, and never splits open."}],
+  ["Catmint 'Cat's Meow'", 1.6, 2.5, 0x7C74D0, {sci:"Nepeta × faassenii 'Cat's Meow'", sun:FP, zone:[3,8], bloom:["05-28","09-05"], foliage:0x8a9c80, opt:{density:"loose"}, note:"A dense, upright mound that stays tidy, hidden in violet-blue for months."}]
+]);
+
+/* ------------------------------------------------------------ more tall clumps */
+group({...TALL, sci:"Monarda didyma", zone:[4,9], bloom:["07-01","08-20"], opt:{head:"shag"}, note:"A dwarf bee balm, no taller than a foot, with good mildew resistance."}, [
+  ["Bee Balm 'Pardon My Lavender'", 1.35, 1.2, 0xB088D8, {zone:[4,8], sci:"Monarda 'Pardon My Lavender'", note:"Lavender, shaggy flowers on a foot-high plant with good mildew resistance."}],
+  ["Bee Balm 'Pardon My Pink'", .95, 1.2, 0xE0589A, {zone:[4,8], sci:"Monarda 'Pardon My Pink'", note:"Fuchsia pink, shaggy flowers on a foot-high plant with good mildew resistance."}],
+  ["Bee Balm 'Pardon My Purple'", .95, 1.2, 0xA02C90, {zone:[4,8], sci:"Monarda 'Pardon My Purple'", note:"Fuchsia purple, shaggy flowers on a foot-high plant with good mildew resistance."}]
+]);
+group({...TALL, sci:"Phlox paniculata", zone:[3,8], bloom:["07-15","09-10"], opt:{head:"dome"}}, [
+  ["Garden Phlox 'Luminary Ultraviolet'", 2.6, 2.75, 0xA0389A, {sci:"Phlox paniculata 'Ultraviolet'", foliage:0x35582c, note:"Dark magenta-purple domes over very dark, mildew-resistant leaves."}],
+  ["Garden Phlox 'Luminary Backlight'", 2.6, 2, 0xF8F8F4, {sci:"Phlox paniculata 'Backlight'", foliage:0x35582c, note:"Pure white domes over very dark, mildew-resistant leaves."}],
+  ["Garden Phlox 'Luminary Opalescence'", 2.6, 2.2, 0xF4C8D8, {sci:"Phlox paniculata 'Opalescence'", flower2:0xE07AA4, foliage:0x35582c, note:"Light pink domes, each flower with a darker pink eye, over mildew-resistant leaves."}]
+]);
+group({...TALL, sci:"Phlox", zone:[4,8], bloom:["06-10","08-25"], foliage:0x3f6e34, opt:{head:"dome", headSize:.46}}, [
+  ["Phlox 'Opening Act White'", 1.9, 1.7, 0xF8F8F4, {note:"Flowers a month before garden phlox and again through summer, on glossy leaves that stay clean."}],
+  ["Phlox 'Opening Act Pink-a-Dot'", 1.75, 2.5, 0xF0B4D0, {flower2:0xC83A8A, note:"Light pink with a dark pink eye, a month before garden phlox, on glossy leaves that stay clean."}],
+  ["Phlox 'Cloudburst'", 2.3, 3.3, 0xC88AD0, {flower2:0x9A3AA8, note:"A cloud of light lavender-purple flowers with pink eyes that covers the plant for weeks."}]
+]);
+group(TALL, [
+  ["Joe Pye Weed 'Little Joe'", 3.75, 2.75, 0xC08AAE, {sci:"Eutrochium dubium 'Little Joe'", zone:[3,9], bloom:["08-01","09-20"], winter:"standing", stem:0x6a3a4a, opt:{head:"corymb", headSize:.72, headDome:.3, sprays:7}, note:"The knee-to-chest-high Joe Pye: dusky lavender-pink domes covered in butterflies."}],
+  ["Blue Star 'Storm Cloud'", 2.25, 3.25, 0xB4C6EC, {sci:"Amsonia tabernaemontana 'Storm Cloud'", zone:[4,9], bloom:["05-15","06-12"], foliage:0x3a5c38, stem:0x22201e, fall:0xd8b83a, winter:"dormant", opt:{head:"dome", headTex:"flower:stars", headSize:.36}, note:"Clusters of periwinkle-blue stars on near-black spring stems. A wide, long-lived native clump, gold in fall."}],
+  ["Jacob's Ladder 'Heaven Scent'", 1.75, 1.6, 0x6A6ED0, {sci:"Polemonium 'Heaven Scent'", sun:PS, zone:[3,7], bloom:["05-15","06-20"], foliage:0x46643a, flower2:0xF0E0A0, winter:"dormant", opt:{head:"dome", headSize:.34, headTex:"flower:cups", leaf:"ferny"}, note:"Clusters of blue cups, scented like grapes, over ferny leaves that open dark purple. For shade."}],
+  ["Yarrow 'Firefly Peach Sky'", 2.8, 2.4, [0xF08A62, 0xF2B486, 0xF4D8A8], {sci:"Achillea 'Peach Sky'", sun:FULL, zone:[3,8], bloom:["06-10","08-10"], foliage:0x6a8a5c, winter:"standing", opt:{head:"corymb", headSize:.42, headDome:.06, sprays:5, leaf:"ferny"}, note:"Flat heads open apricot and fade to soft yellow, over ferny leaves. Loves sun and poor soil."}],
+  ["Yarrow 'Firefly Diamond'", 2.25, 2.75, 0xF8F7F0, {sci:"Achillea 'Diamond'", sun:FULL, zone:[3,8], bloom:["06-10","08-10"], foliage:0x6a8a5c, winter:"standing", opt:{head:"corymb", headSize:.42, headDome:.06, sprays:5, leaf:"ferny"}, note:"Pure white flat heads over ferny leaves, on stems that stand up. Loves sun and poor soil."}],
+  ["Sedum 'Rock 'N Grow Back in Black'", 2, 2.5, [0xE0C0B0, 0xB04A58, 0x7a2a30], {sci:"Hylotelephium 'Back in Black'", sun:FULL, zone:[3,9], bloom:["08-15","10-05"], foliage:0x30181f, stem:0x3a1a24, winter:"standing", opt:{head:"corymb", headSize:.44, headDome:.18, sprays:6, leaf:"fleshy"}, note:"Near-black succulent leaves under cream and red flower heads."}],
+  ["Sedum 'Rock 'N Round Pure Joy'", 1, 1.9, [0xF0CCD4, 0xE89AB4, 0xB0606A], {sci:"Hylotelephium 'Pure Joy'", sun:FULL, zone:[3,9], bloom:["08-15","09-25"], foliage:0x86a47c, winter:"standing", opt:{head:"corymb", headSize:.62, headDome:.2, sprays:5, leaf:"fleshy"}, note:"A low, perfectly round mound that disappears under soft pink flowers."}],
+  ["Sedum 'Rock 'N Grow Coraljade'", 1.45, 2.3, [0xF4C8B4, 0xF08A78, 0xB05a4a], {sci:"Hylotelephium 'Coraljade'", sun:FULL, zone:[3,9], bloom:["08-25","10-10"], foliage:0x5f8a5a, winter:"standing", opt:{head:"corymb", headSize:.46, headDome:.18, sprays:6, leaf:"fleshy"}, note:"Coral-peach flower heads over jade green leaves, late in the season."}]
+]);
+
+/* ------------------------------------------------- more daylilies and false indigos */
+group({model:"daylily", cat:"perennial", sci:"Hemerocallis", sun:FP, zone:[3,9], bloom:["06-28","08-12"], foliage:0x5c8238, flower2:0xD8D23A}, [
+  ["Daylily 'Ruby Spider'", 2.9, 2, 0xB81E28, {sci:"Hemerocallis 'Ruby Spider'", flower2:0xF2B81E, opt:{flowerSize:.66}, note:"Huge ruby red flowers, nine inches across, with a sunburst of gold in the throat."}],
+  ["Daylily 'Going Bananas'", 1.75, 2, 0xF6E25A, {sci:"Hemerocallis 'Going Bananas'", bloom:["06-15","08-25"], flower2:0xD8D84A, note:"Lemon yellow, lightly scented and always in flower: the improved Happy Returns."}],
+  ["Daylily 'Primal Scream'", 2.75, 2, 0xF06A14, {sci:"Hemerocallis 'Primal Scream'", flower2:0xE0B01E, opt:{flowerSize:.6}, note:"Glittering tangerine flowers up to eight inches across, twisted and ruffled."}],
+  ["Daylily 'Lake of Fire'", 2, 2, 0xE8481A, {sci:"Hemerocallis 'Lake of Fire'", flower2:0xF2C22E, note:"Ruffled, glowing orange-red flowers with a darker eye and a gold throat."}],
+  ["Daylily 'Storm Shelter'", 2, 2, 0xC088B8, {sci:"Hemerocallis 'Storm Shelter'", flower2:0x6a2a5a, note:"Mauve flowers with a deep purple eye and a matching ruffled edge."}]
+]);
+group({...PEO, sci:"Baptisia", zone:[4,9], bloom:["05-28","06-25"], foliage:0x6f8f7a, fall:null, winter:"standing",
+       opt:{head:"spike", leafTex:"leaf:small"}, note:"Lupine-like spikes over a blue-green, shrub-like clump that never needs staking."}, [
+  ["False Indigo 'Sparkling Sapphires'", 2.75, 3, 0x4A48B8, {sci:"Baptisia 'Sparkling Sapphires'", note:"Vivid violet-blue spikes on a compact clump."}],
+  ["False Indigo 'Pink Lemonade'", 3.75, 4.25, [0xF2DC7A, 0xE8B0A0, 0xC07AA0], {sci:"Baptisia 'Pink Lemonade'", stem:0x4a4048, note:"Soft yellow flowers age to raspberry pink on charcoal stems, both colours at once."}],
+  ["False Indigo 'Pink Truffles'", 4.1, 3.75, 0xDC9AC0, {sci:"Baptisia 'Pink Truffles'", flower2:0xF2E0A8, note:"Clear light pink flowers with a pale yellow keel, lightening to lavender."}],
+  ["False Indigo 'Cherries Jubilee'", 2.75, 3, [0x7A2A24, 0xA8502A, 0xD8A030], {sci:"Baptisia 'Cherries Jubilee'", flower2:0xE8B43A, note:"Maroon and yellow flowers that age to gold, with ornamental seed pods after."}]
+]);
+
+/* ------------------------------------------------------ shade: hostas and their company */
+group({model:"hosta", cat:"perennial", sci:"Hosta", sun:PS, zone:[3,9], bloom:["07-05","08-05"], foliage:0x3f6b3a, fall:0xc7a646, symbol:"foliage"}, [
+  ["Hosta 'Empress Wu'", 4, 5.5, 0xC9B8E6, {foliage:0x3f6e46, opt:{mound:.78, leaf:1.5, wide:.8, bend:.8}, note:"The giant of giants: a blue-green mound four feet tall with leaves over two feet long."}],
+  ["Hosta 'Autumn Frost'", 1, 2, 0xC9B8E6, {foliage:0x6c8f98, foliage2:0xE8DC6A, opt:{mound:.72, leaf:.48, wide:.72, variegation:"edge"}, note:"Frosty blue leaves with wide, bright yellow margins that fade to cream."}],
+  ["Hosta 'Waterslide'", 1.25, 2.65, 0xB8A0DC, {foliage:0x6a8d96, opt:{mound:.7, leaf:.56, wide:.42, fold:.42, bend:1.1}, note:"Long, ruffled, dusty blue leaves that ripple at the edges."}],
+  ["Hosta 'Coast to Coast'", 2.75, 3.2, 0xC9B8E6, {foliage:0xC0C444, sun:ANY, opt:{mound:.74, leaf:.95, wide:.82, fold:.34}, note:"Big, puckered gold leaves that glow in shade."}],
+  ["Hosta 'Wheee!'", 1.5, 2.3, 0xB8A0DC, {foliage:0x4f7f3c, foliage2:0xF2ECC8, opt:{mound:.68, leaf:.5, wide:.46, variegation:"edge", fold:.4}, note:"Extremely ruffled green leaves with cream edges that ruffle all the way down the stalk."}],
+  ["Hosta 'Diamond Lake'", 2.1, 4, 0xC9B8E6, {foliage:0x64868e, opt:{mound:.76, leaf:.74, wide:.8, fold:.34}, note:"Thick, heart-shaped, wavy-edged blue leaves."}],
+  ["Hosta 'Hudson Bay'", 3.1, 5.2, 0xC9B8E6, {foliage:0x4f7f78, foliage2:0xEFEBC8, opt:{mound:.72, leaf:.95, wide:.78, variegation:"centre"}, note:"Cream centres, apple green streaks and wide blue edges on big, thick leaves."}],
+  ["Hosta 'Seducer'", 2.1, 3, 0xC9B8E6, {foliage:0x3f6e36, foliage2:0xE0CE4A, opt:{mound:.74, leaf:.68, wide:.72, variegation:"edge"}, note:"Shiny green leaves with wide gold edges that fade to cream, and red-speckled stalks."}],
+  ["Brunnera 'Jack of Diamonds'", 1.3, 2.3, 0x7AA8E8, {sci:"Brunnera macrophylla 'Jack of Diamonds'", zone:[3,8], bloom:["04-25","05-28"], foliage:0xB4C4B8, foliage2:0x3f6a40, flower2:0xF4F0D0, winter:"dormant", fall:null, opt:{leafTex:"leaf:heart+frost", mound:.7, leaf:.56, wide:.94, wand:"forget", fold:.16}, note:"Huge, overlapping silver hearts netted in green, with sky blue forget-me-nots in spring. Deer and rabbits pass it by."}],
+  ["Brunnera 'Queen of Hearts'", 1.4, 2.8, 0x7AA8E8, {sci:"Brunnera macrophylla 'Queen of Hearts'", zone:[3,8], bloom:["04-25","05-28"], foliage:0xBCCABE, foliage2:0x3f6a40, flower2:0xF4F0D0, winter:"dormant", fall:null, opt:{leafTex:"leaf:heart+frost", mound:.7, leaf:.62, wide:.86, wand:"forget", fold:.16}, note:"The widest of the silver brunneras: large frosted hearts edged in green, blue flowers in spring."}]
+]);
+group({model:"heuchera", cat:"perennial", sci:"Heuchera", sun:PS, zone:[4,9], bloom:["06-15","08-10"], foliage:0x4a2530, stem:0x6a4038, winter:"evergreen", symbol:"foliage"}, [
+  ["Coral Bells 'Silver Gumdrop'", 1, 1.35, 0xE86A9A, {sci:"Heuchera 'Silver Gumdrop'", foliage:0x6a5a66, foliage2:0xC4C0CC, opt:{silver:true}, note:"Small, shiny silver leaves over rose-purple, with plenty of hot pink flowers."}],
+  ["Coral Bells 'Wildberry'", 1.1, 1.75, 0xF0B0C0, {sci:"Heuchera 'Wildberry'", foliage:0x5c1e4c, foliage2:0x7e3a68, opt:{silver:true}, note:"Vivid, glossy purple leaves and rosy pink flowers on dark stems."}],
+  ["Coral Bells 'Wild Rose'", 1.2, 1.75, 0xE0708E, {sci:"Heuchera 'Wild Rose'", foliage:0x54304a, foliage2:0x9a5a7c, opt:{silver:true}, note:"Bright rosy purple leaves with charcoal veins and rose-pink flowers, on a big, tough plant."}],
+  ["Coral Bells 'Apple Twist'", 1, 1.75, 0xF4F0E0, {sci:"Heuchera 'Apple Twist'", foliage:0xA8BE4A, foliage2:0xD8DCA0, opt:{silver:true}, note:"Ruffled apple green and yellow leaves with silver shading and red veins."}],
+  ["Coral Bells 'Cherry Truffles'", .9, 2.2, 0xF2C8D0, {sci:"Heuchera 'Cherry Truffles'", foliage:0x6a1c2a, note:"Ruffled cherry red leaves that darken to mahogany, showing off their bright undersides."}],
+  ["Coral Bells 'Spearmint'", 1, 2.2, 0xE88AB0, {sci:"Heuchera 'Spearmint'", foliage:0x4f7f5c, foliage2:0xB4CCB8, opt:{silver:true}, note:"Mint green leaves frosted silver, with light pink flowers in quantity."}],
+  ["Coral Bells 'Peachberry Ice'", 1.1, 2.5, 0xF4E8DC, {sci:"Heuchera 'Peachberry Ice'", foliage:0xC88A52, foliage2:0xB8605a, opt:{silver:true}, note:"Apricot-orange, ruffled leaves with hot pink undersides and a silver overlay."}],
+  ["Foamy Bells 'Eye Spy'", .9, 1.6, 0xF2A8B8, {sci:"× Heucherella 'Eye Spy'", bloom:["05-25","07-10"], foliage:0xB4C844, foliage2:0x8a2430, opt:{leafTex:"leaf:maple+heart", mound:.6}, note:"Chartreuse, maple-shaped leaves with a dark red heart along the veins, and light pink flowers."}],
+  ["Foamy Bells 'Red Rover'", .9, 1.9, 0xF4F0E6, {sci:"× Heucherella 'Red Rover'", bloom:["05-25","07-10"], foliage:0xB05a34, foliage2:0x6a1c20, opt:{leafTex:"leaf:maple+heart", mound:.6}, note:"Deeply cut leaves in coppery red with darker veins, olive-green by late summer."}]
+]);
+group({model:"columbine", cat:"perennial", sci:"Dicentra", sun:PS, zone:[3,9], bloom:["05-08","06-20"], foliage:0x6f8f6a, opt:{wand:"hearts", mound:.62}}, [
+  ["Bleeding Heart 'Gold Heart'", 2, 2.75, 0xE0568A, {sci:"Lamprocapnos spectabilis 'Gold Heart'", flower2:0xF8EEF0, foliage:0xCBCE48, opt:{wand:"hearts", mound:.72}, note:"The old-fashioned bleeding heart with gold leaves on peach stems. Goes dormant in summer heat."}],
+  ["Bleeding Heart 'Pink Diamonds'", 1.25, 1.5, 0xE88AA8, {sci:"Dicentra 'Pink Diamonds'", bloom:["05-15","08-15"], foliage:0x7f9f9a, flower2:0xF6E6EC, note:"Fringed, glowing pink hearts over ferny blue-grey leaves from spring through summer. Takes more sun than most."}]
+]);
+group({model:"astilbe", cat:"perennial", sci:"Astilbe", sun:PS, zone:[4,9], bloom:["06-15","07-15"], foliage:0x3f6a34, winter:"standing"}, [
+  ["Astilbe 'Bridal Veil'", 2.3, 2, 0xF6F4EA, {sci:"Astilbe × arendsii 'Brautschleier'", opt:{arching:true}, note:"Airy, arching white plumes that age to cream, over glossy leaves."}],
+  ["Astilbe 'Peach Blossom'", 1.9, 1.5, 0xF2B4B4, {sci:"Astilbe × japonica 'Peach Blossom'", note:"Full, soft salmon-pink plumes, early in the astilbe season."}],
+  ["Astilbe 'Dark Side of the Moon'", 1.8, 2.3, 0xB04A90, {sci:"Astilbe 'Dark Side of the Moon'", bloom:["07-01","08-05"], foliage:0x3a2420, stem:0x4a2428, note:"Chocolate-brown, deeply veined leaves and rosy purple plumes."}],
+  ["Goatsbeard 'Chantilly Lace'", 2.6, 3.4, 0xF4F0DC, {sci:"Aruncus 'Chantilly Lace'", zone:[3,7], bloom:["06-10","07-10"], foliage:0x4a7a3a, opt:{arching:true}, note:"Masses of lacy cream plumes over a broad, ferny mound. A sturdier, more sun-tolerant stand-in for astilbe."}],
+  ["Painted Fern 'Crested Surf'", 1.6, 2.5, null, {sci:"Athyrium niponicum 'Crested Surf'", zone:[3,8], foliage:0x93a99c, foliage2:0x5a2438, stem:0x5a2438, winter:"dormant", opt:{plumes:false, low:true}, note:"Silver-green fronds with forked, crested tips on burgundy stems. Spreads slowly in moist shade."}]
+]);
+
+/* --------------------------------------------------------------- more cushions */
+group(CUSH, [
+  ["Artemisia 'Silver Mound'", 1, 1.5, null, {sci:"Artemisia schmidtiana 'Silver Mound'", sun:FULL, zone:[4,10], foliage:0x9AAE9E, symbol:"foliage", winter:"dormant", opt:{whorl:"-silk", leaf:.1, mound:1}, note:"A silky, silver cushion of thread-fine leaves for hot, dry spots. Shear it if it opens in the middle."}],
+  ["Coreopsis 'Zagreb'", 1.35, 1.5, 0xF4C81C, {sci:"Coreopsis verticillata 'Zagreb'", sun:FULL, zone:[3,9], bloom:["06-10","08-31"], flower2:0xD8981A, opt:{whorl:"-fine", leaf:.12, flowerSize:.13, cover:.6, stand:.07, flower:"daisy", flowerTex:"flower:daisy8"}, note:"Bright gold stars all summer over thread-fine leaves. Tougher and more upright than Moonbeam."}],
+  ["Coreopsis 'Uptick Yellow & Red'", 1.1, 1.2, 0xF6D42A, {sci:"Coreopsis 'Baluptowed'", sun:FULL, zone:[4,9], bloom:["06-05","09-25"], flower2:0xB01E1E, opt:{leaf:.13, whorl:"-lance", flowerSize:.2, cover:.5, stand:.1, flower:"daisy", flowerTex:"flower:tickseed"}, note:"Large yellow flowers with a red ring round the eye, for months, on a mildew-resistant plant."}],
+  ["Coreopsis 'Uptick Gold & Bronze'", 1.1, 1.2, 0xF2B418, {sci:"Coreopsis 'Baluptgonz'", sun:FULL, zone:[4,9], bloom:["06-05","09-25"], flower2:0x9a3a1a, opt:{leaf:.13, whorl:"-lance", flowerSize:.2, cover:.5, stand:.1, flower:"daisy", flowerTex:"flower:tickseed"}, note:"Large gold flowers with a bronze-red ring, for months, on a mildew-resistant plant."}],
+  ["Coreopsis 'Li'l Bang Daybreak'", .95, 1.35, 0xC8321E, {sci:"Coreopsis 'Daybreak'", sun:FULL, zone:[5,9], bloom:["06-10","09-25"], flower2:0xF0A82A, opt:{whorl:"-fine", leaf:.12, flowerSize:.15, cover:.55, stand:.06, flower:"daisy", flowerTex:"flower:daisy8-tip"}, note:"Red-orange petals tipped in gold on a dwarf mound that blooms until fall."}],
+  ["Geranium 'Boom Chocolatta'", 2, 2.5, 0x6A62C8, {sci:"Geranium pratense 'Boom Chocolatta'", zone:[4,8], bloom:["06-01","07-20"], foliage:0x4a3430, flower2:0xD8D0F0, opt:{whorl:"-lobed", leaf:.17, mound:.7, flowerSize:.16, cover:.42, flowerTex:"flower:cranesbill", stand:.26, cup:-.3}, note:"Violet-blue saucers over dissected, bronze-chocolate leaves that keep their colour."}]
+]);
+group({...CUSH, sci:"Dianthus", sun:FULL, zone:[4,9], bloom:["06-01","07-20"], foliage:0x7f9f9c, winter:"evergreen", opt:{tuft:true, mound:.68, flowerSize:.16, cover:.42, stand:.13, flowerTex:"flower:pink"}}, [
+  ["Dianthus 'Paint the Town Fuchsia'", .6, 1.4, 0xE0308A, {sci:"Dianthus 'Paint the Town Fuchsia'", flower2:0xC01A6A, note:"Single, fringed fuchsia flowers over a dense glaucous blue mat; reblooms in fall."}],
+  ["Dianthus 'Paint the Town Magenta'", .6, 1.15, 0xD0207A, {sci:"Dianthus 'Paint the Town Magenta'", flower2:0xA01058, note:"Single, vivid magenta flowers over a blue mat that stands up to heat."}],
+  ["Dianthus 'Paint the Town Red'", .6, 1.35, 0xC81A32, {sci:"Dianthus 'Paint the Town Red'", flower2:0x8a0e20, note:"Single, bright red flowers over a dense blue-green mat."}],
+  ["Dianthus 'Paint the Town Fancy'", .6, 1.35, 0xF0A0C0, {sci:"Dianthus 'Paint the Town Fancy'", flower2:0xB01248, note:"Light pink flowers with a magenta eye and fringed edge over a blue-green mat."}],
+  ["Dianthus 'Fruit Punch Black Cherry Frost'", .65, 1.1, 0xA01428, {sci:"Dianthus 'Black Cherry Frost'", flower2:0xF0B0BC, opt:{flowerTex:"flower:rosette"}, note:"Semi-double, velvety black cherry flowers edged in pale pink, over steely blue leaves."}]
+]);
+
+/* --------------------------------------------------------------- more grasses */
+group({model:"grass", cat:"grass", sci:"Panicum virgatum", sun:FULL, zone:[4,9], foliage:0x6f8f45, winter:"standing", bloomLabel:"Plumes", bloom:["08-01","10-15"], opt:{form:"panic", foliage:.74, plume:.34}}, [
+  ["Switchgrass 'Cheyenne Sky'", 3, 1.6, 0xA05a5a, {sci:"Panicum virgatum 'Cheyenne Sky'", foliage:0x6a6a48, fall:0x8a1f2c, note:"A compact, narrow vase of blue-green that turns wine red from early summer, with purple seedheads."}],
+  ["Switchgrass 'Apache Rose'", 3.9, 2.4, 0xC08A8a, {sci:"Panicum virgatum 'Apache Rose'", foliage:0x7c9382, fall:0xC07a5a, note:"Stiff grey-green blades blushed rose at the tips by late summer, under rosy flowers."}],
+  ["Switchgrass 'Totem Pole'", 6, 2.5, 0xC8B094, {sci:"Panicum virgatum 'Totem Pole'", foliage:0x6f8f84, fall:0xD8B84A, note:"A rigid, steel blue column, six feet tall, that doesn't flop, even in rich soil."}]
+]);
+group({model:"fountain", cat:"grass", sci:"Pennisetum setaceum", sun:FULL, zone:[9,11], winter:"dormant", bloomLabel:"Plumes"}, [
+  ["Purple Fountain Grass", 3.25, 2.75, 0xC89A98, {sci:"Pennisetum setaceum 'Rubrum'", k:"purple-fountain-grass", bloom:["07-01","10-20"], foliage:0x4a1c28, stem:0x8a5a58, opt:{form:"fox", foliage:.74, plume:.3}, note:"Burgundy blades under arching, rosy purple foxtails that fade to tan. Perennial only in zones 9 to 11; plant it each spring as an annual elsewhere."}]
+]);
+
 /* ==================================================================== SHRUBS */
 /* S1 — panicle hydrangeas. `flower` is what the cones age through. */
 const W0 = 0xF4F4EA;
@@ -345,7 +516,7 @@ group(WEI, [
   ["Weigela 'My Monet'", 1.5, 2, 0xE88AB0, {foliage:0x6f9a5a, foliage2:0xF2E6DC, opt:{leafTex:"leaf:ovate+edge"}, note:"A dwarf with green, cream and pink variegated leaves."}],
   ["Weigela 'Midnight Sun'", 1.25, 1.5, 0xE06A8A, {foliage:0xC8642A, fall:0xB8281E, opt:{sparse:true}, note:"A tiny mound of orange and red foliage."}],
   ["Forsythia 'Northern Gold'", 6, 6, 0xF2D21E, {sci:"Forsythia 'Northern Gold'", zone:[3,8], bloom:["04-25","05-12"], fall:0x8a7a3a, opt:{droop:.4, flowerSize:.21, flowerTex:"flower:four", cover:3.5, bareBloom:true}, note:"Golden-yellow flowers on bare branches, the first big show of spring. Bud-hardy in the north."}],
-  ["Azalea 'Fireflare Orange'", 4, 5, 0xF0641E, {sci:"Rhododendron × kosteranum 'FireDak'", zone:[3,8], sun:ANY, bloom:["05-15","06-01"], foliage:0x548238, fall:0xB8502A, opt:{droop:.08, flowerSize:.22, cover:2.6}, note:"NDSU's hardy deciduous azalea. Clusters of fire-orange flowers cover it in late May; yellow-orange to reddish-purple in fall. Wants acid soil."}],
+  ["Azalea 'Fireflare Orange'", 4, 5, 0xF0641E, {model:"azalea", flower2:0xC03A10, sci:"Rhododendron × kosteranum 'FireDak'", zone:[3,8], sun:ANY, bloom:["05-15","06-01"], foliage:0x548238, fall:0xB8502A, opt:{open:true, cover:.95}, note:"NDSU's hardy deciduous azalea. Clusters of fire-orange flowers cover it in late May; yellow-orange to reddish-purple in fall. Wants acid soil."}],
   ["Bridalwreath Spirea 'Renaissance'", 6, 6, 0xF7F7F2, {sci:"Spiraea × vanhouttei 'Renaissance'", zone:[3,8], bloom:["05-15","06-05"], foliage:0x5a8a5a, fall:0xC8642A, opt:{droop:.85, leafTex:"leaf:small", flowerSize:.25, flowerTex:"flower:umbel", cover:4.6}, note:"A fountain of branches smothered in white in late May."}],
   ["Diervilla 'Dark Mode'", 3.5, 3.5, 0xE6C83A, {sci:"Diervilla", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x2a1c20, fall:0x8a1c2a, opt:{flowerSize:.15, cover:.9}, note:"Near-black foliage with small yellow flowers. Tough, and takes shade."}]
 ]);
@@ -431,6 +602,180 @@ group({...BAR, model:"columnar", note:"A narrow exclamation point of coloured fo
   ["Buckthorn 'Fine Line'", 6, 2.5, null, {sci:"Frangula alnus 'Ron Williams'", sun:FP, zone:[2,7], foliage:0x4a7a3a, fall:0xD8B83A, opt:{fern:true}, note:"A feathery column of narrow leaves for hedges and tight corners."}]
 ]);
 
+/* ---------------------------------------------------------------- azaleas */
+/* Deciduous azaleas bred for cold (the University of Minnesota's Lights), an
+   early rhododendron or three, and the low evergreen azaleas of milder zones. */
+const AZA = {model:"azalea", cat:"shrub", sci:"Rhododendron", sun:FP, zone:[4,7], bloom:["05-18","06-05"], foliage:0x4f7d3a, stem:0x7a6550, winter:"bare",
+             opt:{open:true, cover:.95}, note:"A University of Minnesota azalea whose flower buds live through -30°F. Wants acid soil."};
+group(AZA, [
+  ["Azalea 'Mandarin Lights'", 5, 5, 0xF2601E, {sci:"Rhododendron 'Mandarin Lights'", flower2:0xC83A12, fall:0x8a3a3a, note:"Ball-shaped clusters of ruffled mandarin orange flowers, lightly scented. From the University of Minnesota; wants acid soil."}],
+  ["Azalea 'Rosy Lights'", 5, 6, 0xE8507C, {sci:"Rhododendron 'Rosy Lights'", flower2:0xC02A58, fall:0x8a3a4a, note:"Deep rose-pink, fragrant flowers that hide the whole bush in late May. From the University of Minnesota; wants acid soil."}],
+  ["Azalea 'Lemon Lights'", 5, 4, 0xF6D63A, {sci:"Rhododendron 'Lemon Lights'", flower2:0xE8A81E, fall:0x8a4a4a, note:"Clear lemon yellow with a deeper blotch, lightly scented. Wants acid soil."}],
+  ["Azalea 'Northern Hi-Lights'", 4, 5, 0xF6F0D8, {sci:"Rhododendron 'Northern Hi-Lights'", flower2:0xF2C22E, fall:0x7a3a4a, note:"Creamy white flowers, each with a bright yellow upper petal. Wants acid soil."}],
+  ["Azalea 'Candy Lights'", 4, 4, 0xF2A8BC, {sci:"Rhododendron 'Candy Lights'", flower2:0xF0C860, note:"Soft candy pink with a buttery blotch, and fragrant. Wants acid soil."}],
+  ["Azalea 'Orchid Lights'", 3, 3, 0xD88AC8, {sci:"Rhododendron 'Orchid Lights'", flower2:0xB84A98, fall:0xc8a83a, bloom:["05-12","05-30"], note:"The smallest and toughest of the Lights, hardy past zone 4: orchid pink, a week ahead of the rest. Wants acid soil."}],
+  ["Azalea 'Lilac Lights'", 4, 4, 0xC862B8, {sci:"Rhododendron 'Lilac Lights'", flower2:0x98307e, fall:0xc8a83a, bloom:["05-12","05-30"], note:"Vivid lilac-purple flowers spotted in fuchsia. Wants acid soil."}],
+  ["Azalea 'Electric Lights Red'", 5, 4, 0xE0281E, {sci:"Rhododendron 'Electric Lights Red'", flower2:0xB01818, foliage:0x48763a, opt:{plain:true}, note:"The first true red of the Lights azaleas, on an upright bush. Wants acid soil."}]
+]);
+group({...AZA, foliage:0x35582e, winter:"evergreen", winterFoliage:0x5a4038, opt:{open:false, big:true, cover:.62}, note:"An evergreen rhododendron. Wants acid soil and shelter from winter wind."}, [
+  ["Rhododendron 'PJM'", 5, 4, 0xC070C8, {sci:"Rhododendron 'PJM'", zone:[4,8], bloom:["04-28","05-15"], winterFoliage:0x4a2c34, opt:{truss:.38, cover:1, leafSize:.24, plain:true}, note:"The classic hardy rhododendron: lavender-pink in early spring over small leathery leaves that go mahogany for winter."}],
+  ["Rhododendron 'Black Hat'", 3, 3.1, 0xB85AB0, {sci:"Rhododendron 'NCRX2'", zone:[4,8], bloom:["05-01","05-20"], winterFoliage:0x2c1a24, opt:{truss:.34, cover:.9, leafSize:.26, plain:true}, note:"A PJM type whose leaves turn nearly black for winter, then set off purple-pink flowers in early spring."}],
+  ["Rhododendron 'Dandy Man Purple'", 6, 5, 0x8A5AC0, {sci:"Rhododendron 'RhodAy'", zone:[4,8], bloom:["05-15","06-05"], foliage:0x3a6a30, winterFoliage:0x3a5a30, flower2:0x4a2a6a, note:"Big trusses of purple flowers on a broad, heat- and cold-tolerant rhododendron."}]
+]);
+group({...AZA, zone:[7,9], foliage:0x3f6a34, winter:"evergreen", winterFoliage:0x4a4a34, opt:{open:false, cover:.72}, note:"A low evergreen azalea that flowers in spring and again from midsummer to fall. Not hardy in the north."}, [
+  ["Azalea 'Bloom-A-Thon Red'", 3.5, 3.5, 0xD0202E, {sci:"Rhododendron 'Bloom-A-Thon Red'", opt:{ruffle:true}, note:"Semi-double red flowers for weeks in spring, then again from midsummer to frost. Not hardy in the north."}],
+  ["Azalea 'Bloom-A-Thon White'", 2.75, 3, 0xF8F7F4, {sci:"Rhododendron 'Bloom-A-Thon White'", opt:{plain:true}, note:"Large white flowers in spring and again from midsummer to frost. Not hardy in the north."}],
+  ["Azalea 'Bloom-A-Thon Pink Double'", 3.5, 3.5, 0xF08AB0, {sci:"Rhododendron 'Bloom-A-Thon Pink Double'", opt:{ruffle:true}, note:"Ruffled, double pink flowers in spring and again from midsummer to frost. Not hardy in the north."}],
+  ["Azalea 'Bloom-A-Thon Lavender'", 4, 4, 0xB878D0, {sci:"Rhododendron 'Bloom-A-Thon Lavender'", note:"Large lavender flowers in spring and again from midsummer to frost. Not hardy in the north."}],
+  ["Azalea 'Perfecto Mundo Double Pink'", 2.75, 2.75, 0xF0A0BC, {sci:"Rhododendron 'Perfecto Mundo Double Pink'", opt:{ruffle:true}, note:"Ruffled, double soft pink flowers in spring and again from midsummer to frost, on a neat mound. Not hardy in the north."}]
+]);
+
+/* ---------------------------------------------------------------- roses */
+const ROSE = {model:"rose", cat:"shrub", sci:"Rosa", sun:FULL, zone:[4,9], bloom:["06-05","10-10"], foliage:0x3f6a34, stem:0x6a6a3a, winter:"bare", flower2:0xE8C040,
+              note:"A tough landscape rose that blooms until frost with no spraying or deadheading."};
+group(ROSE, [
+  ["Rose 'Oso Easy Double Red'", 4, 4, 0xC8142A, {sci:"Rosa 'Meipeporia'", opt:{petals:5, cover:.28}, note:"Full, true red roses all season on a tidy, disease-resistant shrub."}],
+  ["Rose 'Oso Easy Hot Paprika'", 2, 2, [0xF0402C, 0xF05A44, 0xF08A80], {sci:"Rosa 'FARROWRSP'", zone:[3,9], opt:{petals:1, headSize:.21, leafSize:.22, cover:.5}, note:"Glowing orange single roses that soften to coral and pink as they age. One of the hardiest roses there is."}],
+  ["Rose 'Oso Easy Italian Ice'", 2.5, 2.5, [0xF6DC72, 0xF4D2A0, 0xF2B4BC], {mix:[0xF2A4AC, 0xF4C890], sci:"Rosa 'Chewnicebell'", opt:{petals:3, headSize:.22, leafSize:.24, cover:.42}, note:"Soft yellow roses whose edges melt into pink."}],
+  ["Rose 'At Last'", 3, 3, [0xF28C44, 0xF2A468, 0xF2BC94], {sci:"Rosa 'Horcogjil'", foliage:0x35602e, opt:{petals:6, headSize:.3, cover:.26}, note:"Large, full, sweetly scented apricot-orange roses on a shrub as easy as any landscape rose."}],
+  ["Rose 'Oso Easy Lemon Zest'", 2.5, 2.5, 0xF6D63E, {sci:"Rosa 'CHEWHOCAN'", opt:{petals:3, headSize:.22, leafSize:.24, cover:.42}, note:"Canary yellow flowers that hold their colour instead of bleaching white."}],
+  ["Rose 'Oso Easy Mango Salsa'", 2.5, 2.5, [0xF05038, 0xF06650, 0xF08C80], {sci:"Rosa 'CHEWPERADVENTURE'", opt:{petals:4, headSize:.22, leafSize:.24, cover:.42}, note:"Salmon and mango pink, freely and all summer."}]
+]);
+
+/* ------------------------------------------------- rose of Sharon, butterfly bush */
+const ALT = {model:"althea", cat:"shrub", sci:"Hibiscus syriacus", sun:FULL, zone:[5,9], bloom:["07-05","09-25"], foliage:0x4a7436, stem:0x8a7a64, winter:"bare", flower2:0xB01E4A,
+             note:"Hibiscus flowers from midsummer into fall on an upright shrub that leafs out late."};
+group(ALT, [
+  ["Rose of Sharon 'Blue Chiffon'", 10, 8, 0x8E8AD8, {sci:"Hibiscus syriacus 'Notwoodthree'", opt:{ruffle:true}, note:"Sky-to-lavender blue flowers with a lacy centre."}],
+  ["Rose of Sharon 'White Chiffon'", 10, 8, 0xF7F7F4, {flower2:0xF2F0DC, opt:{ruffle:true}, note:"Pure white flowers with a fluffy centre that catches the evening light."}],
+  ["Rose of Sharon 'Pink Chiffon'", 10, 6, 0xF2B4CC, {zone:[5,8], sci:"Hibiscus syriacus 'JWNWOOD4'", opt:{ruffle:true}, note:"Clear light pink with a lacy, anemone-like centre."}],
+  ["Rose of Sharon 'Magenta Chiffon'", 10, 8, 0xC8388C, {sci:"Hibiscus syriacus 'Rwoods5'", flower2:0x8a1458, opt:{ruffle:true}, note:"Semi-double magenta flowers, the strongest colour of the Chiffons."}],
+  ["Rose of Sharon 'Azurri Blue Satin'", 10, 8, 0x7C7CD6, {sci:"Hibiscus syriacus 'DVPazurri'", flower2:0x8a1e5a, note:"Large, single blue flowers with a red-violet eye, and hardly any seed."}],
+  ["Rose of Sharon 'Sugar Tip'", 6, 5, 0xF4C2D0, {zone:[5,8], sci:"Hibiscus syriacus 'America Irene Scott'", foliage:0x6f9468, foliage2:0xF0ECD0, opt:{ruffle:true, cover:.24}, note:"Blue-green leaves edged in cream, with double light pink flowers. Seedless."}],
+  ["Rose of Sharon 'Purple Pillar'", 13, 4.5, 0xB070C0, {sci:"Hibiscus syriacus 'Gandini Santiago'", opt:{canes:1, slim:true, cover:.34}, note:"A flowering column: semi-double purple flowers with a red eye from the ground to the top."}],
+  ["Rose of Sharon 'White Pillar'", 13, 4.5, 0xF7F7F4, {sci:"Hibiscus syriacus 'Gandini van Aart'", flower2:0xF2F0DC, opt:{canes:1, ruffle:true, cover:.32}, note:"The same narrow column in ruffled, pure white."}],
+  ["Rose of Sharon 'Red Pillar'", 13, 4.5, 0xC83460, {sci:"Hibiscus syriacus 'GFNHSRP'", flower2:0x7a1030, opt:{canes:1, slim:true, cover:.34}, note:"The same narrow column in semi-double red."}],
+  ["Rose of Sharon 'Lil' Kim'", 4, 4, 0xF7F6F2, {sci:"Hibiscus syriacus 'Antong Two'", flower2:0xC01840, opt:{headSize:.32, cover:.26}, note:"Half the usual size: white flowers with a red eye that each last three days instead of one."}],
+  ["Rose of Sharon 'Lil' Kim Red'", 4, 4, 0xC8305E, {sci:"Hibiscus syriacus 'SHIMRR38'", flower2:0x7a0e2c, opt:{headSize:.32, cover:.26}, note:"A dwarf with long-lasting red flowers."}],
+  ["Rose of Sharon 'Lil' Kim Violet'", 4, 4, 0xC048C4, {sci:"Hibiscus syriacus 'SHIMRV24'", flower2:0xB01840, opt:{headSize:.32, cover:.26}, note:"A dwarf with violet flowers and a red eye."}]
+]);
+const BUD = {model:"butterflybush", cat:"shrub", sci:"Buddleia", sun:FULL, zone:[5,9], bloom:["07-01","10-05"], foliage:0x5c7f56, stem:0x8a7a60, winter:"bare", flower2:0xE89A3A,
+             note:"Long, honey-scented flower cones that butterflies crowd onto from midsummer to frost."};
+group(BUD, [
+  ["Butterfly Bush 'Pugster Blue'", 2, 2.75, 0x5A5CC8, {sci:"Buddleia 'SMNBDBT'", opt:{low:true, headSize:.5, fat:.16}, note:"Full-sized, true blue flowers on a plant two feet tall."}],
+  ["Butterfly Bush 'Pugster Amethyst'", 2, 2.5, 0x9A5CC8, {sci:"Buddleia 'SMNBDL'", opt:{low:true, headSize:.5, fat:.16}, note:"Full-sized amethyst purple flowers on a dwarf plant."}],
+  ["Butterfly Bush 'Pugster White'", 2, 2.5, 0xF6F6F2, {sci:"Buddleia 'SMNBDW'", opt:{low:true, headSize:.5, fat:.16}, note:"Full-sized white flowers on a dwarf plant."}],
+  ["Butterfly Bush 'Pugster Periwinkle'", 2, 2.5, 0x8A86E0, {sci:"Buddleia 'SMNBDO'", opt:{low:true, headSize:.5, fat:.16}, note:"Full-sized periwinkle flowers on a dwarf plant."}],
+  ["Butterfly Bush 'Pugster Pinker'", 2, 2.5, 0xE0489A, {sci:"Buddleia 'SMNBDB'", opt:{low:true, headSize:.5, fat:.16}, note:"Full-sized bright pink flowers on a dwarf plant."}],
+  ["Butterfly Bush 'Miss Molly'", 4.5, 4.5, 0xC81E6A, {note:"The nearest thing to a red butterfly bush: rich sangria pink. Seedless."}],
+  ["Butterfly Bush 'Miss Ruby'", 4.5, 4.5, 0xD82A86, {note:"Brilliant, rich pink flowers over silvery leaves. Seedless."}],
+  ["Butterfly Bush 'Miss Violet'", 4.5, 4.5, 0x6A2E9E, {note:"Dark purple-violet cones on a compact bush. Seedless."}],
+  ["Butterfly Bush 'Blue Chip'", 2.5, 2.75, 0x6E62CC, {sci:"Buddleia 'Blue Chip'", opt:{low:true, headSize:.48, cover:.24}, note:"The first dwarf butterfly bush: slim purple-blue cones on a low mound. Seedless."}],
+  ["Butterfly Bush 'Blue Chip Jr.'", 2, 2.25, 0x7264D0, {sci:"Buddleia 'Blue Chip Jr.'", opt:{low:true, headSize:.44, cover:.26}, note:"Blue Chip, smaller still and more silvery."}],
+  ["Butterfly Bush 'Pink Micro Chip'", 1.75, 1.75, 0xE070B0, {sci:"Buddleia 'Pink Micro Chip'", opt:{low:true, headSize:.34, cover:.3}, note:"The smallest of all, with little orchid pink cones."}],
+  ["Butterfly Bush 'Purple Haze'", 2.5, 3.5, 0x6A4AB8, {sci:"Buddleia 'Purple Haze'", opt:{low:true, headSize:.5, nod:.5}, note:"A wide, low pinwheel: dark purple-blue cones that arch out and down."}]
+]);
+
+/* -------------------------------------------------------- berries and spring bloom */
+group(VASE, [
+  ["Chokeberry 'Low Scape Mound'", 2, 2.5, 0xF6F4F0, {sci:"Aronia melanocarpa 'UCONNAM165'", sun:ANY, zone:[3,9], bloom:["05-10","05-30"], foliage:0x35602e, fall:0xC02A1E, opt:{low:true, head:"corymb", headSize:.2, cover:.4, leafSize:.27}, note:"A tough, glossy native mound for any soil: white flowers in spring, black berries in summer and hot red fall colour."}],
+  ["Chokeberry 'Ground Hug'", 1.1, 3, 0xF6F4F0, {sci:"Aronia melanocarpa 'UCONNAM012'", sun:ANY, zone:[3,9], bloom:["05-10","05-30"], foliage:0x35602e, fall:0xC02A1E, symbol:"foliage", opt:{low:true, head:"corymb", headSize:.18, cover:.3, leafSize:.24}, note:"The same native as a weed-proof groundcover: white flowers, black berries and red fall colour."}],
+  ["Sweetspire 'Little Henry'", 2.75, 3, 0xF6F6EE, {sci:"Itea virginica 'Sprich'", sun:ANY, zone:[5,8], bloom:["06-05","07-05"], foliage:0x4f8038, fall:0xB0242A, opt:{low:true, head:"spike", leaf:"lance", headSize:.42, headWide:.26, up:.05, cover:.38, leafSize:.34, weep:.2}, note:"Arching shoots end in fragrant white bottlebrushes that droop like fireworks. Long-lasting orange and garnet in fall."}],
+  ["Winterberry 'Berry Poppins'", 4, 4, 0xD81E1A, {sci:"Ilex verticillata 'FarrowBPop'", zone:[3,9], bloom:["09-10","12-31"], bloomLabel:"Red berries", spent:0xC81A18, winter:"heads", foliage:0x3a642e, fall:0xb8a03a, stem:0x6a5c50, opt:{head:"beads", headSize:.5, bead:.1, n2:16, cover:.55, from:.12, up:.08, leafSize:.36}, note:"A dwarf native holly that drops its leaves and stands all winter strung with red berries. Needs a male (Mr. Poppins) nearby to fruit."}],
+  ["Beautyberry 'Pearl Glam'", 4.5, 4, 0xA02ED0, {sci:"Callicarpa 'NCCX2'", zone:[5,8], bloom:["08-25","11-10"], bloomLabel:"Violet berries", foliage:0x4a2a44, fall:0x6a4a3a, opt:{head:"beads", headSize:.46, bead:.11, n2:18, cover:.5, from:.2, up:.2, leafSize:.4, canes:.6}, note:"Upright purple-black foliage strung with violet-purple berries in late summer and fall."}],
+  ["Sweetshrub 'Aphrodite'", 6, 6, 0x8A1428, {sci:"Calycanthus 'Aphrodite'", sun:FP, zone:[5,9], bloom:["05-25","08-10"], flower2:0xF0D878, foliage:0x5a8a3e, fall:0xd0b03a, opt:{head:"rose", petals:2, headSize:.36, cover:.16, leafSize:.62}, note:"Big, waxy, wine-red flowers like small magnolias, with a fruity scent, over large glossy leaves."}],
+  ["Viburnum 'Spice Baby'", 4.5, 4.5, [0xF0B8C4, 0xF8F0EE, 0xF7F6F2], {sci:"Viburnum carlesii 'SMVCB'", zone:[4,8], bloom:["05-05","05-25"], foliage:0x53784a, fall:0x9a3a3a, opt:{head:"pom", leaf:"round", headSize:.32, cover:.24, up:.4}, note:"Pink buds open to white snowball clusters with a strong clove and vanilla scent, on a half-sized Koreanspice viburnum."}],
+  ["Viburnum 'Brandywine'", 5.5, 5.5, 0xE07AA0, {sci:"Viburnum nudum 'Bulk'", zone:[5,9], bloom:["08-25","10-30"], bloomLabel:"Pink and blue berries", mix:[0x4a62c0, 0xE896B4, 0x3a4aa0], foliage:0x3a6a30, fall:0x8a1c2c, opt:{head:"berries", cover:.26, headSize:.42}, note:"Glossy leaves and clusters of berries that turn pink, then blue, often both at once. Maroon fall colour."}],
+  ["Viburnum 'Lil' Ditty'", 2, 2, 0xF6F4EA, {sci:"Viburnum cassinoides 'SMNVCDD'", zone:[3,8], bloom:["05-25","06-15"], foliage:0x4f8036, fall:0xA83A3A, opt:{low:true, head:"corymb", headSize:.26, cover:.3, leafSize:.27}, note:"A puffball of a native viburnum, covered in creamy, scented flowers in late spring."}],
+  ["Smokebush 'Winecraft Black'", 9, 7, 0xC88A8A, {sci:"Cotinus coggygria 'NCCO1'", sun:FULL, zone:[4,8], bloom:["06-15","08-20"], bloomLabel:"Smoke", foliage:0x2c1622, fall:0xC8402A, opt:{head:"smoke", leaf:"round", cover:.05, from:.4}, note:"Near-black, rounded leaves all summer under a red haze, then orange and red in fall. Naturally bushy."}],
+  ["Smokebush 'Winecraft Gold'", 5.5, 5.5, 0xD0C478, {sci:"Cotinus coggygria 'MINCOJAU3'", sun:FULL, zone:[5,8], bloom:["06-15","08-20"], bloomLabel:"Smoke", foliage:0xC6CC3A, fall:0xE08A2A, opt:{head:"smoke", leaf:"round", cover:.05, from:.4}, note:"Orange new growth turns bright gold, then lime, under pale green smoke."}]
+]);
+group({...WEI, sci:"Deutzia", sun:FP, zone:[5,8], bloom:["05-10","06-01"], foliage:0x4f7a3a, fall:0x7a3a44}, [
+  ["Deutzia 'Yuki Cherry Blossom'", 1.75, 2, 0xF4B8CC, {sci:"Deutzia 'NCDX2'", fall:0x6a2a4a, opt:{droop:.5, leafTex:"leaf:small", flowerTex:"flower:star", flowerSize:.11, cover:4.5}, note:"A low mound wrapped in soft pink bells in May; burgundy-purple in fall."}],
+  ["Deutzia 'Yuki Snowflake'", 1.75, 2, 0xF7F7F4, {sci:"Deutzia 'NCDX1'", opt:{droop:.5, leafTex:"leaf:small", flowerTex:"flower:star", flowerSize:.11, cover:4.5}, note:"A low mound wrapped in white bells in May."}],
+  ["Deutzia 'Chardonnay Pearls'", 2.5, 2.75, 0xF7F7F2, {sci:"Deutzia gracilis 'Duncan'", foliage:0xC6D24A, fall:0xd0b848, opt:{droop:.6, leafTex:"leaf:small", flowerTex:"flower:star", flowerSize:.1, cover:3.2}, note:"Lime yellow leaves with strings of pearl-like buds that open to white stars."}]
+]);
+group({...SPI, sci:"Caryopteris × clandonensis", zone:[5,9], bloom:["08-05","10-01"], foliage:0x6c8a62, flower:0x4A50C0, note:"A low mound of scented grey-green leaves, topped in true blue when most shrubs are done. Cut it back in spring."}, [
+  ["Bluebeard 'Beyond Midnight'", 2.25, 2.25, 0x3A3AA8, {sci:"Caryopteris × clandonensis 'CT-9-12'", foliage:0x3c6234, opt:{head:"pom", headSize:.17, cover:.42, leafSize:.27}, note:"Deep blue flowers over very dark, glossy leaves, from August until frost."}],
+  ["Bluebeard 'Sunshine Blue II'", 2.75, 2.75, 0x5E4CC6, {sci:"Caryopteris incana 'SMNCVH'", foliage:0xBEB83A, opt:{head:"pom", headSize:.18, cover:.34, leafSize:.28}, note:"Bright gold leaves all summer, then a layer of rich blue flowers on top."}]
+]);
+
+/* ----------------------------------------------------------- hydrangeas, more kinds */
+group(PAN, [
+  ["Hydrangea 'Quick Fire'", 7.5, 7, [W0, 0xF0A0B4, 0xC83A5E], {zone:[3,9], sci:"Hydrangea paniculata 'Bulk'", bloom:["06-22","10-05"], note:"Flowers a month before other panicle hydrangeas, opening white and turning rich pink to red."}],
+  ["Hydrangea 'Little Quick Fire'", 4.5, 4.5, [W0, 0xF0A0B4, 0xC83A5E], {zone:[3,9], sci:"Hydrangea paniculata 'SMHPLQF'", bloom:["06-22","10-05"], note:"Quick Fire at half the size, and just as early."}],
+  ["Hydrangea 'Tiny Quick Fire'", 2.75, 3, [W0, 0xF0A0B4, 0xC83A5E], {zone:[3,9], sci:"Hydrangea paniculata 'SMNHPSB'", bloom:["06-22","10-05"], opt:{dense:true}, note:"The smallest Quick Fire, for the front of a bed: early white lacy cones that turn pink-red."}],
+  ["Oakleaf Hydrangea 'Gatsby Pink'", 7, 7, [0xF6F4EC, 0xE88CAC, 0xC8567A], {sci:"Hydrangea quercifolia 'JoAnn'", zone:[5,9], bloom:["06-15","09-10"], foliage:0x3f6a34, fall:0x8a2030, stem:0x8a5a40, opt:{leafTex:"leaf:one-oak", leafWide:.92, leaf:.72, bloom:1, nod:.3}, note:"Big oak-shaped leaves and long, showy cones that open white and turn deep pink. Burgundy fall colour and peeling cinnamon bark."}]
+]);
+group(MOP, [
+  ["Hydrangea 'Incrediball Blush'", 5, 5, [0xE8C0CC, 0xF0B8C8, 0xDCC0B8], {sci:"Hydrangea arborescens 'NCHA4'", opt:{bloom:.95}, note:"Incrediball in pink: huge, silvery blush heads on stout stems."}],
+  ["Hydrangea 'Invincibelle Limetta'", 3.5, 3.5, [0xB4D868, 0xE6EECC, 0xA8C870], {sci:"Hydrangea arborescens 'NCHA8'", note:"Flowers open lime, lighten to soft green-white and go back to jade. Compact and sturdy."}],
+  ["Hydrangea 'Invincibelle Ruby'", 3.5, 3, [0xB01E50, 0xD04A7C, 0xD8A0B4], {sci:"Hydrangea arborescens 'NCHA3'", foliage:0x35602e, note:"Dark burgundy buds open to ruby red and silvery pink over dark leaves."}],
+  ["Hydrangea 'Invincibelle Wee White'", 2.25, 2.25, [0xEED8D8, 0xF7F6F2, 0xDCE4C0], {sci:"Hydrangea arborescens 'NCHA5'", opt:{bloom:.48, leaf:.29, heads:7}, note:"A dwarf Annabelle one to two and a half feet tall: blush buds open to white heads, again and again."}],
+  ["Hydrangea 'Invincibelle Mini Mauvette'", 3, 3, [0xBC4A88, 0xC86098, 0xCCA4B4], {zone:[4,8], sci:"Hydrangea arborescens 'NCHA7'", opt:{bloom:.5}, note:"Deep mauve-pink heads on a dwarf plant with strong stems."}],
+  ["Hydrangea 'Invincibelle Spirit II'", 4, 4, [0xD03C74, 0xE0689A, 0xD8A8B4], {sci:"Hydrangea arborescens 'NCHA2'", opt:{bloom:.6}, note:"Hot pink buds, lighter pink flowers and green seedheads. Part of each sale goes to breast cancer research."}]
+]);
+group({...MOP, sci:"Hydrangea macrophylla", sun:["part"], zone:[5,9], bloom:["06-25","09-25"], foliage:0x3f7034, winter:"heads"}, [
+  ["Hydrangea 'Let's Dance Rhythmic Blue'", 3.5, 3.5, [0x8FA0E0, 0x5A6AD0, 0x6A78B8], {sci:"Hydrangea macrophylla 'SMHMES14'", opt:{bloom:.58}, note:"A reblooming mophead in rich blue on acid soil, bright pink on alkaline. Wants afternoon shade."}],
+  ["Hydrangea 'Let's Dance Sky View'", 2.75, 3, [0xB4C8E0, 0x7C98E8, 0x7A8CCC], {sci:"Hydrangea 'SMNHSME'", zone:[4,9], opt:{bloom:.52}, note:"Extra-hardy buds and an early start: large sky blue florets with a lime eye, soft pink on alkaline soil."}],
+  ["Hydrangea 'Tiny Tuff Stuff'", 2, 2, [0xC0BCEC, 0xA8A0E0, 0xB09CCC], {sci:"Hydrangea serrata 'MAKD'", zone:[4,9], bloom:["06-15","09-25"], opt:{bloom:.42, lace:true, leaf:.25, heads:12}, note:"A dwarf mountain hydrangea with delicate lacecaps, blue on acid soil and pink on alkaline. Very hardy buds."}]
+]);
+
+/* -------------------------------------------------------------- more of the old kinds */
+group(SPI, [
+  ["Spirea 'Double Play Red'", 2.75, 2.75, 0xB8203E, {sci:"Spiraea japonica 'SMNSJMFR'", zone:[3,8], foliage:0x3f6a34, foliage2:0x6a2230, fall:0x8a3a2a, note:"The nearest to red of any spirea, after dark burgundy spring leaves."}],
+  ["Spirea 'Double Play Big Bang'", 2.75, 2.75, 0xE070A4, {sci:"Spiraea 'Tracy'", zone:[3,8], foliage:0xC2BE3E, foliage2:0xD86A2E, fall:0xC8742A, opt:{headSize:.34, cover:.24}, note:"Glowing orange new growth matures to gold, with the largest pink flowers of any spirea."}],
+  ["Spirea 'Double Play Candy Corn'", 2, 2.25, 0x9A4AA0, {sci:"Spiraea japonica 'NCSX1'", foliage:0xD8C83A, foliage2:0xE04A22, fall:0xC8502A, opt:{cover:.2}, note:"Candy red new leaves turn pineapple yellow while bright orange ones keep coming; dark purple flowers."}],
+  ["Spirea 'Double Play Gold'", 2, 2.25, 0xE0609A, {sci:"Spiraea japonica 'Yan'", zone:[3,8], foliage:0xC8CC3A, foliage2:0xD8B23A, fall:0xD08A3A, note:"Gold leaves from spring to fall under hot pink flowers."}],
+  ["Spirea 'Double Play Artisan'", 2.5, 2.5, 0xC23A86, {sci:"Spiraea japonica 'Galen'", zone:[3,8], foliage:0x55785c, foliage2:0x7a3048, fall:0x9a4a2a, note:"Red-purple new growth, blue-green summer leaves and purple-pink flowers."}],
+  ["Potentilla 'Happy Face Pink Paradise'", 2.75, 2.75, 0xF0A0B8, {sci:"Dasiphora fruticosa 'Kupinpa'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x5f8a50, flower2:0xF0D060, opt:{head:"single", leaf:"fine", headTex:"flower:buttercup", headSize:.15, cover:.5}, note:"Large, semi-double clear pink flowers all summer. Very hardy."}],
+  ["Potentilla 'Happy Face White'", 2.75, 2.75, 0xF8F6EE, {sci:"Dasiphora fruticosa 'White Lady'", zone:[2,7], bloom:["06-01","09-25"], foliage:0x4f7f46, flower2:0xF0CC4A, opt:{head:"single", leaf:"fine", headTex:"flower:buttercup", headSize:.16, cover:.5}, note:"Large white flowers with a gold eye from early summer to frost."}]
+]);
+group(WEI, [
+  ["Weigela 'Sonic Bloom Pink'", 4.5, 4.5, 0xE8588E, {sci:"Weigela florida 'Bokrasopin'", bloom:["05-25","09-30"], note:"Hot pink trumpets in May, then wave after wave until frost."}],
+  ["Weigela 'Sonic Bloom Red'", 4.5, 4.5, 0xC81E34, {sci:"Weigela florida 'Verweig 6'", zone:[4,7], bloom:["05-25","09-30"], note:"Lipstick red trumpets in May, repeating until frost without deadheading."}],
+  ["Weigela 'Sonic Bloom Pearl'", 4.5, 4.5, [0xF6F4F0, 0xF4E0E6, 0xF0B4CA], {sci:"Weigela florida 'Bokrasopea'", bloom:["05-25","09-30"], note:"Pearly white flowers that turn pink, repeating until frost."}],
+  ["Weigela 'Wine & Roses'", 4.75, 4.75, 0xE0508C, {sci:"Weigela florida 'Alexandra'", foliage:0x3e1c2c, note:"The original dark-leaved weigela: rosy pink trumpets on deep purple foliage that darkens into fall."}],
+  ["Weigela 'Czechmark Trilogy'", 3.5, 3.5, [0xF6F2EE, 0xF0A0BC, 0xC82C4E], {sci:"Weigela florida 'VUKOZGemini'", mix:[0xF6F2EE, 0xF090B0, 0xC82C4E], opt:{flowerSize:.2, cover:1.5}, note:"Large flowers open white, turn pink and finish red, all three at once."}],
+  ["Weigela 'My Monet Purple Effect'", 2.25, 2.25, 0xE06A9E, {zone:[4,6], sci:"Weigela florida 'Verweig8'", foliage:0x5a3a4a, foliage2:0xC8A0A8, opt:{leafTex:"leaf:ovate+edge"}, note:"My Monet in purple: green and purple leaves edged in pink-cream, with pink flowers."}],
+  ["Diervilla 'Kodiak Orange'", 3.75, 3.75, 0xF0D23A, {sci:"Diervilla 'G2X88544'", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x8c8a3a, fall:0xE0621E, opt:{flowerSize:.15, cover:.9}, note:"Glowing orange new growth, yellow flowers and brilliant orange fall colour, even in dry shade. A native cross."}],
+  ["Diervilla 'Kodiak Black'", 3.75, 3.75, 0xF0D23A, {sci:"Diervilla rivularis 'SMNDRSF'", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x3a2026, fall:0x7a1c28, opt:{flowerSize:.15, cover:.9}, note:"Burgundy-black leaves all season with yellow flowers. Takes dry shade."}],
+  ["Diervilla 'Kodiak Red'", 3.75, 4, 0xF0D23A, {sci:"Diervilla 'G2X885411'", zone:[4,7], sun:ANY, bloom:["06-15","08-15"], foliage:0x6a4a34, fall:0xC8281E, opt:{flowerSize:.15, cover:.9}, note:"Red new growth, yellow flowers and burning red fall colour. Takes dry shade."}],
+  ["Forsythia 'Show Off'", 5.5, 5.5, 0xF6D41C, {sci:"Forsythia × intermedia 'Mindor'", zone:[5,8], bloom:["04-22","05-10"], fall:0x8a6a4a, opt:{droop:.2, flowerSize:.22, flowerTex:"flower:four", cover:4.4, bareBloom:true}, note:"Packed with large gold flowers from the base to the tip of every stem."}],
+  ["Forsythia 'Show Off Sugar Baby'", 2.25, 2.75, 0xF6DA2E, {sci:"Forsythia × intermedia 'NIMBUS'", zone:[5,8], bloom:["04-22","05-10"], opt:{droop:.15, flowerSize:.17, flowerTex:"flower:four", cover:3.2, bareBloom:true}, note:"A true dwarf: a foot and a half to two and a half feet tall, wrapped in yellow in early spring."}]
+]);
+group({...VASE, sci:"Cornus stolonifera", bloom:["05-25","06-15"], fall:0x8a2a3a, zone:[2,7], sun:ANY, opt:{head:"corymb", canes:.95, cover:.13}}, [
+  ["Dogwood 'Arctic Fire Red'", 4.5, 4.5, 0xF4F4EA, {sci:"Cornus stolonifera 'Farrow'", stem:0xC01A22, note:"A compact redtwig dogwood, half the usual size, with bright red winter stems."}]
+]);
+group({...VASE, model:"ninebark", sci:"Physocarpus opulifolius", sun:FULL, bloom:["06-01","06-25"], stem:0x6a4a3a, opt:{}}, [
+  ["Ninebark 'Ginger Wine'", 5.5, 5.5, 0xF4E6E4, {sci:"Physocarpus opulifolius 'SMNPOBLR'", foliage:0x7c3a30, fall:0x5a1c28, note:"Sunny orange new leaves mature to sparkling burgundy. White flowers are followed by red seedheads."}],
+  ["Ninebark 'Tiny Wine'", 4.25, 3.75, 0xF4DEE2, {sci:"Physocarpus opulifolius 'SMNPOTW'", foliage:0x4a2028, opt:{leafSize:.28}, note:"Small bronze-maroon leaves on a dwarf plant, wrapped in white-pink flowers in late spring."}]
+]);
+group({model:"sumac", cat:"shrub", sun:FP, zone:[4,7], stem:0x6a5a44, winter:"bare", symbol:"foliage"}, [
+  ["Elderberry 'Laced Up'", 8.5, 4, 0xF0A8C0, {sci:"Sambucus nigra 'SNR1292'", bloom:["06-10","07-05"], foliage:0x2a1a24, opt:{head:"corymb", headSize:.5, frond:.75, cover:.3}, note:"Black Lace as a narrow column: fine, near-black foliage with flat pink flower heads."}]
+]);
+group({model:"lilac", cat:"shrub", sci:"Syringa", sun:FULL, zone:[3,7], bloom:["05-20","06-10"], foliage:0x436a34, stem:0x6a5a48, winter:"bare"}, [
+  ["Lilac 'Bloomerang Dwarf Purple'", 3, 3, 0x9A62C0, {sci:"Syringa 'SMNJRPU'", bloom:["05-18","06-08"], note:"The smallest reblooming lilac: purple in May, then again from midsummer to frost."}],
+  ["Lilac 'Scentara Double Blue'", 7.5, 7, 0x9A84CC, {sci:"Syringa × hyacinthiflora 'SMNSHBBL'", zone:[2,8], bloom:["05-10","05-28"], note:"Full-sized double flowers in purple-blue, intensely fragrant and early."}],
+  ["Lilac 'Baby Kim'", 2.75, 3, 0xA070C4, {sci:"Syringa 'SMNSDTP'", zone:[3,8], bloom:["05-28","06-15"], fall:0x6a2a44, note:"Miss Kim as a round two to three foot ball, covered in purple, scented flowers."}]
+]);
+group(BAR, [
+  ["Barberry 'Sunjoy Mini Maroon'", 2, 2.25, null, {sci:"Berberis thunbergii 'NCBT1'", foliage:0x4a1a28, foliage2:0x7a2634, fall:0xA8242A, note:"Deep maroon leaves on a neat dwarf that sets almost no seed."}],
+  ["Barberry 'Sunjoy Mini Saffron'", 2, 2.25, null, {sci:"Berberis thunbergii 'Kasia'", foliage:0xD6C038, foliage2:0xE08A32, fall:0xD04A22, note:"Bright yellow foliage with orange new growth on a dwarf that sets almost no seed."}],
+  ["Barberry 'Sunjoy Mini Salsa'", 2, 2.25, null, {sci:"Berberis thunbergii 'Mimi'", foliage:0x9a2430, foliage2:0xC8403A, fall:0xC8281E, note:"Bright red foliage on a dwarf that sets almost no seed."}],
+  ["Barberry 'Sunjoy Citrus'", 2.5, 3, null, {sci:"Berberis thunbergii 'Koren'", foliage:0xD0CE3C, foliage2:0xE0DA62, fall:0xE08A2A, note:"Lemon yellow foliage that resists sunburn, on a rounded plant."}],
+  ["Boxwood 'Sprinter'", 3.5, 3.5, null, {sci:"Buxus microphylla 'Bulthouse'", sun:ANY, zone:[5,9], foliage:0x3f7030, winter:"evergreen", stem:0x5a4a3a, foliage2:0x6f9c44, opt:{leaf:"box"}, note:"A fast-growing, glossy evergreen for low hedges."}],
+  ["Wintercreeper 'Gold Splash'", 1.75, 2.25, null, {sci:"Euonymus fortunei 'Roemertwo'", sun:FP, zone:[5,8], foliage:0x4f7c36, foliage2:0xE8D24A, winter:"evergreen", stem:0x5a5a34, opt:{low:true, edge:true, leafSize:.27}, note:"Large, round evergreen leaves with wide gold edges on a low spreader."}]
+]);
+group({...BAR, model:"columnar"}, [
+  ["Barberry 'Sunjoy Gold Pillar'", 4, 2, null, {sci:"Berberis thunbergii 'Maria'", foliage:0xCCCC3C, foliage2:0xE08A3A, fall:0xE0601E, note:"Orange-red new growth on a gold column that stands up to full sun. Orange-red in fall."}]
+]);
+group({model:"vine", cat:"shrub", sun:FP, stem:0x7a6a50, winter:"bare", note:"A climber, drawn on an obelisk."}, [
+  ["Honeysuckle 'Kintzley's Ghost'", 10, 5, 0xDCE2D4, {sci:"Lonicera reticulata 'Kintzley's Ghost'", zone:[4,8], bloom:["06-05","10-10"], flower2:0xE8D24A, foliage:0x6e9676, opt:{leaf:"round", leafSize:.27, head:"bract", headSize:.27, cover:.42}, note:"A climber grown for its silver-dollar bracts, like eucalyptus, each round a cluster of yellow flowers in June. Drawn on an obelisk."}],
+  ["Honeysuckle 'Scentsation'", 9, 4, 0xF2E4A0, {sci:"Lonicera periclymenum 'Scentsation'", zone:[4,9], bloom:["06-01","09-10"], flower2:0xF0C23A, foliage:0x4a7a3c, opt:{leaf:"oval", leafSize:.3, head:"tubes", headSize:.32, cover:.24}, note:"Very fragrant yellow and cream flowers from spring to late summer, then red berries. A climber that isn't invasive; drawn on an obelisk."}],
+  ["Clematis 'Sweet Summer Love'", 11, 5.5, [0xA82A62, 0x8A3A96, 0x8048A0], {sci:"Clematis 'Bokratwo'", zone:[4,9], bloom:["07-05","09-20"], flower2:0xF0E8C8, foliage:0x3f6e38, opt:{leaf:"heart", leafSize:.24, head:"single", headTex:"flower:clematis", headSize:.36, cover:1, from:.35}, note:"Hundreds of small, scented flowers that open cranberry and age to violet, for two months from July. A climber, drawn on an obelisk."}]
+]);
+
 /* ================================================================ EVERGREENS */
 /* Evergreen shrubs. winterFoliage: the colour the needles turn in the cold. */
 const EVG = {model:"conifer", cat:"evergreen", sun:FULL, zone:[3,7], foliage:0x3d6a2c, stem:0x5a4636, winter:"evergreen", symbol:"foliage"};
@@ -463,6 +808,19 @@ group({...EVG, sci:"Thuja occidentalis", opt:{form:"cone", leafTex:"leaf:arborvi
 group({...EVG, sci:"Taxus × media", sun:ANY, zone:[4,7], foliage:0x24481f, opt:{form:"mound", leafTex:"leaf:yew", reach:true}}, [
   ["Yew 'Dark Green'", 4, 6.5, null, {sci:"Taxus × media 'Dark Green'", note:"For hedges and foundations, in sun or shade, as long as the soil drains. Red berries in summer."}],
   ["Yew 'Taunton'", 3.5, 5, null, {sci:"Taxus × media 'Tauntonii'", note:"A slow, spreading yew that takes shade and resists winter burn. Easy to prune."}]
+]);
+
+group({...EVG, sci:"Thuja occidentalis", sun:FP, zone:[3,8], opt:{form:"globe", leafTex:"leaf:arborvitae"}}, [
+  ["Globe Arborvitae 'Anna's Magic Ball'", 2.5, 3, null, {sci:"Thuja occidentalis 'Anna van Vloten'", foliage:0x93a83a, winterFoliage:0x9a9438, note:"A bright gold ball, under three feet, that keeps its shape and colour all year."}],
+  ["Globe Arborvitae 'Tater Tot'", 2.25, 2.75, null, {sci:"Thuja occidentalis 'SMNTOBAB'", foliage:0x4a7a38, winterFoliage:0x56683a, note:"A dense little potato of an arborvitae for the front of a bed or a low hedge."}]
+]);
+group({...EVG, sci:"Thuja occidentalis", sun:FP, opt:{form:"cone", leafTex:"leaf:arborvitae"}}, [
+  ["Arborvitae 'Sting'", 18, 1.5, null, {sci:"Thuja occidentalis 'SMNTOO'", zone:[3,8], foliage:0x34602c, winterFoliage:0x4a5a32, note:"An evergreen exclamation point: fifteen to twenty feet tall and only a foot and a half across."}],
+  ["Arborvitae 'Spring Grove'", 25, 10, null, {sci:"Thuja plicata 'Grovepli'", zone:[5,8], foliage:0x3a6a2e, winterFoliage:0x3f6230, note:"A hardy western arborvitae for tall, fast screens, and one that deer tend to leave alone."}],
+  ["False Cypress 'Soft Serve'", 15, 6, null, {sci:"Chamaecyparis pisifera 'Dow Whiting'", zone:[4,8], foliage:0x4f7f46, winterFoliage:0x4f7448, note:"A soft, dense cone of ferny green with blue undersides that never needs shearing."}]
+]);
+group({...EVG, sci:"Microbiota decussata", sun:ANY, opt:{form:"spreading", leafTex:"leaf:arborvitae"}}, [
+  ["Siberian Cypress 'Celtic Pride'", 1.5, 5, null, {zone:[2,7], sci:"Microbiota decussata 'Prides'", foliage:0x4f8038, winterFoliage:0x6a4f3a, note:"Feathery evergreen carpet like a soft juniper, but one that grows in shade. Bronze in winter."}]
 ]);
 
 /* ---------------------------------------------------------------- lookups */
