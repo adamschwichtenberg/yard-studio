@@ -128,6 +128,33 @@ function crossGeometry(aspect = 1) {
   g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
   return g;
 }
+/* A spray of crabapple flowers: single flowers on a little dome, each facing out its own way. */
+function sprayOfFlowers() {
+  const pos = [], nor = [], uv = [], idx = [];
+  const faces = [[0, 1.3], [0.4, 0.5], [1.7, 0.75], [2.9, 0.35], [4.1, 0.7], [5.3, 0.3]];
+  const q = new THREE.Quaternion();
+  const Z = V(0, 0, 1);
+  faces.forEach(([az, el], f) => {
+    const d = V(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    q.setFromUnitVectors(Z, d);
+    const h = 0.2 + 0.025 * (f % 3);
+    const at = pos.length / 3;
+    // Centre pushed in, corners forward: the flower is cupped.
+    for (const [x, y, z] of [[0, 0, -0.09], [-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]]) {
+      const p = V(x, y, 0).applyAxisAngle(Z, f * 1.1).multiplyScalar(h).add(V(0, 0, z)).applyQuaternion(q).addScaledVector(d, 0.4);
+      pos.push(p.x, p.y + 0.3, p.z);
+      nor.push(d.x, d.y, d.z);
+      uv.push((x + 1) / 2, (y + 1) / 2);
+    }
+    for (let k = 1; k <= 4; k++) idx.push(at, at + k, at + (k % 4) + 1);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
 function podGeometry() {
   // Honeylocust pod: a long, flat, twisting strap.
   const B = [];
@@ -175,7 +202,7 @@ function sharedGeo(name, make) {
 
 /* ------------------------------------------------------------ materials */
 
-function foliageMaterial({ map, luma, leaf, fall, under, edge, translucency = 0.45, side = THREE.DoubleSide }) {
+function foliageMaterial({ map, luma, leaf, fall, under, edge, cut = 0.5, translucency = 0.45, side = THREE.DoubleSide }) {
   const uniforms = {
     uLeafColor: { value: new THREE.Color(leaf) },
     uFallColor: { value: new THREE.Color(fall) },
@@ -187,7 +214,7 @@ function foliageMaterial({ map, luma, leaf, fall, under, edge, translucency = 0.
     uTrans: { value: translucency },
     ...SUN,
   };
-  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side, roughness: 0.62, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: cut, side, roughness: 0.62, metalness: 0 });
   mat.userData.uniforms = uniforms;
   mat.customProgramCacheKey = () => 'yard-leaf3';
   mat.onBeforeCompile = (shader) => {
@@ -562,7 +589,7 @@ export class TreeLibrary {
       const maple = cv && MAPLES[cv];
       const tex = maple ? sprayCard(cv, maple.leaf, maple.foliage, this.high) : leafCard(sp.leaf, this.high);
       const mat = maple ? mapleMaterial({ map: tex.map, luma: tex.luma, color: t.tint ? tintCalendar(maple.color, t.tint) : maple.color })
-        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, edge: sp.edge, under: new THREE.Color(sp.under === 'leaf' ? mixHex(new THREE.Color(leafColor).getHex(), 0xb8b4a8, 0.3) : t.tint ? mixHex(new THREE.Color(LEAF[sp.leaf].underside).getHex(), t.tint.summer, 0.5) : LEAF[sp.leaf].underside) });
+        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, edge: sp.edge, cut: LEAF[sp.leaf].cut, under: new THREE.Color(sp.under === 'leaf' ? mixHex(new THREE.Color(leafColor).getHex(), 0xb8b4a8, 0.3) : t.tint ? mixHex(new THREE.Color(LEAF[sp.leaf].underside).getHex(), t.tint.summer, 0.5) : LEAF[sp.leaf].underside) });
       const lv = g.leaves;
       const mesh = new THREE.InstancedMesh(maple ? sprayGeometry(tex.aspect) : leafGeometry(tex.aspect), mat, lv.count);
       fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
@@ -653,7 +680,7 @@ export class TreeLibrary {
     if (orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke') {
       const tex = flowerCard(orn.type, this.high, orn.art);
       const colors = orn.colors || t.bloom || DEFAULT_BLOOM[orn.type];
-      mesh = new THREE.InstancedMesh(crossGeometry(orn.type === 'panicle' ? 0.75 : 1), flowerMaterial(tex.map, tex.luma, colors), n);
+      mesh = new THREE.InstancedMesh(orn.art === 'crab' ? sprayOfFlowers() : crossGeometry(orn.type === 'panicle' ? 0.75 : 1), flowerMaterial(tex.map, tex.luma, colors), n);
       fillAttrs(mesh.geometry, orn.list.map((o) => o.rand), null, null);
     } else if (orn.type === 'samara') {
       const geo = crossGeometry(1);

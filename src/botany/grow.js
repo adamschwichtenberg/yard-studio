@@ -177,7 +177,7 @@ export function growBroadleaf(p) {
   // A clump: three stems from one base, leaning apart and sharing a crown.
   const clump = p.clump ? 3 : 0;
   const stems = clump || (sp.stems && H > 12 ? sp.stems : 1);
-  const trunkTop = frame?.graft ? H * frame.fork : frame ? Math.min(cb, H * frame.fork) : sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
+  const trunkTop = frame?.graft ? H * frame.fork : frame?.leader ? cb + crownH * 0.86 : frame ? Math.min(cb, H * frame.fork) : sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
   const axisStep = D * 1.2;
   let lastAxis = [];
   for (let s = 0; s < stems; s++) {
@@ -627,7 +627,7 @@ function placeLeaves(nodes, rad, depth, p) {
     for (let i = shoots.length - 1; i >= 0; i--) if (r() > keep) shoots.splice(i, 1);
   }
   // An airy crown leaves some twigs bare and lets the gaps between them stand.
-  const airy = p.foliage?.airy || 0;
+  const airy = p.foliage?.airy || sp.airy || 0;
   if (airy) for (let i = shoots.length - 1; i > 0; i--) if (r() < airy * 0.5) shoots.splice(i, 1);
 
   // Leaf scale: real size, enlarged only as far as the leaf budget needs to
@@ -701,7 +701,7 @@ function placeLeaves(nodes, rad, depth, p) {
       const tip = dir.clone().multiplyScalar(Math.cos(pet)).addScaledVector(around, Math.sin(pet));
       if (hanging) tip.lerp(V(0, -1, 0), 0.5);
       if (spray) tip.y = tip.y * 0.5 - spray.hang * (0.6 + 0.8 * r());
-      else tip.y -= 0.25 * r();
+      else tip.y -= sp.droop ? sp.droop * (0.5 + 0.9 * r()) : 0.25 * r();
       tip.normalize();
       base.addScaledVector(around, 0.02);
       push(base, tip, orientFace(tip, outward, info.outer), len * scale * (0.75 + 0.45 * r()) * (hanging ? 0.9 : 1), info);
@@ -877,7 +877,7 @@ function placeLeaves(nodes, rad, depth, p) {
         }
       });
       const graft = p.frame?.graft; // no stray twigs: they would bristle out of a bare weeper
-      if ((spray || graft) && bd > (D * 1.2 + meanLen * (graft ? 0.8 : 0.4)) ** 2) {
+      if ((spray || graft || sp.airy) && bd > (D * 1.2 + meanLen * (graft ? 0.8 : 0.4)) ** 2) {
         // Too far from any twig: a spray here would float.
         cov[gk] = 1;
         continue;
@@ -891,6 +891,7 @@ function placeLeaves(nodes, rad, depth, p) {
         tip.addScaledVector(d, -tip.dot(d) * 0.6).normalize();
         // Sprays filling a gap still point outward and hang like their neighbours.
         if (spray) tip.multiplyScalar(0.6).addScaledVector(outward, 0.6).setY(tip.y * 0.35 - spray.hang).normalize();
+        else if (sp.droop) tip.addScaledVector(outward, 0.5).setY(tip.y * 0.4 - sp.droop * 0.8).normalize();
         const base = hit.clone().addScaledVector(randUnit(r), meanLen * 0.25);
         push(base, tip, orientFace(tip, outward, info.outer), len * scale * (0.8 + 0.4 * r()), info);
         covN += stamp(S.length - 1);
@@ -985,7 +986,7 @@ function placeOrnaments(nodes, depth, p) {
       const out = V(b.x, 0, b.z).normalize().multiplyScalar(0.7).add(dir.clone().multiplyScalar(0.5)).add(V(0, hang ? 0 : 0.3, 0)).normalize();
       const at = b.clone().addScaledVector(out, reach);
       for (let k = 0; k < reps; k++) {
-        const pos = (bareWood || orn.type === 'pussy' ? b.clone().lerp(a, r() * 0.8) : at.clone()).addScaledVector(randUnit(r), reps > 1 ? orn.type === 'pussy' ? 0.04 : p.frame ? 0.09 : orn.loose ? orn.loose * Math.min(1, p.D / 0.6) : 0.18 : 0.02);
+        const pos = (bareWood || orn.type === 'pussy' ? b.clone().lerp(a, r() * 0.8) : at.clone()).addScaledVector(randUnit(r), reps > 1 ? orn.type === 'pussy' ? 0.04 : p.frame && !orn.loose ? 0.09 : orn.loose ? orn.loose * Math.min(1, p.D / 0.6) : 0.18 : 0.02);
         list.push({ pos, dir: k ? d.clone().addScaledVector(randUnit(r), 0.35).normalize() : d, rand: r(), outer });
       }
     }

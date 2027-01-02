@@ -282,7 +282,7 @@ function paintPinna(g, W, H, spec, rand) {
   for (let i = 0; i < pairs; i++) {
     const y = H * (0.9 - (i / Math.max(1, pairs - (spec.terminal ? 0 : 1))) * (0.9 - top));
     const rot = Math.PI / 2 - (spec.spread ?? 0.35);
-    const L = Math.min((W * 0.48) / Math.sin(rot), H * 0.45) * (1 - 0.25 * (i / pairs));
+    const L = Math.min((W * 0.48) / Math.sin(rot), H * 0.45) * (spec.taper ? 0.55 + 0.45 * Math.sin(Math.PI * (0.16 + 0.72 * (i / pairs))) - 0.25 * (i / pairs) : 1 - 0.25 * (i / pairs));
     for (const s of [-1, 1]) {
       g.save();
       g.translate(cx + s * W * 0.02, y);

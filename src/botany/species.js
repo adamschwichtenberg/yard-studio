@@ -48,8 +48,9 @@ export const LEAF = {
   crabapple: { outline: 'ovate', length: 2.4 * IN, width: 0.62, petiole: 1 * IN, petioleColor: '#7a3a2a', underside: '#a8ae98', margin: 'serrate' },
   // Panicle hydrangea: elliptic, pointed, toothed, opposite or whorled. 3–6 in.
   hydrangea: { outline: 'elliptic', length: 4.2 * IN, width: 0.55, petiole: 0.8 * IN, petioleColor: '#6a5a2a', underside: '#aeb89c', margin: 'serrate', veins: 'parallel' },
-  // Honeylocust: bipinnate, leaflets under 1 in. The "leaf" drawn is one pinna.
-  locust: { outline: 'pinnate', length: 5 * IN, width: 0.45, leaflet: 0.7 * IN, petiole: 0.5 * IN, petioleColor: '#6a6a36', underside: '#c0c890', margin: 'entire' },
+  // Honeylocust: long arching fronds, 20–28 slender leaflets with daylight between them. 6–8 in.
+  // (`cut`: a lower alpha cutoff, so the thin leaflets don't vanish from a distance.)
+  locust: { outline: 'pinnate', pairs: 11, lw: 0.135, aspect: 0.42, spread: 0.5, taper: true, cut: 0.3, length: 9 * IN, width: 0.45, petiole: 0.7 * IN, petioleColor: '#7a7a36', underside: '#b4c088', margin: 'entire' },
 
   // Sugar maple: 5 lobes with shallow, rounded sinuses and smooth margins. 3–6 in.
   sugar: { outline: 'palmate', lobes: 5, depth: 0.45, length: 4.5 * IN, width: 1.05, petiole: 2.5 * IN, petioleColor: '#7a5a2a', underside: '#aab89a', margin: 'entire' },
@@ -149,6 +150,8 @@ export const LEAF = {
 const UMBRELLA = { kind: 'cascade', graft: true, fork: 0.7, limbs: 6, spread: 0.5, layers: 3, arches: 10, rise: 0.08, hang: 0.5, slope: 0.35, fan: 0.24, weep: 0.8, flat: 0.3, wander: 0.5, irregular: 0.35 };
 const FOUNTAIN = { kind: 'cascade', graft: true, leader: 0.3, fork: 0.93, limbs: 2, spread: 0.2, layers: 6, arches: 7, rise: 0.05, hang: 0.34, slope: 0.3, fan: 0.3, weep: 0.9, flat: 0.3, wander: 0.5, irregular: 0.45 };
 
+/* Honeylocust: limbs carry their fronds in loose, level plumes with sky between them. */
+const PLUMES = { kind: 'upright', fork: 0.34, limbs: 7, spread: 0.55, layers: 6, gap: 0.5, pad: 0.36, flat: 0.45, wander: 0.9 };
 const MALUS_POME = { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true };
 const ACORNS = { type: 'acorn', from: 110, to: 160, color: [0x7a7a3a, 0x7a5430], size: 0.9 };
 
@@ -202,11 +205,11 @@ export const SPECIES = {
     shift: { from: 8, to: 38 },
     // Crabapples leaf out with everything else and flower on calendar dates:
     // 27 April, full by early May, fading from 22 May, gone a week later.
-    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 1.8 },
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.3, many: 7, loose: 1 },
                 { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true }] },
   hydrangea: { leaf: 'hydrangea', bark: 'hydrangea', leader: false, angle: 45, tropism: 0.2, arrange: 'opposite', perShoot: 6, twiggy: 0.6, standard: true,
     ornaments: [{ type: 'panicle', from: 62, to: 150, bloom: true }] },
-  locust: { leaf: 'locust', bark: 'locust', leader: false, angle: 55, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.5, scaffolds: 4,
+  locust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, leader: false, angle: 55, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.5, scaffolds: 4,
     ornaments: [{ type: 'pod', from: 110, to: 330, color: [0x7a5a2a, 0x4a2a1a], winter: true }] },
   // Apple: the crabapple's habit and leaves, with big fruit ripening in September instead of small persistent crabs.
   apple: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 45, tropism: 0.2, arrange: 'alternate', perShoot: 5, twiggy: 0.75, spurs: true,
@@ -307,9 +310,9 @@ export const SPECIES = {
   // American Dream and its kind: a straight leader and a tidy pyramid.
   leaderoak: { leaf: 'swampoak', bark: 'oak', leader: true, angle: 52, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.7, ornaments: [ACORNS] },
   // Sold as podless; Skyline keeps a leader, Sunburst's new leaves are gold until midsummer.
-  podlesslocust: { leaf: 'locust', bark: 'locust', leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
-  skylinelocust: { leaf: 'locust', bark: 'locust', leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
-  goldlocust: { leaf: 'locust', bark: 'locust', flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  podlesslocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  skylinelocust: { leaf: 'locust', bark: 'locust', frame: { ...PLUMES, leader: true, layers: 8, limbs: 0 }, airy: 0.45, droop: 0.55, leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
+  goldlocust: { leaf: 'locust', bark: 'locust', frame: PLUMES, airy: 0.45, droop: 0.55, flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
   // Cottonwood: a huge open crown on a few great limbs, furrowed bark.
   cottonwood: { leaf: 'poplar', bark: 'ash', leader: false, angle: 38, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.5, scaffolds: 4, gnarl: 0.1 },
   miyabemaple: { leaf: 'miyabe', bark: 'maple', leader: false, angle: 40, tropism: 0.3, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5 },
@@ -346,12 +349,12 @@ export const SPECIES = {
     ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 1.5, many: 11, loose: 0.45 }, { type: 'pod', from: 90, to: 300, color: [0x7a4a3a, 0x4a2a1a], winter: true, size: 0.25 }] },
   // Crabapples that differ from the round ones: no fruit (Spring Snow), or grafted to weep.
   fruitlesscrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 34, tropism: 0.3, arrange: 'alternate', perShoot: 5, twiggy: 0.85, spurs: true, scaffolds: 5,
-    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 2.2, many: 12, loose: 1 }] },
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.3, many: 10, loose: 1.1 }] },
   // Pink Spires, Sugar Tyme: flowers so thick at full size that they hide the leaves.
   showycrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 28, tropism: 0.35, arrange: 'alternate', perShoot: 5, twiggy: 0.85, spurs: true, scaffolds: 5, shift: { from: 8, to: 38 },
-    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 2.2, many: 12, loose: 1 }, MALUS_POME] },
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 1.3, many: 10, loose: 1.1 }, MALUS_POME] },
   weepingcrab: { leaf: 'crabapple', under: 'leaf', bark: 'crabapple', shift: { from: 8, to: 45 }, leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.6, weeping: true, frame: UMBRELLA,
-    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 1.5, many: 5, fill: 1 }, { ...MALUS_POME, size: 0.8 }] },
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, art: 'crab', size: 0.95, many: 5, loose: 0.35, fill: 1 }, { ...MALUS_POME, size: 0.8 }] },
   // Red horse chestnut: rosy spikes with yellow throats, and leaves that hold through summer.
   redhorsechestnut: { leaf: 'buckeye', bark: 'oak', leader: false, angle: 42, tropism: 0.25, arrange: 'opposite', perShoot: 4, twiggy: 0.65, scaffolds: 5, pheno: { out: -5, drop: -5 },
     ornaments: [{ type: 'panicle', from: 10, to: 30, bloom: true, size: 1.5, many: 3, loose: 1.2 }, { type: 'drupe', from: 100, to: 140, color: [0x8a6a3a, 0x5a3a20], size: 2 }] },

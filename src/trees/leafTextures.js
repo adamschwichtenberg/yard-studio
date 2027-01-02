@@ -613,6 +613,48 @@ function paintStar(g, N, rand) {
   g.fill();
 }
 
+/** One open crabapple flower: five cupped petals set apart round a shaded throat, with yellow stamens. */
+function paintCrab(g, N) {
+  const c = N / 2;
+  const L = N * 0.485;
+  for (let k = 0; k < 5; k++) {
+    g.save();
+    g.translate(c, c);
+    g.rotate((k / 5) * Math.PI * 2);
+    const grd = g.createLinearGradient(0, 0, 0, -L);
+    grd.addColorStop(0, 'hsl(0, 0%, 26%)');
+    grd.addColorStop(0.32, 'hsl(0, 0%, 58%)');
+    grd.addColorStop(0.8, 'hsl(0, 0%, 84%)');
+    grd.addColorStop(1, 'hsl(0, 0%, 74%)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(-L * 0.12, -L * 0.3, -L * 0.46, -L * 0.5, -L * 0.3, -L * 0.86);
+    g.quadraticCurveTo(-L * 0.14, -L * 1.04, 0, -L * 0.95);
+    g.quadraticCurveTo(L * 0.14, -L * 1.04, L * 0.3, -L * 0.86);
+    g.bezierCurveTo(L * 0.46, -L * 0.5, L * 0.12, -L * 0.3, 0, 0);
+    g.fill();
+    // Fine veins, and the crease down the middle.
+    for (const a of [-0.3, -0.15, 0, 0.15, 0.3]) {
+      g.strokeStyle = `rgba(0,0,0,${a ? 0.1 : 0.2})`;
+      g.lineWidth = N * 0.006;
+      g.beginPath();
+      g.moveTo(0, -L * 0.2);
+      g.quadraticCurveTo(Math.sin(a) * L * 0.5, -L * 0.5, Math.sin(a) * L * 0.9, -L * 0.85);
+      g.stroke();
+    }
+    g.restore();
+  }
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2;
+    const q = L * (k % 2 ? 0.26 : 0.17);
+    g.fillStyle = 'hsl(50, 90%, 78%)';
+    g.beginPath();
+    g.arc(c + Math.cos(a) * q, c + Math.sin(a) * q, L * 0.055, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 /** Double cherry: a hanging bunch of ruffled pompoms. */
 function paintPompoms(g, N, rand) {
   for (const [cx, cy] of [[0.3, 0.3], [0.68, 0.26], [0.5, 0.52], [0.24, 0.66], [0.76, 0.62], [0.5, 0.8]]) {
@@ -707,6 +749,7 @@ const PAINTERS = {
   willow: paintWillow,
   locust: paintLocust,
   'bloom:crabapple': paintBlossoms,
+  'bloom:crab': paintCrab,
   'bloom:goblet': paintGoblet,
   'bloom:star': paintStar,
   'bloom:pompom': paintPompoms,
