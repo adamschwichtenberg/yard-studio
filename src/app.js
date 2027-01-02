@@ -16,7 +16,10 @@ import { PhotoMode } from "./photo.js";
 import { Observer } from "./observe.js";
 import { Tour } from "./tour.js";
 import DEFAULT_PLAN from "./defaultPlan.json";
-import { LotMap } from "./lotmap.js";
+import { LotMap, geoToPlan, planToGeo } from "./lotmap.js";
+import { PropertySetup } from "./setup/setup.js";
+import { liftPower, paintAerial, sharpest } from "./setup/data.js";
+import { colourAt, pinsOK, readPhoto, squareOn, startPins, through } from "./setup/wallphoto.js";
 import { store, newPlanId, canUseFiles, pickSaveFile, pickOpenFile, filePermission, writeFile, readFile, fileName } from "./planstore.js";
 import { PLANTS, CATEGORIES, plantByKey, symbolColor, sunClass, SUN_LABEL, sunNeeds, bloomText, bedLegend, winterHabit, setCustomPlants, customPlants } from "./garden/plants.js";
 import { symbolPath, MODELS } from "./garden/models.js";
@@ -1624,6 +1627,7 @@ function baseState(){
     boundaryLabels:[], boundaryImage:null, boundaryImageDraft:null,
     fence:{on:true, style:"picket", height:5, density:.5, sides:[true,true,true,true]},
     slope:{on:false, lines:[], pins:[]},
+    aerial:{on:false, bright:.35, over:0},
     heat:false, leafSeason:true, fullSun:6,
     leafOut:"04-21", leafDrop:"10-12", mugoShape:1,
     objects:[],
@@ -2967,7 +2971,39 @@ function flatPoly(poly){
   g.rotateX(-Math.PI/2);
   return g;
 }
+/* A hip over a rectangle: every side slopes the same and the long way keeps a
+   ridge, so a 46 x 28 house gets 18 ft of it and a square comes to a point. */
+function rectHipRoof(poly, peak){
+  const [a, b, , d] = poly, W = Math.hypot(b.x-a.x, b.y-a.y), D = Math.hypot(d.x-a.x, d.y-a.y);
+  if(W < D) return rectHipRoof([poly[1], poly[2], poly[3], poly[0]], peak);
+  const u = {x:(b.x-a.x)/W, y:(b.y-a.y)/W}, n = {x:(d.x-a.x)/D, y:(d.y-a.y)/D};
+  const half = D/2, slope = Math.hypot(half, peak)/half;
+  const at = (s, t, y)=>[a.x + u.x*s + n.x*t, y, a.y + u.y*s + n.y*t];
+  const A = [0, 0], B = [W, 0], C = [W, D], E = [0, D], R0 = [half, half], R1 = [W - half, half];
+  const faces = [
+    {pts:[A, B, R1, R0], uv:p=>[p[0], p[1]*slope]},
+    {pts:[B, C, R1],     uv:p=>[p[1], (W - p[0])*slope]},
+    {pts:[C, E, R0, R1], uv:p=>[-p[0], (D - p[1])*slope]},
+    {pts:[E, A, R0],     uv:p=>[-p[1], p[0]*slope]}];
+  const v = [], uv = [], turned = u.x*n.y - u.y*n.x < 0;
+  for(const f of faces) for(let i = 1; i < f.pts.length - 1; i++){
+    const t = [f.pts[0], f.pts[i], f.pts[i+1]];
+    for(const p of turned ? t : [t[0], t[2], t[1]]){ v.push(...at(p[0], p[1], p === R0 || p === R1 ? peak : 0)); uv.push(...f.uv(p)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v,3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();
+  return g;
+}
+const isRect = poly=>{
+  if(poly.length !== 4) return false;
+  const [a, b, c, d] = poly, W = Math.hypot(b.x-a.x, b.y-a.y), D = Math.hypot(d.x-a.x, d.y-a.y);
+  return W > .5 && D > .5 && Math.hypot(a.x+c.x-b.x-d.x, a.y+c.y-b.y-d.y) < .05
+    && Math.abs((b.x-a.x)*(d.x-a.x) + (b.y-a.y)*(d.y-a.y)) < .01*W*D;
+};
 function hipRoof(poly, peak, overhang){
+  if(isRect(poly)) return rectHipRoof(scaledPoly(poly, overhang), peak);
   const c = polyCentroid(poly);
   let avg = 0;
   for(const p of poly) avg += Math.hypot(p.x-c.x, p.y-c.y);
@@ -3606,6 +3642,69 @@ function refreshHeat(){
   document.getElementById("legline").textContent = S.fullSun+" h line";
 }
 
+/* ---------- the aerial photo under the plan ----------
+   Drawn from map tiles each time; only the switch and sliders are saved.
+   `over` lays it over the yard in plan view, to trace against. */
+let aerial = null, aerialMesh = null, aerialJob = 0;
+function aerialKey(){ const r = S.mapRef; return r && JSON.stringify([r.lat, r.lon, r.x, r.y, r.north ?? S.north, S.boundary]); }
+async function refreshAerial(){
+  const on = S.aerial.on && S.mapRef;
+  document.body.classList.toggle("aerial", !!on);
+  if(!on){ dropAerial(); return; }
+  const key = aerialKey();
+  if(aerial?.key !== key){
+    const job = ++aerialJob, r = S.mapRef, b = yardBounds(), anchor = {lat:r.lat, lon:r.lon, x:r.x, y:r.y, north:r.north ?? S.north};
+    const k = Math.min(12, 2048/Math.max(b.w, b.h)), c = document.createElement("canvas");
+    c.width = Math.ceil(b.w*k); c.height = Math.ceil(b.h*k);
+    const g = c.getContext("2d", {willReadFrequently:true});
+    const at = ll=>{ const p = geoToPlan([ll], anchor)[0]; return [(p.x - b.x0)*k, (p.y - b.y0)*k]; };
+    const corners = planToGeo([{x:b.x0, y:b.y0}, {x:b.x1, y:b.y0}, {x:b.x1, y:b.y1}, {x:b.x0, y:b.y1}], anchor);
+    const got = await paintAerial(g, corners, at, Math.min(20, await sharpest(planToGeo([{x:b.cx, y:b.cy}], anchor)[0])));
+    if(job !== aerialJob || !S.aerial.on) return;
+    if(!got){ S.aerial.on = false; syncAerial(); toast("The aerial photo can't be reached right now"); return; }
+    aerial = {key, b, photo:g.getImageData(0, 0, c.width, c.height), shown:null};
+  }
+  const exposure = renderer.toneMappingExposure || 1, look = S.aerial.bright + "|" + exposure;
+  if(aerial.shown !== look){
+    /* the same colours on screen as in the photo, after the camera's tone curve */
+    const {width, height, data} = aerial.photo, c = document.createElement("canvas"), pw = liftPower(S.aerial.bright), lift = Array.from({length:256}, (_, i)=>255*(i/255)**pw), seen = new Map();
+    c.width = width; c.height = height;
+    const g = c.getContext("2d"), out = g.createImageData(width, height), d = out.data;
+    for(let i = 0; i < data.length; i += 4){
+      if(!data[i + 3]) continue;
+      const q = (data[i] >> 2) << 12 | (data[i + 1] >> 2) << 6 | data[i + 2] >> 2;
+      let v = seen.get(q);
+      if(!v) seen.set(q, v = preToneMap([lift[data[i]], lift[data[i + 1]], lift[data[i + 2]]], exposure));
+      d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255;
+    }
+    g.putImageData(out, 0, 0);
+    aerial.tex?.dispose();
+    aerial.tex = new THREE.CanvasTexture(c);
+    aerial.tex.colorSpace = THREE.SRGBColorSpace; aerial.tex.anisotropy = 8;
+    aerial.shown = look;
+  }
+  dropAerial();
+  const geo = TERR ? laidLawn() : flatPoly(S.boundary), q = geo.attributes.position, uv = geo.attributes.uv, {b} = aerial;
+  for(let i = 0; i < q.count; i++) uv.setXY(i, (q.getX(i) - b.x0)/b.w, 1 - (q.getZ(i) - b.y0)/b.h);
+  aerialMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map:aerial.tex, color:new THREE.Color(HEAT_GAIN, HEAT_GAIN, HEAT_GAIN), transparent:true, depthWrite:false}));
+  helperGroup.add(aerialMesh);
+  layAerial();
+}
+function dropAerial(){ if(aerialMesh){ helperGroup.remove(aerialMesh); aerialMesh.geometry.dispose(); aerialMesh.material.dispose(); aerialMesh = null; } markDirty(); }
+function layAerial(){
+  if(!aerialMesh) return;
+  const over = activeView === "vplan" && S.aerial.over > 0;
+  aerialMesh.material.depthTest = !over; aerialMesh.material.opacity = over ? S.aerial.over : 1;
+  aerialMesh.position.y = over ? 0 : .03; aerialMesh.renderOrder = over ? 3 : 1;
+  markDirty();
+}
+function syncAerial(){
+  $("aerialbox").hidden = !S.mapRef;
+  $("aerialon").checked = S.aerial.on; $("aerialbright").value = S.aerial.bright; $("aerialover").value = S.aerial.over;
+  $("aerialmore").hidden = !S.aerial.on;
+  syncLayers(); refreshAerial();
+}
+
 /* ---------- assembly ---------- */
 function disposeTree(root){
   root.traverse(n=>{
@@ -3672,6 +3771,16 @@ function rebuildAll(){
   buildFence();
   applyDesignVisibility();
   markDirty();
+}
+/* A house in several parts is one thing to move, turn and colour. */
+const HOUSE_LOOKS = new Set(["siding", "wallColor", "trimColor", "frameColor", "roofColor", "doorColor", "garageColor"]);
+const partsOf = o=>o.group ? S.objects.filter(x=>x !== o && x.group === o.group && x.type === "structure") : [];
+function carryParts(o, dx, dy){
+  if(!dx && !dy) return;
+  for(const x of partsOf(o)){ x.x = rnd(x.x + dx, 3); x.y = rnd(x.y + dy, 3); placeObject(x); }
+}
+function turnParts(o, deg){
+  for(const x of partsOf(o)){ const q = rot2(x.x - o.x, x.y - o.y, deg*DEG); x.x = rnd(o.x + q.x, 3); x.y = rnd(o.y + q.y, 3); x.rot = (x.rot || 0) + deg; placeObject(x); }
 }
 function placeObject(o){
   const m = meshes.get(o.id);
@@ -3763,7 +3872,7 @@ function afterBoundaryChange(full){
   if(S.boundaryImage) S.boundaryImage.geometryEdited = true;
   if(S.gridFrame) S.gridFrame.modified = true;
   buildEdgeLine();
-  if(full){ buildGround(); buildFence(); scheduleCompute(); drawList(); }
+  if(full){ buildGround(); buildFence(); scheduleCompute(); drawList(); if(aerialMesh) refreshAerial(); }
   markDirty();
 }
 function applyImportedBoundary({points, labels, reference, source}){
@@ -3797,7 +3906,51 @@ function applyImportedBoundary({points, labels, reference, source}){
   toast("Property imported and scaled. Existing objects were kept; review their placement.");
 }
 /* ---------- find my lot on a map ---------- */
-let lotMap = null;
+let lotMap = null, propertySetup = null;
+/* ---------- set up a new property from its address ---------- */
+function openSetup(){
+  if(obsMode) exitObserve();
+  if(playing) $("playbtn").click();
+  propertySetup ??= new PropertySetup({len:ft=>uL(ft), sq:uArea, metric, fences:FENCE_STYLES,
+    onBuild:(yard, {photos})=>guardSample(()=>openPlanDialog("new", {yard, photos}), "Build your yard?")});
+  propertySetup.open({lat:S.lat, lon:S.lon});
+}
+const TRACED_TREES = {shade:"Redmond Linden", small:"Snowdrift Crabapple", evergreen:"White Spruce", narrow:"Spartan Juniper", shrub:"Snowdance Tree Lilac"};
+/* Fill an empty plan with what setup traced. Returns the main house. */
+function fillYard(y){
+  const house = {n:null, size:0};
+  S.boundary = y.boundary; S.boundaryLabels = y.boundary.map(()=>"");
+  S.north = Math.round(y.north*10)/10; S.gridFrame = null;
+  S.fence = {...S.fence, on:false, sides:y.boundary.map(()=>false), spans:y.boundary.map(()=>null)};
+  S.mapRef = {lat:y.anchor.lat, lon:y.anchor.lon, x:0, y:0, north:y.north, address:y.label || ""};
+  const note = setPlace(y.anchor, y.label);
+  const family = nid();
+  for(const t of y.objects){
+    let o;
+    if(t.type === "tree"){
+      const key = TRACED_TREES[t.kind];
+      o = fromPreset(PRESET_BY_NAME.has(key) ? key : PRESETS[0].n, t.x, t.y);
+      o.height = Math.max(2, t.height); o.spread = Math.max(1, t.spread);
+      if(Number.isFinite(o.crownBase)) o.crownBase = Math.min(o.crownBase, o.height*.3);
+    } else {
+      o = {id:nid(), ...t};
+      if(o.group) o.group = family;
+      if(o.type === "fence") o.density = (FENCE_STYLES[o.style] || FENCE_STYLES.privacy).dens;
+    }
+    S.objects.push(o);
+    if(o.type === "structure" && o.name !== "Shed" && !house.n) house.n = o;
+  }
+  afterBoundaryChange(true);
+  syncLocationUI(); locationChanged(); syncInputs();
+  rebuildAll(); fitYard(); setView("v3d", true);
+  if(note) toast(note);
+  return house.n;
+}
+/* the wall that looks to the bottom of the plan, where setup puts the street */
+function yardFrontWall(o){
+  const F = houseFrame(o);
+  return F.edges.reduce((a, b)=>rot2(b.nx, b.ny, (o.rot||0)*DEG).y > rot2(a.nx, a.ny, (o.rot||0)*DEG).y ? b : a).i;
+}
 function openLotMap(){
   if(S.locked){ lockedHint(); return; }
   lotMap ??= new LotMap({onApply:applyMapBoundary, fmtArea:uArea, layer:prefs.mapLayer,
@@ -3808,21 +3961,8 @@ function openLotMap(){
                    : {lat:S.lat, lon:S.lon, x:b.cx, y:b.cy, north:S.north};
   lotMap.open({anchor, boundary:S.boundary, label:r?.address || S.place});
 }
-function applyMapBoundary({points, anchor, label}){
-  const b = bbox(points);
-  if(points.length < 3 || polyArea(points) < 1 || b.w > 900 || b.h > 900){
-    toast("The outline must be between 1 and 900 feet across. Zoom in and adjust the corners."); return;
-  }
-  pushHist();
-  /* keep the lot where it was in the plan so trees and buildings stay put */
-  const cur = yardBounds(), dx = cur.cx - b.cx, dy = cur.cy - b.cy;
-  S.boundary = points.map(p=>({x:+(p.x + dx).toFixed(2), y:+(p.y + dy).toFixed(2)}));
-  S.mapRef = {lat:anchor.lat, lon:anchor.lon, x:anchor.x + dx, y:anchor.y + dy, address:label || ""};
-  S.boundaryLabels = points.map(()=>"");
-  S.gridFrame = null;
-  S.fence.sides = points.map(()=>true);
-  S.fence.spans = points.map(()=>null);
-  S.boundaryImage = null; S.boundaryImageDraft = null;
+/* Put the plan on the map. Returns a note if the clock had to be guessed. */
+function setPlace(anchor, label){
   /* the lot's own coordinates and a time zone that fits them */
   S.lat = +anchor.lat.toFixed(5); S.lon = +anchor.lon.toFixed(5);
   if(label) S.place = label;
@@ -3837,14 +3977,32 @@ function applyMapBoundary({points, anchor, label}){
       tzNote = " Time zone set from longitude: check it under Sun.";
     }
   }
+  return tzNote.trim();
+}
+function applyMapBoundary({points, anchor, label}){
+  const b = bbox(points);
+  if(points.length < 3 || polyArea(points) < 1 || b.w > 900 || b.h > 900){
+    toast("The outline must be between 1 and 900 feet across. Zoom in and adjust the corners."); return;
+  }
+  pushHist();
+  /* keep the lot where it was in the plan so trees and buildings stay put */
+  const cur = yardBounds(), dx = cur.cx - b.cx, dy = cur.cy - b.cy;
+  S.boundary = points.map(p=>({x:+(p.x + dx).toFixed(2), y:+(p.y + dy).toFixed(2)}));
+  S.mapRef = {lat:anchor.lat, lon:anchor.lon, x:anchor.x + dx, y:anchor.y + dy, north:anchor.north, address:label || ""};
+  S.boundaryLabels = points.map(()=>"");
+  S.gridFrame = null;
+  S.fence.sides = points.map(()=>true);
+  S.fence.spans = points.map(()=>null);
+  S.boundaryImage = null; S.boundaryImageDraft = null;
+  const tzNote = setPlace(anchor, label);
   nodeEdit = true; activeNode = null; panelFor = "init";
   afterBoundaryChange(true);
-  syncLocationUI(); locationChanged(); syncProject();
+  syncLocationUI(); locationChanged(); syncProject(); syncAerial();
   select(BOUNDARY);
   setView("vplan", true);
   pushHist();
   if(window.innerWidth <= 1020) openSheet(true);
-  toast(`Lot traced${label ? " at " + label : ""}: ${uArea(polyArea(S.boundary))}. Trees and buildings were kept; check where they sit.${tzNote}`);
+  toast(`Lot traced${label ? " at " + label : ""}: ${uArea(polyArea(S.boundary))}. Trees and buildings were kept; check where they sit.${tzNote ? " " + tzNote : ""}`);
 }
 function scaleBoundaryFromEdge(k, lengthFeet){
   const edge = boundaryEdges()[k];
@@ -4008,6 +4166,7 @@ function setView(v, recenter){
   ["vplan","v3d","veye"].forEach(id=>document.getElementById(id).setAttribute("aria-pressed", id === v));
   applyCamera();
   applyDesignVisibility();
+  layAerial();
   const b = gridBounds(), span = Math.max(b.w, b.h), center = gridToWorld({x:b.cx,y:b.cy});
   // keep wherever the person has panned to unless they explicitly ask to reframe
   const base = recenter ? {tx:center.x, tz:center.y, az:-gridFrame().angle} : {tx:orbit.tx, tz:orbit.tz};
@@ -4893,6 +5052,7 @@ canvas.addEventListener("pointermove", e=>{
     const g = groundAt(e.clientX, e.clientY);
     if(g){
       const np = snapPt({x:g.x+dragOff.x, y:g.y+dragOff.y});
+      carryParts(dragObj, np.x - dragObj.x, np.y - dragObj.y);
       dragObj.x = np.x; dragObj.y = np.y;
       placeObject(dragObj); updateSelection(); drawPanel(); drawList();
     }
@@ -5217,6 +5377,7 @@ function houseSettingsHTML(o){
     + sel("Roof", "roof", F.gable ? "gable" : "hip", [["hip", "Hip, four slopes"], ["gable", "Gable, two slopes"]])
     + (F.gable ? sel("Ridge runs", "ridge", o.ridge === "turn" ? "turn" : "long", [["long", "The long way"], ["turn", "The short way"]])
         + `<div class="field"><span class="lab">Pitch</span><span class="val num pitchv">${pitchText(o)}</span></div>` : "")
+    + (F.gable ? sl("Ridge off centre", "ridgeAt", -Math.round(F.span*.8), Math.round(F.span*.8), .5, +(o.ridgeAt || 0).toFixed(1)) : "")
     + col("Roof colour", "roofColor")
     + `<h4>Siding and trim</h4>`
     + sel("Siding", "siding", o.siding === "batten" ? "batten" : "lap", [["lap", "Lap siding"], ["batten", "Board and batten"]])
@@ -5230,16 +5391,18 @@ function ensureHouseDialog(){
   document.body.insertAdjacentHTML("beforeend", `<div id="housedlg" hidden><section id="housesheet" role="dialog" aria-modal="true" aria-labelledby="housetitle">
     <header><div class="t"><h1 id="housetitle">Edit this house</h1><p>Pick a wall, then add windows and doors and drag them into place. Each wall is drawn to scale, seen from outside.</p></div>
       <button class="btn solid" data-h="done">Done</button></header>
-    <div class="hbody"><aside class="hleft"></aside><main class="hmain"><div class="hwallhead"></div><div id="helev"></div><p class="hint hhint"></p></main><aside class="hright"></aside></div>
+    <div class="hbody"><aside class="hleft"></aside><main class="hmain"><div class="hwallhead"></div><div class="phbar"></div><div id="helev"></div><p class="hint hhint"></p></main><aside class="hright"></aside></div>
   </section></div>`);
   const dlg = $("housedlg"), elev = $("helev");
   dlg.addEventListener("click", e=>{
     if(e.target === dlg){ closeHouseEditor(); return; }
     const o = houseOf();
     if(!o) return;
-    const b = e.target.closest("[data-h],[data-wall],[data-add]");
+    if(wallPhotoClick(e, o)) return;
+    const b = e.target.closest("[data-h],[data-wall],[data-add],[data-part]");
     if(!b) return;
-    if(b.dataset.wall != null){ houseEd.wall = +b.dataset.wall; houseEd.sel = null; drawHouseEditor(); return; }
+    if(b.dataset.part){ openHouseEditor(S.objects.find(x=>x.id === +b.dataset.part)); return; }
+    if(b.dataset.wall != null){ houseEd.mode = null; houseEd.wall = +b.dataset.wall; houseEd.sel = null; drawHouseEditor(); return; }
     if(b.dataset.add){ addOpening(o, b.dataset.add); return; }
     const act = b.dataset.h, op = houseSel(o);
     if(act === "done") closeHouseEditor();
@@ -5285,9 +5448,12 @@ function ensureHouseDialog(){
     const q = pt.matrixTransform(svg.getScreenCTM().inverse());
     return {x:q.x, y:-q.y};
   };
+  dlg.addEventListener("change", e=>{ if(e.target.id === "phfile") addWallPhoto(e.target); });
+  dlg.addEventListener("input", e=>{ if(e.target.id === "phfade"){ const p = wallPhoto(); if(p){ p.fade = +e.target.value; drawElevation(houseOf()); } } });
   elev.addEventListener("pointerdown", e=>{
     const o = houseOf(), g = e.target.closest("[data-op]");
     if(!o) return;
+    if(houseEd.mode){ wallPhotoDown(e, o, wallPt(e)); return; }
     if(!g){ if(houseEd.sel != null){ houseEd.sel = null; drawHouseEditor(); } return; }
     ownOpenings(o);
     const op = o.openings.find(x=>x.id === +g.dataset.op), q = wallPt(e);
@@ -5364,7 +5530,8 @@ function houseColours(o){
 function drawElevation(o){
   const F = houseFrame(o), ed = F.edges[houseEd.wall];
   if(!ed) return;
-  $("helev").innerHTML = wallElevationSVG(F, ed, houseOpenings(o, F).filter(x=>x.wall === ed.i), houseEd.sel, houseColours(o), houseEd.guides || []);
+  if(houseEd.mode === "pins") return;
+  $("helev").innerHTML = wallElevationSVG(F, ed, houseOpenings(o, F).filter(x=>x.wall === ed.i), houseEd.sel, houseColours(o), houseEd.guides || [], wallPhotoShown(F, ed));
 }
 function syncOpFields(o){
   const op = houseSel(o);
@@ -5378,7 +5545,7 @@ function drawHouseEditor(){
   const F = houseFrame(o), dlg = $("housedlg");
   if(!F.edges[houseEd.wall]) houseEd.wall = 0;
   const ed = F.edges[houseEd.wall], all = houseOpenings(o, F), own = Array.isArray(o.openings);
-  dlg.querySelector(".hleft").innerHTML = `<h4>Walls</h4>` + planSVG(F, ed.i)
+  dlg.querySelector(".hleft").innerHTML = (partsOf(o).length ? `<h4>Part of the house</h4><div class="hwalls">${S.objects.filter(x=>x === o || partsOf(o).includes(x)).map(x=>`<button data-part="${x.id}" aria-pressed="${x === o}"><b>${escapeHTML(x.name)}</b></button>`).join("")}</div>` : "") + `<h4>Walls</h4>` + planSVG(F, ed.i)
     + `<div class="hwalls">` + F.edges.map(e=>{
         const n = all.filter(x=>x.wall === e.i).length;
         return `<button data-wall="${e.i}" aria-pressed="${e.i === ed.i}"><b>Faces ${wallFacing(o, e)}</b><i>${uL(e.len)} wide · ${n} piece${n === 1 ? "" : "s"}</i></button>`;
@@ -5387,6 +5554,7 @@ function drawHouseEditor(){
   dlg.querySelector(".hhint").textContent = own
     ? "Drag a piece to move it; it lines up with the others as you go. Arrow keys nudge the selected piece, Delete removes it."
     : "This house still has its automatic windows and door. Add or move a piece and the layout becomes yours to edit.";
+  drawPhotoBar(o);
   drawElevation(o);
   const op = houseSel(o), num = (label, key, v, step = .25)=>`<div class="field"><span class="lab">${label}</span><span class="inp"><input type="number" inputmode="decimal" data-hop="${key}" step="${dstep(step)}" min="0" value="${dl(v, 2)}" aria-label="${label}"><span class="u">${lu()}</span></span></div>`;
   let right = "";
@@ -5409,13 +5577,13 @@ function drawHouseEditor(){
   right += `</div><div class="hfoot">${all.some(x=>x.wall === ed.i) ? `<button class="btn danger" data-h="clearwall">Clear this wall</button>` : ""}${own ? `<button class="btn" data-h="auto" title="Throw away your layout and go back to automatic windows and doors">Back to automatic</button>` : ""}</div>`;
   dlg.querySelector(".hright").innerHTML = right;
 }
-function openHouseEditor(o){
+function openHouseEditor(o, wall){
   if(o.type !== "structure") return;
   if(design) exitDesign(true);
   ensureHouseDialog();
   const F = houseFrame(o);
   /* start on the wall the camera is looking at most squarely, else the longest */
-  houseEd = {id:o.id, wall:F.edges.reduce((bi, e, i, a)=>e.len > a[bi].len ? i : bi, 0), sel:null, guides:[], drag:null};
+  houseEd = {id:o.id, wall:wall ?? F.edges.reduce((bi, e, i, a)=>e.len > a[bi].len ? i : bi, 0), sel:null, guides:[], drag:null};
   $("housedlg").hidden = false;
   drawHouseEditor();
 }
@@ -5425,8 +5593,104 @@ function closeHouseEditor(){
   $("housedlg").hidden = true;
   panelFor = null; drawPanel(); markDirty();
 }
+/* ---------- a photo held up to a wall ----------
+   Mark the wall's four corners on a photo and it is pulled square behind the
+   drawing, so windows and doors can be dragged onto the real ones. */
+const wallPhotos = new Map();
+const photoKey = ()=>houseEd && houseEd.id + ":" + houseEd.wall;
+const wallPhoto = ()=>wallPhotos.get(photoKey()) || null;
+async function addWallPhoto(input){
+  const f = input.files[0], key = photoKey();
+  input.value = "";
+  if(!f || !key) return;
+  try{
+    const photo = await readPhoto(f);
+    wallPhotos.set(key, {...photo, pins:startPins(), fade:.75, set:false});
+    if(photoKey() === key){ houseEd.mode = "pins"; houseEd.sel = null; drawHouseEditor(); }
+  }catch(err){ console.warn("wall photo", err); toast("That picture couldn't be opened here. Try a JPEG or PNG."); }
+}
+function wallPhotoShown(F, ed){
+  const p = wallPhoto();
+  if(!p?.set) return null;
+  const top = Math.max(...[0, ed.cross ?? 0, 1].map(t=>F.top(ed, t))), pad = Math.max(2.5, ed.len*.06), box = {x:-pad, y:-pad*.5, w:ed.len + pad*2, h:top + pad*1.5};
+  const sig = [ed.len, F.eave, top, ...p.pins.flat()].join();
+  if(p.sig !== sig){ p.flat = squareOn(p, p.pins, ed.len, F.eave, box); p.sig = sig; p.box = box; }
+  return p.flat && {url:p.flat.url, box:p.box, fade:p.fade};
+}
+const PICKS = [["wallColor", "Siding"], ["trimColor", "Trim"], ["roofColor", "Roof"], ["doorColor", "Front door"], ["garageColor", "Garage door"]];
+function drawPhotoBar(o){
+  const bar = $("housedlg").querySelector(".phbar"), p = wallPhoto(), m = houseEd.mode, btn = (act, label, more = "")=>`<button class="btn ${more}" data-ph="${act}">${label}</button>`;
+  $("helev").classList.toggle("pick", m === "door" || !!m?.startsWith("pick:"));
+  const file = `<input type="file" id="phfile" accept="image/*" hidden>`;
+  if(m === "pins") bar.innerHTML = `<p class="say">Drag the four dots onto this wall's corners: two at the ground, two where the wall meets the roof edge. Get as square-on as you can, but an angle is fine.</p>` + btn("drop", "Cancel") + btn("set", "Use this photo", "solid");
+  else if(m === "door") bar.innerHTML = `<p class="say">${houseEd.door ? "Now tap the top of the same door." : "Tap the bottom of any normal door, such as the front door. It sets the house's height."}</p>` + btn("stop", "Cancel");
+  else if(m) bar.innerHTML = `<p class="say">Tap the ${PICKS.find(q=>"pick:" + q[0] === m)[1].toLowerCase()} in the photo, somewhere in even light.</p>` + btn("stop", "Cancel");
+  else if(!p?.set) bar.innerHTML = btn("add", "Match a photo of this wall", "accent") + file;
+  else bar.innerHTML = `<label class="sl2">Photo <input type="range" id="phfade" min="0" max="1" step=".05" value="${p.fade}" aria-label="How strongly the photo shows"></label>`
+    + btn("door", "Set height from a door") + `<select id="phpick" aria-label="Pick a colour from the photo"><option value="">Pick a colour…</option>${PICKS.map(([k, v])=>`<option value="${k}">${v}</option>`).join("")}</select>`
+    + btn("pins", "Move corners") + btn("drop", "Remove photo") + file;
+  const pick = bar.querySelector("#phpick");
+  pick?.addEventListener("change", ()=>{ if(pick.value){ houseEd.mode = "pick:" + pick.value; houseEd.sel = null; drawHouseEditor(); } });
+  if(m === "pins") drawPins(p);
+}
+function drawPins(p){
+  const host = $("helev"), names = ["Ground, left", "Ground, right", "Roof edge, right", "Roof edge, left"];
+  host.innerHTML = `<div class="phpin"><div class="fr"><img src="${p.url}" alt="Your photo of this wall" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon/></svg>${names.map((n, i)=>`<button type="button" class="${i < 2 ? "dn" : "up"}" data-pin="${i}" aria-label="${n}"><span>${n}</span></button>`).join("")}</div></div>`;
+  const fr = host.querySelector(".fr"), box = host.querySelector(".phpin"), img = fr.querySelector("img");
+  /* fit the picture to the space it has */
+  const k = Math.min((box.clientWidth - 30)/p.w, (box.clientHeight - 30)/p.h);
+  img.style.width = p.w*k + "px"; img.style.height = p.h*k + "px";
+  const lay = ()=>{ fr.querySelector("polygon").setAttribute("points", p.pins.map(q=>q[0]*100 + "," + q[1]*100).join(" ")); fr.querySelectorAll("[data-pin]").forEach((b, i)=>{ b.style.left = p.pins[i][0]*100 + "%"; b.style.top = p.pins[i][1]*100 + "%"; }); };
+  lay();
+  fr.querySelectorAll("[data-pin]").forEach((b, i)=>{
+    const move = (x, y)=>{ p.pins[i] = [clamp(x, 0, 1), clamp(y, 0, 1)]; p.sig = null; lay(); };
+    b.addEventListener("pointerdown", e=>{ e.stopPropagation(); e.preventDefault(); b.focus(); b.setPointerCapture(e.pointerId); });
+    b.addEventListener("pointermove", e=>{ if(!b.hasPointerCapture(e.pointerId)) return; const r = img.getBoundingClientRect(); move((e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height); });
+    b.addEventListener("keydown", e=>{ const d = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1]}[e.key]; if(d){ e.preventDefault(); e.stopPropagation(); move(p.pins[i][0] + d[0]*.002, p.pins[i][1] + d[1]*.002); } });
+  });
+}
+function wallPhotoClick(e, o){
+  const act = e.target.closest("[data-ph]")?.dataset.ph;
+  if(!act) return false;
+  const p = wallPhoto();
+  if(act === "add"){ $("phfile").click(); return true; }
+  if(act === "set"){
+    if(!pinsOK(p.pins, p.w, p.h)){ toast("Those corners cross over. Put each dot on its own corner of the wall."); return true; }
+    p.set = true; houseEd.mode = null; toast("Now drag windows and doors onto the ones in the photo. Add more from the list on the right.");
+  }
+  else if(act === "drop"){ if(act === "drop" && houseEd.mode === "pins" && p?.set) houseEd.mode = null; else { wallPhotos.delete(photoKey()); houseEd.mode = null; } }
+  else if(act === "stop") houseEd.mode = null;
+  else { houseEd.mode = act; houseEd.sel = null; houseEd.door = null; }
+  drawHouseEditor();
+  return true;
+}
+function wallPhotoDown(e, o, q){
+  const p = wallPhoto(), m = houseEd.mode;
+  if(!p?.flat || !q || m === "pins") return;
+  const F = houseFrame(o), ed = F.edges[houseEd.wall];
+  if(m === "door"){
+    if(!houseEd.door){ houseEd.door = q; drawPhotoBar(o); return; }
+    const tall = q.y - houseEd.door.y;
+    houseEd.mode = null; houseEd.door = null;
+    if(tall < 1){ toast("That didn't look like a door. Tap its bottom, then its top."); drawHouseEditor(); return; }
+    /* an entry door is 6 ft 8 in */
+    const k = 6.67/tall, eave = clamp(F.eave*k, 6, 40), dy = eave - F.eave;
+    for(const x of [o, ...partsOf(o).filter(x=>Math.abs(houseFrame(x).eave - F.eave) < .6)]){
+      ownOpenings(x);
+      for(const w of x.openings) if(w.y > 8) w.y = rnd(Math.max(0, w.y + dy), 2);
+      x.height = rnd(x.height + dy, 2); x.eave = rnd(eave, 2); queueRebuild(x); rebuildObject(x);
+    }
+    houseChanged(o); drawHouseEditor();
+    toast(`Walls set to ${uL(eave, 1)} tall`);
+    return;
+  }
+  const key = m.slice(5), [x, y] = through(p.flat.m, q.x, q.y), col = colourAt(p, x, y);
+  houseEd.mode = null;
+  if(col){ for(const s of [o, ...partsOf(o)]){ s[key] = col; if(key === "trimColor") s.frameColor ??= col; rebuildObject(s); } houseChanged(o); }
+  drawHouseEditor();
+}
 function houseKey(e){
-  if(e.key === "Escape"){ e.preventDefault(); if(houseEd.sel != null && !e.target.closest?.("input,select")){ houseEd.sel = null; drawHouseEditor(); } else closeHouseEditor(); return; }
+  if(e.key === "Escape"){ e.preventDefault(); if(houseEd.mode){ houseEd.mode = null; if(!wallPhoto()?.set) wallPhotos.delete(photoKey()); drawHouseEditor(); } else if(houseEd.sel != null && !e.target.closest?.("input,select")){ houseEd.sel = null; drawHouseEditor(); } else closeHouseEditor(); return; }
   if(e.target.closest?.("input,select,textarea")) return;
   const o = houseOf(), op = o ? houseSel(o) : null;
   if(!op) return;
@@ -6312,7 +6576,8 @@ function renderPanel(){
   } else {
     const b = bbox(o.poly);
     html += (o.type === "structure" ? `<div class="btnrow" style="margin:14px 0 4px"><button class="btn solid" data-act="edithouse">Edit this house</button></div>`
-          + `<p class="hint" style="margin-top:6px">Opens each wall square-on to place windows, doors and garage doors.</p>` : "")
+          + `<p class="hint" style="margin-top:6px">Opens each wall square-on to place windows, doors and garage doors, and lets you hold a photo up to it.</p>`
+          + (partsOf(o).length ? `<p class="hint">One of ${partsOf(o).length + 1} parts of this house. They move, turn and change colour together.</p><div class="btnrow"><button class="btn" data-act="splitpart">Separate this part</button></div>` : "") : "")
       + `<div style="height:10px"></div>` + outlineHTML(o)
       + (isPaved(o) ? `<p class="hint">Ground-level ${o.type === "driveway" ? "asphalt driveway" : "concrete sidewalk"}.
           Drag corners and use + to make bends, tapers or irregular shapes. It receives shade but does not act like a building.</p>` : "")
@@ -6406,7 +6671,7 @@ function applyPreset(o, p, fromSelect = false){
   if(fromSelect) props.querySelector("select[data-preset]")?.focus({preventScroll:true});
 }
 const GEOKEYS = new Set(["height","spread","density","shape","evergreen","w","h","surface","crownBase","style","smooth","mulch","fill",
-  "mulchRing","mulchDia","eave","roof","ridge","siding","wallColor","trimColor","frameColor","roofColor","doorColor","garageColor"]);
+  "mulchRing","mulchDia","eave","roof","ridge","ridgeAt","siding","wallColor","trimColor","frameColor","roofColor","doorColor","garageColor"]);
 props.addEventListener("input", e=>{
   const o = selected();
   if(!o) return;
@@ -6494,6 +6759,7 @@ props.addEventListener("input", e=>{
   }
   const k = e.target.dataset.key;
   if(!k) return;
+  const was = o[k];
   if(e.target.type === "checkbox") o[k] = e.target.checked;
   else if(e.target.type === "number" || e.target.type === "range"){
     const v = parseFloat(e.target.value);
@@ -6501,6 +6767,12 @@ props.addEventListener("input", e=>{
     o[k] = e.target.dataset.pct ? Math.min(v, +e.target.max)/100 : e.target.dataset.len ? rnd(fromDl(v), 2) : v;
   }
   else o[k] = e.target.value;
+  if(o.group){
+    if(k === "x") carryParts(o, o.x - was, 0);
+    else if(k === "y") carryParts(o, 0, o.y - was);
+    else if(k === "rot") turnParts(o, o.rot - (was || 0));
+    else if(HOUSE_LOOKS.has(k)) for(const x of partsOf(o)){ x[k] = o[k]; rebuildObject(x); }
+  }
   if(k === "roof" || k === "ridge" || k === "mulchRing" || k === "mulch") panelFor = null;
   if(k === "mulchRing" && o.mulchRing && !o.mulchDia) o.mulchDia = 2;
   if(o.type === "structure"){ const pv = props.querySelector(".pitchv"); if(pv) pv.textContent = pitchText(o); }
@@ -6544,6 +6816,7 @@ props.addEventListener("click", e=>{
   if(!o) return;
   if(act === "design"){ enterDesign(o); return; }
   if(act === "edithouse" && o.type === "structure"){ openHouseEditor(o); return; }
+  if(act === "splitpart"){ delete o.group; panelFor = null; drawPanel(); scheduleHist(); return; }
   if(act === "plantlib"){ openLibrary("place", "plants"); return; }
   if(act === "enddesign"){ exitDesign(); return; }
   if(act === "custdone" && design){ design.edit = null; panelFor = null; drawPanel(); return; }
@@ -7313,6 +7586,8 @@ function syncLayers(){
   $("lyGrid").setAttribute("aria-pressed", !!S.showGrid);
   $("lySimple").setAttribute("aria-pressed", !!S.simple);
   $("lyPlants").setAttribute("aria-pressed", plantMode() === "symbols");
+  $("lyAerial").hidden = !S.mapRef;
+  $("lyAerial").setAttribute("aria-pressed", !!S.aerial.on && !!S.mapRef);
 }
 function flipCheck(id, v){
   const c = $(id);
@@ -7324,6 +7599,11 @@ $("lyShadow").addEventListener("click", ()=>{ flipCheck("heat", false); syncLaye
 $("lySun").addEventListener("click", ()=>{ flipCheck("heat", !S.heat); syncLayers(); });
 $("lyGrid").addEventListener("click", ()=>{ flipCheck("showgrid", !S.showGrid); syncLayers(); });
 $("lySimple").addEventListener("click", ()=>{ setSimple(!S.simple); syncLayers(); });
+$("lyAerial").addEventListener("click", ()=>flipCheck("aerialon", !S.aerial.on));
+$("aerialon").addEventListener("change", e=>{ S.aerial.on = e.target.checked; syncAerial(); scheduleHist(); });
+$("aerialbright").addEventListener("input", e=>{ S.aerial.bright = +e.target.value; clearTimeout(aerialWait); aerialWait = setTimeout(refreshAerial, 90); scheduleHist(); });
+$("aerialover").addEventListener("input", e=>{ S.aerial.over = +e.target.value; if(activeView !== "vplan") setView("vplan", true); layAerial(); scheduleHist(); });
+let aerialWait = 0;
 $("lyPlants").addEventListener("click", ()=>{
   setPlantView(plantMode() === "symbols" ? "plants" : "symbols");
   toast(plantMode() === "symbols" ? "Planting beds drawn as plan symbols" : "Planting beds drawn as plants");
@@ -8810,6 +9090,7 @@ $("heat").addEventListener("change", e=>{
 });
 $("leaf").addEventListener("change", e=>{ S.leafSeason = e.target.checked; lastLeaf = null; afterDateChange(); });
 document.querySelectorAll("[data-lotmap]").forEach(b=>b.addEventListener("click", openLotMap));
+document.querySelectorAll("[data-setup]").forEach(b=>b.addEventListener("click", openSetup));
 $("editBoundary").addEventListener("click", ()=>{
   select(BOUNDARY);
   nodeEdit = true;
@@ -9084,11 +9365,11 @@ function openPlanDialog(mode, opts = {}){
   $("pdopt-file").hidden = !files;
   document.querySelector(`#plandlg input[value="${files ? "file" : "browser"}"]`).checked = true;
   $("plandlgtitle").textContent = mode === "new" ? "Name your new plan" : "Save this plan";
-  $("plandlgmsg").textContent = (mode === "new" ? "Start from an empty lot. " : "")
+  $("plandlgmsg").textContent = (opts.yard ? "This opens as a new plan. " : mode === "new" ? "Start from an empty lot. " : "")
     + (files ? "Choose a file to keep it in, or keep it in this browser." : "It's kept in this browser, and you can download a copy any time.")
     + " It saves itself every 10 minutes.";
   $("plandlgok").textContent = mode === "new" ? "Create plan" : "Save plan";
-  $("plandlgname").value = mode === "new" ? "" : (S.title && S.title !== "Backyard" ? S.title : "");
+  $("plandlgname").value = opts.yard ? opts.yard.label.split(",")[0].slice(0, 40) : mode === "new" ? "" : (S.title && S.title !== "Backyard" ? S.title : "");
   $("plandlg").hidden = false;
   setTimeout(()=>$("plandlgname").focus(), 30);
 }
@@ -9108,10 +9389,11 @@ $("plandlgbox").addEventListener("submit", async e=>{
     try{ handle = await pickSaveFile(name); if(!handle) return; }
     catch(err){ console.warn(err); toast("Files can't be written from here, so it's kept in this browser"); }
   }
-  const {mode, tour:withTour} = dlg;
+  const {mode, tour:withTour, yard, photos} = dlg;
   closePlanDialog();
   if(plan && planDirty()) await persistPlan(false);
   if(mode === "new") startBlankYard();
+  const house = yard && fillYard(yard);
   S.title = name;
   plan = {id:newPlanId(), handle}; fileState = "ok";
   hist.stack = []; hist.i = -1; pushHist();
@@ -9119,6 +9401,11 @@ $("plandlgbox").addEventListener("submit", async e=>{
   const ok = await persistPlan(true);
   syncProject();
   if(ok) toast(handle ? `Saved to ${handle.name}. Autosaves every 10 minutes.` : `“${name}” saved in this browser. Autosaves every 10 minutes.`);
+  if(yard){
+    propertySetup.reset(); propertySetup.close();
+    toast("Your yard is built. Drag anything that looks off, or turn on Aerial photo below to check it.");
+    if(photos && house) openHouseEditor(house, yardFrontWall(house));
+  }
   if(mode === "new" && withTour){ if(obsMode) exitObserve(); tour.start(0); }
 });
 
@@ -9258,6 +9545,7 @@ function loadState(data, frame){
       if(o.edging !== undefined){ o.edging = edgingSpec(o.edging); if(o.edging.style === "none") delete o.edging; }
     }
     S.slope = cleanSlope(S.slope);
+    S.aerial = {on:!!S.aerial?.on, bright:clamp(+S.aerial?.bright || 0, 0, 1), over:clamp(+S.aerial?.over || 0, 0, 1)};
     if(S.plantView !== "symbols") S.plantView = "plants";
     if(!Array.isArray(S.customPlants)) S.customPlants = [];
     setCustomPlants(S.customPlants);
@@ -9405,7 +9693,7 @@ function syncInputs(){
   $("mins").value = S.fullSun; $("mins2").value = S.fullSun;
   syncLotFields();
   syncSlopeUI();
-  drawFenceTiles(); drawNorthDial(); drawLotPlan(); syncLayers(); syncProject();
+  drawFenceTiles(); drawNorthDial(); drawLotPlan(); syncLayers(); syncAerial(); syncProject();
   syncRanges(document);
 }
 
@@ -9751,6 +10039,7 @@ $("welcome").addEventListener("click", e=>{
   if(!b) return;
   const w = b.dataset.w;
   showWelcome(false);
+  if(w === "setup"){ openSetup(); return; }
   if(w === "blank"){ guardSample(()=>openPlanDialog("new", {tour:true}), "Start a new yard?"); return; }
   if(w === "sample"){ if(obsMode) exitObserve(); tour.start(0); }
 });
@@ -9764,7 +10053,7 @@ function maybeWelcome(){
 
 window.applyImportedBoundary = applyImportedBoundary;   // hook for the property-image importer
 /* development-only hook for automated screenshots */
-if(import.meta.env.DEV) window.__yardDebug = { PRESETS, presetPicture, presetInMonth, treeEntry, GENERA, startFrom, shapesFor,  get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
+if(import.meta.env.DEV) window.__yardDebug = { PRESETS, presetPicture, presetInMonth, treeEntry, GENERA, startFrom, shapesFor,  get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, openSetup, get setup(){ return propertySetup; }, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
   get terrain(){ return TERR; }, groundHeight, groundAt, casters, sunFraction, loadState, landChanged, get bedStats(){ return bedStats; }, get computing(){ return !!computeJob; },
   enterDesign, exitDesign, setStamp, setPlantView, get design(){ return design; }, afterDateChange };
 initLocationUI();
