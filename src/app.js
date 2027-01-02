@@ -781,7 +781,7 @@ const PRESETS = [
   sci:"Pinus contorta 'Chief Joseph'", note:"An ordinary green pine in summer. In winter it turns an intense golden yellow you can see across the yard."},
  {gn:"Pines", n:"Bristlecone Pine", cv:"bristlecone", gr:.35, z:[4,7], s:"teardrop", h:15, w:10, cb:0, ev:true, d:.8, leaf:0x44704a,
   sci:"Pinus aristata", note:"The longest-lived tree there is. Crooked and very slow, with needles in bushy foxtails."},
- {gn:"Pines", n:"Prairie Statesman Swiss Stone Pine", cv:"prairiestatesman", gr:.67, z:[2,7], s:"teardrop", h:12, w:6, cb:0, ev:true, d:.9, leaf:0x4e7a4c,
+ {gn:"Pines", n:"Prairie Statesman Swiss Stone Pine", cv:"prairiestatesman", gr:.67, z:[2,7], s:"teardrop", h:25, w:9, cb:0, ev:true, d:.9, leaf:0x4e7a4c,
   sci:"Pinus cembra 'Herman'", note:"NDSU's narrow, dense stone pine with soft green and silver-blue needles. Extremely hardy."},
  {gn:"Pines", n:"Hyland Guard Mountain Pine", cv:"hylandguard", gr:.9, z:[3,7], s:"teardrop", h:27, w:7, cb:0, ev:true, d:.92, leaf:0x426e3a,
   sci:"Pinus uncinata 'GuarDak'", note:"NDSU's narrow, upright mountain pine: taller and slimmer than a mugo, and forest green all winter. For screens, windbreaks and tight spots."},

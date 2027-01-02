@@ -96,7 +96,8 @@ From [NDSU Select](https://www.ndsu.edu/agriculture/extension/extension-topics/g
 - Blueberry Delight is [NDSU's campus arboretum's](https://www.ndsu.edu/campus-arboretum/blueberry-delightr-juniper) 1.5 to 2 ft by 8 to 12; garden centers say 4 x 8.
 - Dakota Goldcharm's size is [plant lust's](https://plantlust.com/plants/25203/spiraea-japonica-dakota-goldcharm) and its zone [Chicago Botanic Garden's](https://www.chicagobotanic.org/plant-information/plant-finder/spiraea-japonica-mertyann-japanese-spirea). Dakota Goldrush is entered a little larger than Dakota Sunspot, as [NDSU describes it](https://www.ndsu.edu/agriculture/node/11046).
 - Yearly growth is an estimate from the sheets' "slow", "medium" and "fast".
-- Plants already here keep their sizes and gained NDSU's zones. NDSU's own mature sizes are larger for Prairie Dream birch (50 x 40 ft, here 40 x 25), Prairie Expedition elm (60 x 40, here 50 x 30), Royal Splendor spruce (40 x 25, here Iseli's 25 x 15) and Prairie Statesman pine (30 x 15, here Iseli's 12 x 6).
+- Other plants already here keep their sizes and gained NDSU's zones. NDSU's own mature sizes are larger for Prairie Dream birch (50 x 40 ft, here 40 x 25), Prairie Expedition elm (60 x 40, here 50 x 30) and Royal Splendor spruce (40 x 25, here Iseli's 25 x 15).
+- Prairie Statesman pine is entered at a mature 25 x 9 ft, the yard owner's figure, between Iseli's garden size (12 x 6) and NDSU's 30 x 15. It slows down as it nears that height.
 
 ## Conifers in photo mode
 
