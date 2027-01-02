@@ -5981,7 +5981,7 @@ function renderPanel(){
   if(o.type === "slope"){ drawSlopePanel(); return; }
   if(design && (design.bedId !== o.id || !isPlanting(o))) exitDesign(true);
   if(design && design.sel != null && !designPlant()) design.sel = null;
-  const key = [o.id, nodeEdit, activeNode, o.poly?o.poly.length:0, o.type === "tree" ? o.name + (o.planted ? "|p" : "") : "",
+  const key = [o.id, nodeEdit, activeNode, o.poly?o.poly.length:0, o.type === "tree" && o.planted ? "p" : "",
     isPlanting(o) ? [o.plants.length, !!design].join(",") : ""].join("|");
   /* the designer's panel is all live state: redraw it unless the search box is in use */
   const refresh = design && panelFor === key && !props.querySelector("[data-plantsearch]:focus,[data-cust]:focus");
@@ -6005,6 +6005,9 @@ function renderPanel(){
       }
     });
     syncEdgingBoxes(o, document.activeElement);
+    /* a tree named by hand leaves the species list, letter by letter: only its menu changes */
+    const sp = props.querySelector("select[data-preset]");
+    if(sp && sp !== document.activeElement && +sp.value !== PRESETS.findIndex(p=>p.n === o.name)) sp.outerHTML = presetSelect(o);
     props.querySelectorAll("[data-shape]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.shape === o.shape));
     const el = props.querySelector(".elev");
     if(el && !elevDrag) el.querySelector("svg").outerHTML = elevationSVG(o);
@@ -6282,7 +6285,6 @@ props.addEventListener("input", e=>{
   if(o.type === "structure"){ const pv = props.querySelector(".pitchv"); if(pv) pv.textContent = pitchText(o); }
   if(k === "style" && o.type === "fence"){ o.density = (FENCE_STYLES[o.style]||FENCE_STYLES.picket).dens; panelFor = null; }
   if(GEOKEYS.has(k)) queueRebuild(o); else placeObject(o);
-  if(k === "name") document.getElementById("seltitle").textContent = o.name;
   if(k === "height" && o.type === "tree" && Number.isFinite(o.crownBase)) o.crownBase = Math.min(o.crownBase, Math.max(1, o.height-1));
   updateSelection(); drawPanel(); drawList(); scheduleCompute();
 });
