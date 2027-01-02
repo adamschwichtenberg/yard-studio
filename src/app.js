@@ -2768,7 +2768,39 @@ function flatPoly(poly){
   g.rotateX(-Math.PI/2);
   return g;
 }
+/* A hip over a rectangle: every side slopes the same and the long way keeps a
+   ridge, so a 46 x 28 house gets 18 ft of it and a square comes to a point. */
+function rectHipRoof(poly, peak){
+  const [a, b, , d] = poly, W = Math.hypot(b.x-a.x, b.y-a.y), D = Math.hypot(d.x-a.x, d.y-a.y);
+  if(W < D) return rectHipRoof([poly[1], poly[2], poly[3], poly[0]], peak);
+  const u = {x:(b.x-a.x)/W, y:(b.y-a.y)/W}, n = {x:(d.x-a.x)/D, y:(d.y-a.y)/D};
+  const half = D/2, slope = Math.hypot(half, peak)/half;
+  const at = (s, t, y)=>[a.x + u.x*s + n.x*t, y, a.y + u.y*s + n.y*t];
+  const A = [0, 0], B = [W, 0], C = [W, D], E = [0, D], R0 = [half, half], R1 = [W - half, half];
+  const faces = [
+    {pts:[A, B, R1, R0], uv:p=>[p[0], p[1]*slope]},
+    {pts:[B, C, R1],     uv:p=>[p[1], (W - p[0])*slope]},
+    {pts:[C, E, R0, R1], uv:p=>[-p[0], (D - p[1])*slope]},
+    {pts:[E, A, R0],     uv:p=>[-p[1], p[0]*slope]}];
+  const v = [], uv = [], turned = u.x*n.y - u.y*n.x < 0;
+  for(const f of faces) for(let i = 1; i < f.pts.length - 1; i++){
+    const t = [f.pts[0], f.pts[i], f.pts[i+1]];
+    for(const p of turned ? t : [t[0], t[2], t[1]]){ v.push(...at(p[0], p[1], p === R0 || p === R1 ? peak : 0)); uv.push(...f.uv(p)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v,3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();
+  return g;
+}
+const isRect = poly=>{
+  if(poly.length !== 4) return false;
+  const [a, b, c, d] = poly, W = Math.hypot(b.x-a.x, b.y-a.y), D = Math.hypot(d.x-a.x, d.y-a.y);
+  return W > .5 && D > .5 && Math.hypot(a.x+c.x-b.x-d.x, a.y+c.y-b.y-d.y) < .05
+    && Math.abs((b.x-a.x)*(d.x-a.x) + (b.y-a.y)*(d.y-a.y)) < .01*W*D;
+};
 function hipRoof(poly, peak, overhang){
+  if(isRect(poly)) return rectHipRoof(scaledPoly(poly, overhang), peak);
   const c = polyCentroid(poly);
   let avg = 0;
   for(const p of poly) avg += Math.hypot(p.x-c.x, p.y-c.y);
