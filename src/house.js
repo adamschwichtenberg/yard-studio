@@ -9,6 +9,7 @@
       eave?,                 eave height in feet (default 68% of the height)
       roof?,                 "hip" (default) | "gable"
       ridge?,                "turn" runs a gable's ridge across the short way
+     ridgeAt?,              feet a gable's ridge sits off the middle
       siding?,               "lap" (default) | "batten"
       wallColor?, trimColor?, frameColor?, roofColor?, doorColor?, garageColor?,
       openings?:[{id, wall, t, y, w, h, kind, cols?, rows?, grid?, glass?}]}
@@ -52,10 +53,14 @@ export function houseFrame(o){
   const w = x1 - x0, h = y1 - y0, gable = o.roof === "gable";
   /* the ridge runs the long way unless turned */
   const alongX = (w >= h) !== (o.ridge === "turn");
-  const ax = alongX ? {x:0, y:1} : {x:1, y:0}, c = {x:(x0 + x1)/2, y:(y0 + y1)/2}, half = Math.max(.5, (alongX ? h : w)/2);
+  const ax = alongX ? {x:0, y:1} : {x:1, y:0}, c = {x:(x0 + x1)/2, y:(y0 + y1)/2}, span = Math.max(.5, (alongX ? h : w)/2);
+  /* everything about a gable is measured from its ridge, which can sit off the middle */
+  const off = gable ? clamp(+o.ridgeAt || 0, -span*.8, span*.8) : 0;
+  c.x += ax.x*off; c.y += ax.y*off;
+  const half = d=>d > 0 ? span - off : span + off;
   const across = p=>(p.x - c.x)*ax.x + (p.y - c.y)*ax.y;
   /* how far the roof stands above the eave line over point p */
-  const rise = p=>gable ? peak*(1 - Math.abs(across(p))/half) : 0;
+  const rise = p=>gable ? peak*(1 - Math.abs(across(p))/half(across(p))) : 0;
   const edges = poly.map((A, i)=>{
     const B = poly[(i + 1)%poly.length], len = Math.hypot(B.x - A.x, B.y - A.y) || 1e-6;
     const dx = (B.x - A.x)/len, dy = (B.y - A.y)/len;
@@ -71,7 +76,7 @@ export function houseFrame(o){
   const at = (e, t)=>({x:e.A.x + (e.B.x - e.A.x)*t, y:e.A.y + (e.B.y - e.A.y)*t});
   /* height of the wall's top a fraction t along it */
   const top = (e, t)=>eave + rise(at(e, t));
-  return {poly, H, eave, peak, gable, alongX, ax, c, half, across, rise, edges, at, top, pitch:gable ? peak/half*12 : null};
+  return {poly, H, eave, peak, gable, alongX, ax, c, half, span, across, rise, edges, at, top, pitch:gable ? peak/span*12 : null};
 }
 
 /* ---------- geometry ---------- */
@@ -116,15 +121,15 @@ function clipHalf(poly, F, sign){
 }
 /* a gable roof: two planes meeting at the ridge, running past the walls by `overhang` */
 export function gableRoofGeometry(F, overhang){
-  const outer = grown(F.poly, overhang), slope = Math.hypot(F.half, F.peak)/F.half;
+  const outer = grown(F.poly, overhang);
   const pos = [], uv = [];
   for(const sign of [1, -1]){
-    const half = clipHalf(outer, F, sign);
+    const half = clipHalf(outer, F, sign), run = F.half(sign), slope = Math.hypot(run, F.peak)/run;
     if(half.length < 3) continue;
     const tris = THREE.ShapeUtils.triangulateShape(half.map(p=>new THREE.Vector2(p.x, p.y)), []);
     for(const tri of tris) for(const i of tri){
       const p = half[i], d = Math.abs(F.across(p));
-      pos.push(p.x, F.eave + F.peak*(1 - d/F.half), p.y);
+      pos.push(p.x, F.eave + F.peak*(1 - d/run), p.y);
       uv.push(F.alongX ? p.x : p.y, d*slope);
     }
   }
@@ -141,7 +146,7 @@ function beam(a, b, h, d){
 /* fascia along the eaves and up the rakes of a gable roof */
 export function gableTrim(F, overhang){
   const outer = grown(F.poly, overhang), out = [];
-  const y = p=>F.eave + F.peak*(1 - Math.abs(F.across(p))/F.half) - .34;
+  const y = p=>F.eave + F.peak*(1 - Math.abs(F.across(p))/F.half(F.across(p))) - .34;
   for(let i = 0; i < outer.length; i++){
     const a = outer[i], b = outer[(i + 1)%outer.length], da = F.across(a), db = F.across(b);
     const pts = da*db < -1e-6 ? [a, {x:a.x + (b.x - a.x)*da/(da - db), y:a.y + (b.y - a.y)*da/(da - db)}, b] : [a, b];
@@ -296,7 +301,7 @@ export function headroom(F, e, x, w){
   };
   return Math.min(at(x), at(x + w)) - .5;
 }
-export function elevationSVG(F, e, openings, sel, col, guides = []){
+export function elevationSVG(F, e, openings, sel, col, guides = [], photo = null){
   const prof = wallProfile(F, e), maxTop = Math.max(...prof.map(p=>p[1])), pad = Math.max(2.5, e.len*.06);
   const Y = y=>-y, vb = `${f1(-pad)} ${f1(-maxTop - pad)} ${f1(e.len + pad*2)} ${f1(maxTop + pad*1.9)}`;
   const outline = `M0 0 L${prof.map(p=>f1(p[0]) + " " + f1(Y(p[1]))).join(" L")} L${f1(e.len)} 0 Z`;
@@ -309,6 +314,8 @@ export function elevationSVG(F, e, openings, sel, col, guides = []){
     + `<path d="${outline}" fill="${col.wall}"/><path d="${outline}" fill="url(#hsiding)"/>`
     + `<rect x="0" y="${f1(Y(.9))}" width="${f1(e.len)}" height=".9" fill="#8d887e"/>`
     + `<path d="${outline}" fill="none" stroke="${col.trim}" stroke-width=".3" stroke-linejoin="round" clip-path="url(#hwall)"/>`;
+  /* the person's own photo of this wall, pulled square */
+  if(photo) s += `<image href="${photo.url}" x="${f1(photo.box.x)}" y="${f1(Y(photo.box.y + photo.box.h))}" width="${f1(photo.box.w)}" height="${f1(photo.box.h)}" preserveAspectRatio="none" opacity="${photo.fade}" style="pointer-events:none"/>`;
   /* a ruler along the ground */
   for(let x = 0; x <= e.len + 1e-6; x += 5)
     s += `<line x1="${f1(x)}" y1="0" x2="${f1(x)}" y2="${x%10 ? .5 : .8}" stroke="#8A8C80" stroke-width=".06"/>`
@@ -318,7 +325,7 @@ export function elevationSVG(F, e, openings, sel, col, guides = []){
     : `<line x1="${f1(-1)}" y1="${f1(Y(g.y))}" x2="${f1(e.len + 1)}" y2="${f1(Y(g.y))}" class="guide"/>`;
   for(const op of openings){
     const x = opLeft(e, op), y = op.y, on = op.id === sel, whole = {x:0, y:0, w:op.w, h:op.h};
-    s += `<g class="op${on ? " on" : ""}" data-op="${op.id}">` + rect({x:-.25, y:-.25, w:op.w + .5, h:op.h + .5}, x, y, `fill="${col.trim}"`);
+    s += `<g class="op${on ? " on" : ""}" data-op="${op.id}"${photo ? ' opacity=".62"' : ""}>` + rect({x:-.25, y:-.25, w:op.w + .5, h:op.h + .5}, x, y, `fill="${col.trim}"`);
     if(op.kind === "window" || op.kind === "patio"){
       s += rect(whole, x, y, `fill="${col.frame}"`);
       for(const p of panes(op)){

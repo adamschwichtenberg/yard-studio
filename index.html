@@ -207,7 +207,9 @@
   <button id="lyGrid" title="Show the grid"><i class="sw-grid"></i>Grid</button>
   <button id="lySimple" title="Simple schematic view (G)"><i class="sw-simple"></i>Schematic</button>
   <button id="lyPlants" title="Draw planting beds as plan symbols instead of plants"><i class="sw-plants"></i>Plant symbols</button>
+  <button id="lyAerial" title="The aerial photo under the plan" hidden><i class="sw-aerial"></i>Aerial photo</button>
 </div>
+<div id="aerialcredit">Imagery © Esri, Maxar, Earthstar Geographics</div>
 
 <div id="legend" class="panel">
   <div class="t">Daily sun hours</div><div class="ramp"></div>
@@ -303,7 +305,16 @@
         <svg id="lotsvg" viewBox="0 0 320 210" role="img" aria-label="Plan of the lot"></svg>
         <figcaption><span>Reshape to drag corners; tap a length to type it.</span><span class="fenced" id="lotfenced"></span></figcaption>
       </figure>
-      <div class="btnrow"><button class="btn solid" data-lotmap><svg class="ic"><use href="#i-search"/></svg>Find on a map</button></div>
+      <div class="btnrow"><button class="btn solid" data-setup><svg class="ic"><use href="#i-house"/></svg>Set up from an address</button></div>
+      <p class="hint">Starts a new plan: finds the lot and house, then helps you trace the rest. To change only this plan's lot line, use the tools below.</p>
+      <div id="aerialbox" hidden>
+        <div class="field"><label for="aerialon">Aerial photo under the plan</label><input type="checkbox" class="sw" id="aerialon"></div>
+        <div id="aerialmore" hidden>
+          <div class="field"><label for="aerialbright">Brighten shadows</label></div><div class="sliderow"><input type="range" id="aerialbright" min="0" max="1" step="0.05"></div>
+          <div class="field"><label for="aerialover">Show it over the yard, in plan view</label></div><div class="sliderow"><input type="range" id="aerialover" min="0" max="1" step="0.05"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn" data-lotmap><svg class="ic"><use href="#i-search"/></svg>Find on a map</button></div>
       <div class="btnrow"><button class="btn accent" id="editBoundary">Reshape the lot</button><button class="btn" data-import-property>Import image</button></div>
       <p class="hint" id="boundary-image-state"></p>
       <div class="cols">
@@ -486,13 +497,14 @@
     <h1 id="wtitle">Plan your yard around the sun</h1>
     <p class="lede">See where the shade falls at any hour, on any date, and years from now as your trees grow.</p>
     <ol class="wsteps">
-      <li><b>Map your lot</b><span>Search your address and trace the lot on an aerial photo, or shape it by hand or from a survey image.</span></li>
+      <li><b>Map your lot</b><span>Type your address to find the lot and house and trace your yard on an aerial photo, or shape it by hand or from a survey image.</span></li>
       <li><b>Add buildings and hardscape</b><em>Optional</em><span>House, garage, decks, driveways, walks and fences: anything that casts shade or takes up room.</span></li>
       <li><b>Plant your trees</b><span>Choose from 164 hardy species, set when each one goes in, and look ahead to see how big it gets.</span></li>
       <li><b>Observe</b><span>Move the sun through any day, read the hours of sun on your beds, then walk the yard or fly a drone over it.</span></li>
     </ol>
     <div class="wbtns">
-      <button class="btn solid" data-w="blank">Start a new yard, guided</button>
+      <button class="btn solid" data-w="setup">Set up my yard from its address</button>
+      <button class="btn" data-w="blank">Start from an empty lot</button>
       <button class="btn" data-w="sample">Tour the sample yard</button>
       <button class="btn ghost" data-w="skip">Skip, I'll explore</button>
     </div>
