@@ -344,13 +344,16 @@ const BROADLEAF_BY_NAME = [
   [/sweet ?gum|liquidambar/, 'sweetgum'],
   [/tulip|liriodendron/, 'tulip'],
   [/black ?gum|tupelo|nyssa/, 'blackgum'],
+  // No model of their own yet: a maple's, whatever crown shape they are given.
+  [/catalpa|katsura|maackia|\bpear\b/, 'maple'],
 ];
 
-/** Which profile a plan tree grows from: its variety or name where we can tell, else by shape. */
+/** Which profile a plan tree grows from: its variety or look (the preset it was planted as) where we can tell, else by shape.
+    The name a person gives a tree never counts once it has a look. */
 export function speciesFor(t) {
   if (mapleKey(t)) return 'jmaple';
   if (coniferKey(t)) return CONIFERS[coniferKey(t)].species;
-  const n = (t.name || '').toLowerCase();
+  const n = (t.look || t.name || '').toLowerCase();
   const narrow = t.shape === 'fastigiate' || t.shape === 'columnar';
   for (const [re, key] of BY_NAME) if (re.test(n)) return key;
   if (t.evergreen) {

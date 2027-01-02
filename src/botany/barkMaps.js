@@ -27,10 +27,17 @@ import cedarN from '../assets/textures/japanese_cedar_bark_nor.jpg';
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
+/* Bark draws black until its scan is in, so pictures of single trees wait for it. */
+let loading = 0;
+const waiting = [];
+export const barkLoading = () => loading > 0;
+export const barkReady = () => new Promise((ok) => { if (loading) waiting.push(ok); else ok(); });
 function load(url, srgb) {
   const k = url + srgb;
   if (cache.has(k)) return cache.get(k);
-  const t = loader.load(url);
+  loading++;
+  const done = () => { if (!--loading) waiting.splice(0).forEach((f) => f()); };
+  const t = loader.load(url, done, undefined, done);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = 8;

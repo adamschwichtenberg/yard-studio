@@ -112,6 +112,14 @@ All of the original planner's features are here, in a quieter "field notebook" i
   - **Compare** two to four plants side by side at one scale, with their details underneath.
   - Tags flag invasive species and emerald ash borer risk.
   - Place one, or use it to change the species of the selected tree.
+- **Build your own tree**, for a species or variety the library doesn't have. Open it from the species library, or press **Save as my own tree** at the end of a tree's panel to start from that tree and the changes you made to it.
+  - Name it, choose its species (or type one that isn't listed), and pick the tree it looks most like. That look-alike supplies the leaves, branches, bark and the flowering and leaf calendar, and fills in the rest: crown shape, mature size, where the canopy starts, growth rate, leaf density, colors and hardiness zones. Change what's different.
+  - Colors go by season: spring, summer and fall, plus winter for evergreens, or one color all year. Trees that flower or fruit have those colors too. The picture beside the form shows the tree in each season.
+  - Your trees sit in **My trees** in the library and work with its search, filters, favorites and compare. They are kept in the browser for every yard and copied into the plan file, so a plan opens whole on another computer. Where the two differ, the later change wins.
+  - Editing one changes every tree planted from it, except for its place, planting year and planting size, and any name you gave a single tree. Deleting one takes it out of the menu and leaves the planted ones standing.
+  - Named weeping conifers keep their own shape, and other named conifers and Japanese maples offer the crown shapes their branches can fill.
+  - ![The tree builder](docs/tree-builder.jpg)
+- **Names and looks are separate.** A planted tree remembers which library tree it is drawn as, so renaming it changes only its name.
 - **Tree inspector:**
   - A to-scale elevation (height, crown width, a 6 ft figure). Drag its brass line to set **canopy starts at** (ft, 0.5 ft steps). The shade engine uses it too.
   - Crown shape tiles; height, width, canopy and leaf-density sliders; evergreen.

@@ -3,9 +3,11 @@ import "./importer.js";
 import { SkyEnvironment } from "./scene/environment.js";
 import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextures } from "./scene/textures.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TreeLibrary, SUN } from "./botany/library.js";
+import { DEFAULT_BLOOM, FRUIT, TreeLibrary, SUN } from "./botany/library.js";
 import { SPECIES, speciesFor, phenology, growthRate } from "./botany/species.js";
-import { gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
+import { coniferModel, gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
+import { MAPLES, mapleKey } from "./botany/maples.js";
+import { barkLoading, barkReady } from "./botany/barkMaps.js";
 import { createPost } from "./post.js";
 import { Diorama, studioBackdrop } from "./scene/diorama.js";
 import { SunPath } from "./scene/sunpath.js";
@@ -22,6 +24,8 @@ import { plantThumb, thumbReady } from "./garden/thumbs.js";
 import { treeThumb } from "./botany/treeThumbs.js";
 import TREE_PICTURES from "./botany/treePictures.json";
 import { treeFolders, bedFolders, trail } from "./plantFolders.js";
+import { NAME_LENGTH, SPECIES_LENGTH, TREE_LIMITS, cleanTint, cleanTrees, forgetTree, isMyTreesKey, keepTree, newTreeKey, readMyTrees, treeEntry } from "./myTrees.js";
+import { seasonTint } from "./botany/tint.js";
 import { cleanShelf, flip, usedNow, addFolder, shelfFolders } from "./plantShelf.js";
 import { LEAF_COLORS, leafColor, TREE_FORMS, treeForm, BED_FORMS, bedForm, monthsOf } from "./plantFacets.js";
 import { houseFrame, wallGeometry, gableRoofGeometry, gableTrim, openingParts, autoOpenings, cleanOpenings, newOpening, OPENING_KINDS,
@@ -1328,12 +1332,21 @@ let uid = 1;
 const nid = () => uid++;
 let sceneVer = 0;
 
-function fromPreset(name, x, y){
-  return presetTree(PRESETS.find(p=>p.n===name) || PRESETS[0], nid(), x, y);
+const PRESET_BY_NAME = new Map(PRESETS.map(p=>[p.n, p]));
+const GENERA = new Set(PRESETS.map(p=>p.gn));
+/* A library tree goes by its name, and one of the person's own by its `k`. */
+const treeKey = p=>p.k ?? p.n;
+const keyOfTree = o=>o.mine || o.look || o.name;
+function fromPreset(key, x, y){
+  return presetTree(treeEntryFor(key) || PRESETS[0], nid(), x, y);
 }
 function presetTree(d, id, x = 0, y = 0){
-  const o = {id, type:"tree", name:d.n, x, y, shape:d.s, height:d.h, spread:d.w,
+  /* `look` is the library tree it is drawn as, whatever it is called later */
+  const o = {id, type:"tree", name:d.n, look:d.look ?? d.n, x, y, shape:d.s, height:d.h, spread:d.w,
           evergreen:d.ev, density:d.d, note:d.note, leaf:d.leaf, fall:d.fall};
+  if(d.k) o.mine = d.k;
+  if(d.tint) o.tint = {...d.tint};
+  if(d.train) o.train = JSON.parse(JSON.stringify(d.train));
   if(d.bloom) o.bloom = d.bloom;
   if(d.leaf2 != null) o.leaf2 = d.leaf2;
   if(d.fruit) o.fruit = d.fruit;
@@ -1350,19 +1363,25 @@ function bloomDays(p){
   const out = mdDay(leafDates(t).out);
   return {from:out + orn.from, to:out + orn.to, orn};
 }
+/* a library tree's pictures go by its name; one of the person's own changes with its record */
+function pictureKey(p){
+  if(!p.rec) return p.n;
+  const {t, n, sp, z, gr, ...drawn} = p.rec;
+  return JSON.stringify(drawn);
+}
 /* Draws a preset from its model, grown up, and in flower if it has a show to put on.
    scripts/tree-pictures.mjs stores these small; a quick look draws one large. */
 function presetPicture(p, size){
   const t = presetTree(p, 1), orn = p.bloom && p.gn !== "Maples" && bloomDays(p)?.orn;   // a maple is known by its leaves, not its flowers
   const at = orn && !orn.md ? orn.from + (orn.to - orn.from)*.4 : 60;
   const md = orn?.md ? new Date((mdDay(orn.md[0]) + (mdDay(orn.md[1]) - mdDay(orn.md[0]))*.4)*86400000).toISOString().slice(5, 10) : undefined;
-  return treeThumb(p.n, t, {bare:at < 0, season:{grow:clamp(at/16, 0, 1), fall:0, drop:0, day:at, md, sinceDrop:-99},
+  return treeThumb(pictureKey(p), t, {bare:at < 0, season:{grow:clamp(at/16, 0, 1), fall:0, drop:0, day:at, md, sinceDrop:-99},
     crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r}, size);
 }
 /* The same tree in the middle of a month, or in fall color for month "fall", as it would stand in this yard. */
 function presetInMonth(p, m, size){
   const t = presetTree(p, 1);
-  return onMonth(m, t, ()=>treeThumb(p.n+"|"+m+"|"+S.leafOut+"|"+S.leafDrop, t, {bare:!t.evergreen && !leafOn(t), season:seasonNow(t),
+  return onMonth(m, t, ()=>treeThumb(pictureKey(p)+"|"+m+"|"+S.leafOut+"|"+S.leafDrop, t, {bare:!t.evergreen && !leafOn(t), season:seasonNow(t),
     crownBase:crownBaseFt(t)/Math.max(1, t.height), profile:(SHAPES[t.shape] || SHAPES.round).r}, size));
 }
 /* Runs `make` with the plan's date set to the middle of month `m`, counted as
@@ -1400,7 +1419,7 @@ function baseState(){
     place:"Fargo, ND", tzMode:"zone", tzZone:"America/Chicago",
     date: isoToday(), minutes: 13*60,
     north:0, grid:5, snap:true, showGrid:true, simple:false, gridFrame:null,
-    plantView:"plants", plantLabels:true, customPlants:[],
+    plantView:"plants", plantLabels:true, customPlants:[], customTrees:[],
     yard:{w:120, h:90},
     boundary: rectPoly(120, 90),
     boundaryLabels:[], boundaryImage:null, boundaryImageDraft:null,
@@ -1416,9 +1435,13 @@ function baseState(){
 function mugoTeardrops(plan){
   for(const o of plan.objects || []){
     if(o.type !== "tree" || !["pyramidal","columnar","teardrop","spire"].includes(o.shape)) continue;
-    if(PRESETS.some(p=>p.s === "drop" && (p.cv === o.cv || p.n === o.name))) o.shape = "drop";
+    if(PRESETS.some(p=>p.s === "drop" && (p.cv === o.cv || p.n === (o.look ?? o.name)))) o.shape = "drop";
   }
   plan.mugoShape = 1;
+}
+/* Trees drawn before looks were kept go by the name they have now. Done as a plan is read, so a later rename changes only the name. */
+function keepLooks(objects){
+  for(const o of objects || []) if(o.type === "tree" && typeof o.look !== "string") o.look = String(o.name ?? "");
 }
 /* The yard that opens first: a real Fargo lot, planted this year. */
 function freshState(){
@@ -1430,6 +1453,7 @@ function freshState(){
     if(o.type === "tree" && o.planted != null) o.planted = +String(o.planted).slice(0,4);
   }
   if(!d.mugoShape) mugoTeardrops(d);
+  keepLooks(d.objects);
   return Object.assign(baseState(), d, {date:isoToday(), sel:null});
 }
 let S = freshState();
@@ -1722,7 +1746,7 @@ function mdShift(md, days){
 const leafDateCache = new Map();
 function leafDates(t){
   if(!t) return {out:S.leafOut, drop:S.leafDrop};
-  const k = t.name+"|"+(t.cv || "")+"|"+t.shape+"|"+S.leafOut+"|"+S.leafDrop;
+  const k = (t.look || t.name)+"|"+(t.cv || "")+"|"+!!t.evergreen+"|"+t.shape+"|"+S.leafOut+"|"+S.leafDrop;
   let d = leafDateCache.get(k);
   if(!d){
     const ph = phenology(speciesFor(t));
@@ -1915,7 +1939,7 @@ const growCache = new WeakMap();
 /* The tree as it stands on the plan's date. */
 function grown(o){
   if(!o || o.type !== "tree" || !o.planted) return o;
-  const key = [o.planted, o.plantH, o.plantW, o.gr, o.height, o.spread, o.density, o.crownBase, o.shape, o.name, o.evergreen, o.train ? JSON.stringify(o.train) : "", S.date, S.leafOut, S.lat >= 0].join("|");
+  const key = [o.planted, o.plantH, o.plantW, o.gr, o.height, o.spread, o.density, o.crownBase, o.shape, o.look, defaultGrowthRate(o), o.evergreen, o.train ? JSON.stringify(o.train) : "", S.date, S.leafOut, S.lat >= 0].join("|");
   const c = growCache.get(o);
   if(c && c.key === key) return c.t;
   const t = {...o, ...growthAt(o, seasonsBetween(plantYear(o), S.date))};
@@ -4766,6 +4790,7 @@ function addObject(kind, p){
   if(kind === "tree"){
     /* A new tree goes in today at nursery size and grows from there. */
     o = fromPreset(pendingPreset || PRESETS[0].n, p.x, p.y);
+    if(o.mine) plantMyTree(treeEntryFor(o.mine).rec);
     o.planted = +todayISO().slice(0,4); o.plantH = defaultPlantH(o);
   }
   else if(kind === "bed") o = {id:nid(), type:"bed", name:"Garden bed", x:p.x, y:p.y, w:12, h:4, rot};
@@ -4785,7 +4810,7 @@ function addObject(kind, p){
   S.objects.push(o);
   rebuildObject(o);
   if(o.type === "tree"){
-    plantUsed("trees", o.name);
+    plantUsed("trees", keyOfTree(o));
     const ahead = yearsAhead();
     toast(`Planted this year at ${uL(o.plantH, 1)}; grows toward ${uL(o.height)}.`
       + (ahead > 0 ? ` Showing it ${ahead} yr${ahead === 1 ? "" : "s"} on.` : ` “Trees in” on the sun card looks ahead.`));
@@ -5492,9 +5517,9 @@ document.addEventListener("change", e=>{
   else if(tooSmall(el)){ el.value = el.min; el.dispatchEvent(new Event("input", {bubbles:true})); }
 }, true);
 function presetSelect(o){
-  const idx = PRESETS.findIndex(p=>p.n===o.name);
+  const idx = o.mine ? -1 : PRESETS.findIndex(p=>p.n===o.look);
   const opt = p=>`<option value="${PRESETS.indexOf(p)}" ${PRESETS.indexOf(p)===idx?"selected":""}>${p.n}</option>`;
-  return `<select data-preset><option value="-1">${idx<0?"Custom tree":"Load a different tree…"}</option>`
+  return `<select data-preset><option value="-1">${o.mine ? "Your own tree" : idx<0?"Custom tree":"Load a different tree…"}</option>`
     + presetGroups().map(G=>G.genera.map(g=>`<optgroup label="${G.label} · ${g.name}">${g.items.map(opt).join("")}</optgroup>`).join("")).join("")
     + `</select>`;
 }
@@ -5683,7 +5708,7 @@ function clearanceHTML(o){
       <div class="dl">${L.slice(0,4).map(e=>`<span>${escapeHTML(shortSide(e.name))} ${uL(e.d, 1)}</span>`).join("")}</div></div></div>`;
 }
 function shortSide(n){ n = String(n); return n.length > 7 ? n.slice(0,6)+"…" : n; }
-function presetFor(o){ return o && o.type === "tree" ? PRESETS.find(p=>p.n === o.name) : null; }
+function presetFor(o){ return o && o.type === "tree" ? (o.mine && treeEntryFor(o.mine)) || PRESET_BY_NAME.get(o.look ?? o.name) : null; }
 function shadeClass(d){ return d < .65 ? "Dappled" : d < .88 ? "Moderate" : "Dense"; }
 function bloomLabel(o){
   const k = o.type === "tree" && !o.evergreen ? speciesFor(o) : null;
@@ -5723,7 +5748,7 @@ function growSumHTML(o){
 function growDefHTML(o){
   const g0 = defaultGrowthRate(o);
   return o.gr > 0 && Math.abs(o.gr - g0) > .01
-    ? `Your rate. Typical for ${escapeHTML(o.name)}: ${rateDl(g0)} ${rateU()}/yr. <button type="button" class="linkbtn" data-act="grdefault">Use typical</button>`
+    ? `Your rate. Typical for ${escapeHTML(presetFor(o)?.n || o.name)}: ${rateDl(g0)} ${rateU()}/yr. <button type="button" class="linkbtn" data-act="grdefault">Use typical</button>`
     : `Typical for this species (<em>${growthClass(g0)}</em>). Change it if your tree grows faster or slower.`;
 }
 /* the chart and table: redrawn while typing without touching the inputs */
@@ -6005,9 +6030,6 @@ function renderPanel(){
       }
     });
     syncEdgingBoxes(o, document.activeElement);
-    /* a tree named by hand leaves the species list, letter by letter: only its menu changes */
-    const sp = props.querySelector("select[data-preset]");
-    if(sp && sp !== document.activeElement && +sp.value !== PRESETS.findIndex(p=>p.n === o.name)) sp.outerHTML = presetSelect(o);
     props.querySelectorAll("[data-shape]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.shape === o.shape));
     const el = props.querySelector(".elev");
     if(el && !elevDrag) el.querySelector("svg").outerHTML = elevationSVG(o);
@@ -6052,7 +6074,8 @@ function renderPanel(){
       + `<h4>Details</h4>` + nameRow
       + `<div class="field"><span class="lab">Species list</span><span style="flex:1.6">${presetSelect(o)}</span></div>`
       + field("Left–right","x",`step="1" value="${o.x}"`)
-      + field("Up–down","y",`step="1" value="${o.y}"`);
+      + field("Up–down","y",`step="1" value="${o.y}"`)
+      + ownTreeHTML(o);
   } else if(o.type === "bed"){
     html += `<div class="bedins">${bedInsightsHTML(o)}</div>`
       + `<h4 style="margin-top:16px">Size &amp; position</h4>`
@@ -6165,16 +6188,15 @@ props.addEventListener("pointermove", e=>{
 const endElev = ()=>{ if(elevDrag){ elevDrag = null; drawPanel(); } };
 props.addEventListener("pointerup", endElev);
 props.addEventListener("pointercancel", endElev);
+/* Turns a planted tree into library entry `p`. Its place, planting year and mulch stay. */
+const ENTRY_KEYS = ["name", "look", "mine", "shape", "height", "spread", "crownBase", "evergreen", "density", "note", "leaf", "leaf2", "fall", "tint", "bloom", "fruit", "clump", "cv", "train"];
+function becomeTree(o, p){
+  const t = presetTree(p, o.id);
+  for(const k of ENTRY_KEYS) if(t[k] === undefined) delete o[k]; else o[k] = t[k];
+  if(p.rec) plantMyTree(p.rec);
+}
 function applyPreset(o, p, fromSelect = false){
-  o.name = p.n; o.shape = p.s; o.height = p.h; o.spread = p.w; delete o.crownBase;
-  o.evergreen = p.ev; o.density = p.d; o.note = p.note; o.leaf = p.leaf; o.fall = p.fall;
-  if(p.bloom) o.bloom = p.bloom; else delete o.bloom;
-  if(p.leaf2 != null) o.leaf2 = p.leaf2; else delete o.leaf2;
-  if(p.fruit) o.fruit = p.fruit; else delete o.fruit;
-  if(p.cb != null) o.crownBase = p.cb;
-  if(p.clump) o.clump = true; else delete o.clump;
-  if(p.cv) o.cv = p.cv; else delete o.cv;
-  delete o.train;
+  becomeTree(o, p);
   if(o.plantH) o.plantH = Math.min(o.plantH, p.h);
   /* Keep the inspector where it was, so you can step through species one
      after another without scrolling back down each time. */
@@ -6355,6 +6377,8 @@ props.addEventListener("click", e=>{
   if(act === "delnode" && activeNode != null) removeNode(activeNode);
   if(act === "del") removeSelected();
   if(act === "done"){ nodeEdit = false; activeNode = null; exitDesign(true); select(null); openSheet(false); markDirty(); }
+  if(act === "byosave"){ openBuilder({tree:o}); return; }
+  if(act === "byoedit"){ openBuilder({edit:o.mine, tree:o}); return; }
   if(act === "species") openLibrary("replace");
   if(act === "plant" && o.type === "tree"){
     o.planted = +todayISO().slice(0,4); o.plantH = defaultPlantH(o);
@@ -7197,6 +7221,7 @@ function libIcon(p){
 }
 function libSilhouette(p, {W = 280, H = 96, k = 84/LIB_TALLEST, person = .62} = {}){
   const sh = SHAPES[p.s] || SHAPES.round, g = H - 2, cx = W/2;
+  k = Math.min(k, (H - 6)/p.h, W/p.w);      // one of the person's own can outgrow the shared scale
   const top = g - p.h*k, cbFt = p.cb ?? (Number.isFinite(sh.baseFt) ? sh.baseFt : p.h*sh.base), cb = g - cbFt*k, half = p.w/2*k;
   const col = new THREE.Color(p.leaf ?? 0x46702c);
   const hex = "#"+col.getHexString(), line = "#"+col.clone().lerp(new THREE.Color(0xC9D8B8), .5).getHexString();
@@ -7225,26 +7250,28 @@ function treeFound(p){
 /* the yard's trees by name, and whether a preset is the one being replaced */
 function treeContext(){
   const here = new Map(), cur = selected();
-  for(const o of S.objects) if(o.type === "tree") here.set(o.name, (here.get(o.name)||0) + 1);
-  return {here, zone:libZone(), cur:libMode === "replace" ? cur?.name : null};
+  for(const o of S.objects) if(o.type === "tree") here.set(keyOfTree(o), (here.get(keyOfTree(o))||0) + 1);
+  return {here, zone:libZone(), cur:libMode === "replace" && cur ? keyOfTree(cur) : null};
 }
 const tooCold = (p, c)=>!!(c.zone && p.z && (c.zone < p.z[0] || c.zone > p.z[1]));
 function pickButton(p, c){
-  const i = PRESETS.indexOf(p);
-  if(libMode === "replace") return c.cur === p.n ? `<button class="btn" disabled>Current</button>` : `<button class="btn" data-pick="${i}">Use this</button>`;
-  return `<button class="btn" data-pick="${i}">${c.here.get(p.n) ? "Add another" : "Place"}</button>`;
+  const k = treeKey(p), i = escapeHTML(k);
+  if(libMode === "replace") return c.cur === k ? `<button class="btn" disabled>Current</button>` : `<button class="btn" data-pick="${i}">Use this</button>`;
+  return `<button class="btn" data-pick="${i}">${c.here.get(k) ? "Add another" : "Place"}</button>`;
 }
+const editButton = p=>p.k ? `<button class="btn ghost" data-byoedit="${p.k}">Edit</button>` : "";
 function treeCard(p, c){
-  const isCur = c.cur === p.n, count = c.here.get(p.n) || 0, cold = tooCold(p, c);
-  return `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${lookable(p.n, picBox(p, libSilhouette(p)))}${marksHTML("trees", p.n)}
+  const k = treeKey(p), isCur = c.cur === k, count = c.here.get(k) || 0, cold = tooCold(p, c);
+  return `<article class="lcard${isCur ? " cur" : ""}${cold ? " cold" : ""}">${lookable(k, picBox(p, libSilhouette(p)))}${marksHTML("trees", k)}
     <div class="nm"><h4>${escapeHTML(p.n)}</h4><span class="tg${count ? " here" : ""}">${count ? (count > 1 ? count+" in your yard" : "In your yard") : ""}</span></div>
     <div class="la">${escapeHTML(p.sci || "")}</div>
     <div class="ft"><div class="mt"><span>${dl(p.h)} × ${uL(p.w)}</span><span class="sh">${shadeClass(p.d)}</span>${p.bloom ? `<span class="bl">Blooms</span>` : ""}${p.z ? `<span class="zn" title="${cold ? "Not hardy in zone "+c.zone : "USDA hardiness zones"}">Zones ${p.z[0]}–${p.z[1]}</span>` : ""}</div>
-      ${pickButton(p, c)}</div>
+      ${editButton(p)}${pickButton(p, c)}</div>
   </article>`;
 }
 /* a tree's stored picture where real pictures are on, else its outline */
 const picBox = (p, art)=>{
+  if(p.k && prefs.treePics) return `<div class="pic real"><img src="${NO_PICTURE}" data-mytree="${p.k}" alt=""></div>`;
   const real = prefs.treePics && TREE_PICTURES[p.n];
   return `<div class="pic${real ? " real" : ""}">${real ? `<img src="data:image/webp;base64,${real}" alt="" loading="lazy" decoding="async">` : art}</div>`;
 };
@@ -7276,11 +7303,11 @@ const SIZE_NAMES = ["List", "Small icons", "Compact cards", "Large cards", "Extr
 const libPlace = {trees:{at:"trees", sort:null}, plants:{at:"plants", sort:null}};
 const LIB_KINDS = {
   trees:{
-    one:"tree", many:"trees", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"],["gr:-1","Fastest growing"],["gr:1","Slowest growing"]], root:treeFolders(PRESETS), key:p=>p.n, find:k=>PRESETS.find(p=>p.n === k), found:treeFound, query:()=>lib.q,
-    sync:()=>{}, context:treeContext, columns:TREE_COLUMNS, card:treeCard, button:pickButton,
+    one:"tree", many:"trees", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"],["gr:-1","Fastest growing"],["gr:1","Slowest growing"]], get root(){ return treeRoot(); }, key:treeKey, find:k=>findTree(k), found:treeFound, query:()=>lib.q,
+    sync:()=>{}, context:treeContext, columns:TREE_COLUMNS, card:treeCard, button:(p, c)=>editButton(p) + pickButton(p, c),
     icon:p=>picBox(p, libIcon(p)),
-    tile:(p, c)=>libTile("trees", p.n, c.cur === p.n ? "disabled" : `data-pick="${PRESETS.indexOf(p)}"`, picBox(p, libIcon(p)), p.n, `${dl(p.h)} × ${uL(p.w)}`, c.here.get(p.n), (tooCold(p, c) ? " cold" : "") + (c.cur === p.n ? " cur" : "")),
-    cls:(p, c)=>c.cur === p.n ? "cur" : "", name:p=>p.n, sub:p=>p.sci
+    tile:(p, c)=>libTile("trees", treeKey(p), c.cur === treeKey(p) ? "disabled" : `data-pick="${escapeHTML(treeKey(p))}"`, picBox(p, libIcon(p)), p.n, `${dl(p.h)} × ${uL(p.w)}`, c.here.get(treeKey(p)), (tooCold(p, c) ? " cold" : "") + (c.cur === treeKey(p) ? " cur" : "")),
+    cls:(p, c)=>c.cur === treeKey(p) ? "cur" : "", name:p=>p.n, sub:p=>p.sci
   },
   plants:{
     one:"plant", many:"plants", sorts:[["name:1","Name, A to Z"],["h:1","Shortest first"],["h:-1","Tallest first"],["w:1","Narrowest first"],["w:-1","Widest first"],["bloom:1","First to flower"]], get root(){ return plantRoot(); }, key:p=>p.k, find:k=>{ const p = plantByKey(k); return p.k === k ? p : null; }, found:p=>plantFound(p), query:()=>plib.q,
@@ -7290,6 +7317,12 @@ const LIB_KINDS = {
     cls:()=>"", name:p=>p.n, sub:p=>p.sci
   }
 };
+/* the trees' folders, with the person's own first when there are any */
+const TREE_ROOT = treeFolders(PRESETS);
+function treeRoot(){
+  const own = myTrees();
+  return own.length ? {...TREE_ROOT, items:[...own, ...PRESETS], kids:[{id:"trees/own", label:"My trees", items:own, kids:[]}, ...TREE_ROOT.kids]} : TREE_ROOT;
+}
 /* the bed plants' folders, with the person's own varieties first when there are any */
 const PLANT_ROOT = bedFolders(PLANTS);
 function plantRoot(){
@@ -7307,10 +7340,11 @@ function pathOf(kind, root, mine){
   return at.startsWith("mine/") ? [root, mine.find(f=>f.id === at)].filter(Boolean) : trail(root, at);
 }
 /* the shelf as it stands above the other folders; `live` leaves only what the filters let through */
+const BUILD_TILE = `<button class="lfolder add" data-byonew><svg class="ic"><use href="#i-tree"/></svg><span class="tx"><b>Build your own tree</b><i>For one that isn't listed</i></span></button>`;
 let libNaming = null;       // "new", or the id of the folder being renamed
 function shelfHTML(K, mine, live){
   return mine.map(f=>{ const n = live(f).length; return `<button class="lfolder mine${n ? "" : " none"}" data-folder="${f.id}"><svg class="ic"><use href="#i-${f.icon}"/></svg><span class="tx"><b>${escapeHTML(f.label)}</b><i>${n} ${n === 1 ? K.one : K.many}</i></span></button>`; }).join("")
-    + (libNaming === "new" ? nameForm("", "Add") : `<button class="lfolder add" data-newfolder><svg class="ic"><use href="#i-plus"/></svg><span class="tx"><b>New folder</b></span></button>`);
+    + (libNaming === "new" ? nameForm("", "Add") : `<button class="lfolder add" data-newfolder><svg class="ic"><use href="#i-plus"/></svg><span class="tx"><b>New folder</b></span></button>`) + (K === LIB_KINDS.trees ? BUILD_TILE : "");
 }
 const nameForm = (label, go)=>`<form class="nameform" data-nameform><input type="text" maxlength="32" value="${escapeHTML(label)}" placeholder="Folder name" aria-label="Folder name"><button class="btn">${go}</button></form>`;
 const SHELF_EMPTY = {"mine/fav":"No favorites yet. Use the star on any plant to keep it here.", "mine/recent":"Nothing yet. What you plant shows up here, latest first.", "mine/yard":"None in your yard yet."};
@@ -7474,7 +7508,9 @@ function drawLibrary(top = false){
   if(kids.length) html += `<div class="libfolders">` + kids.map(({f, list})=>`<button class="lfolder" data-folder="${f.id}">${K.icon(list[0])}<span class="tx"><b>${escapeHTML(f.label)}</b><i>${says(list.length)}</i></span></button>`).join("") + `</div>`;
   /* searching inside a folder, or filtering it empty: say when there is more outside it */
   if((K.query() || (active && !items.length)) && shown.size > items.length) html += `<button class="libmore" data-folder="${root.id}">${says(shown.size - items.length)} outside ${escapeHTML(folder.label)} also match. Show ${root.label.toLowerCase()}</button>`;
-  if(!items.length) html += `<p class="libempty">${emptyText(K, folder)}${active ? ` <button class="btn" data-clearfilters>Clear filters</button>` : ""}</p>`;
+  if(!items.length) html += `<p class="libempty">${emptyText(K, folder)}${active ? ` <button class="btn" data-clearfilters>Clear filters</button>` : ""}${libKind === "trees" && K.query() ? ` <button class="btn" data-byonew>Build your own tree</button>` : ""}</p>`;
+  else if(folder.id === "trees/own") html += `<div class="libfolders">${BUILD_TILE}</div>`;
+  if(!items.length){ /* said above */ }
   else if(details) html += detailsHTML(K, items, c, at.sort);
   else {
     const group = list=>`<div class="libcards">${list.map(p=>size < 2 ? K.tile(p, c) : K.card(p, c)).join("")}</div>`;
@@ -7514,7 +7550,7 @@ function stopPictures(){ picWatch?.disconnect(); picWatch = null; picQueue.clear
 function watchPictures(root = $("libgrid")){
   stopPictures();
   /* ones drawn before go straight in, so a redraw doesn't blink */
-  const todo = [...root.querySelectorAll("img[data-thumb]")].filter(el=>{ const had = thumbReady(plantByKey(el.dataset.thumb), thumbSize()); if(had) el.src = had; return !had; });
+  const todo = [...root.querySelectorAll("img[data-thumb],img[data-mytree]")].filter(el=>{ const had = el.dataset.mytree ? null : thumbReady(plantByKey(el.dataset.thumb), thumbSize()); if(had) el.src = had; return !had; });
   picWatch = new IntersectionObserver(entries=>{
     for(const en of entries) if(en.isIntersecting) picQueue.add(en.target); else picQueue.delete(en.target);
     nextPicture();
@@ -7542,7 +7578,9 @@ function nextPicture(){
 }
 function drawPicture(el){
   try{
-    el.src = plantThumb(plantByKey(el.dataset.thumb), thumbSize());
+    const p = el.dataset.mytree && treeEntryFor(el.dataset.mytree);
+    if(p && barkLoading()) barkReady().then(()=>{ if(el.isConnected) el.src = presetPicture(p); });
+    el.src = p ? presetPicture(p) : plantThumb(plantByKey(el.dataset.thumb), thumbSize());
   } catch(err){ console.warn("No picture for this plant", err); }
 }
 /* ---------- the plant library: perennials, grasses, groundcovers, shrubs ---------- */
@@ -7627,7 +7665,7 @@ $("libkind").addEventListener("click", e=>{
 });
 $("libgrid").addEventListener("click", e=>{
   if(filterClick(libKind, e)){ drawLibrary(true); return; }
-  if(markClick(libKind, e)) return;
+  if(markClick(libKind, e) || builderClick(e)) return;
   if(e.target.closest("[data-newfolder]")){ nameFolder("new"); return; }
   const fb = e.target.closest("[data-folder]");
   if(fb){ openFolder(fb.dataset.folder); return; }
@@ -7648,10 +7686,11 @@ function pickFrom(e){
   if(!pb && !b) return;
   closeLook();
   if(pb){ pickPlant(pb.dataset.plant); return; }
-  const p = PRESETS[+b.dataset.pick], o = selected();
+  const p = findTree(b.dataset.pick), o = selected();
+  if(!p) return;
   closeLibrary();
-  if(libMode === "replace" && o && o.type === "tree"){ applyPreset(o, p); plantUsed("trees", p.n); toast("Now a " + p.n); return; }
-  pendingPreset = p.n;
+  if(libMode === "replace" && o && o.type === "tree"){ applyPreset(o, p); plantUsed("trees", treeKey(p)); toast("Now a " + p.n); return; }
+  pendingPreset = treeKey(p);
   setTool("tree");
   toast("Click the yard to place the " + p.n);
 }
@@ -7805,7 +7844,7 @@ function drawLook(){
   drawLookPictures();
 }
 /* the small pictures of similar bed plants */
-function fillThumbs(){ $("looksheet").querySelectorAll("img[data-thumb]").forEach(el=>{ el.src = plantThumb(plantByKey(el.dataset.thumb)); }); }
+function fillThumbs(){ $("looksheet").querySelectorAll("img[data-mytree]").forEach(drawPicture); $("looksheet").querySelectorAll("img[data-thumb]").forEach(el=>{ el.src = plantThumb(plantByKey(el.dataset.thumb)); }); }
 function lookHTML(){
   const {kind, key} = look, K = LIB_KINDS[kind], p = K.find(key), c = K.context(), k = escapeHTML(key), mark = (attr, on, icon, text)=>`<button class="btn" data-${attr}="${k}" aria-pressed="${on}"><svg class="ic"><use href="#i-${icon}"/></svg>${text}</button>`;
   const flowers = FILTER_GROUPS[kind].find(g=>g.k === "month").of(p), z = p.z || p.zone;
@@ -7838,7 +7877,7 @@ function drawLookPictures(){
   if(view === "look"){
     const p = K.find(key), el = $("looksheet").querySelector(".bigpic");
     /* the stored picture stands in until the large one is drawn */
-    if(kind === "trees" && TREE_PICTURES[p.n] && !el.firstChild) put(el, "data:image/webp;base64,"+TREE_PICTURES[p.n]);
+    if(kind === "trees" && !p.k && TREE_PICTURES[p.n] && !el.firstChild) put(el, "data:image/webp;base64,"+TREE_PICTURES[p.n]);
     el.classList.add("wait");
     jobs.push(()=>put(el, kind === "trees" ? (month ? presetInMonth(p, month, LOOK_SIZE) : presetPicture(p, LOOK_SIZE))
       : plantThumb(p, {...LOOK_SIZE, season:month ? onMonth(month, null, plantSeason) : undefined})));
@@ -7853,7 +7892,7 @@ function drawLookPictures(){
   }
   const next = ()=>{
     const job = jobs.shift();
-    if(!job) return;
+    if(!job){ if(kind === "trees" && barkLoading()) barkReady().then(()=>{ if(look) drawLookPictures(); }); return; }
     try{ job(); } catch(err){ console.warn("No picture for this plant", err); }
     lookTimer = setTimeout(next, 16);
   };
@@ -7866,6 +7905,7 @@ $("lookover").addEventListener("keydown", e=>{
 });
 $("looksheet").addEventListener("click", e=>{
   if(e.target.closest("[data-closelook]")){ closeLook(); return; }
+  if(builderClick(e)) return;
   const {kind} = look, mb = e.target.closest("[data-month]"), fb = e.target.closest("[data-tofolder]");
   if(mb){
     look.month = mb.dataset.month === "fall" ? "fall" : +mb.dataset.month;
@@ -7892,6 +7932,375 @@ $("looksheet").addEventListener("change", e=>{
   prefs.treePics = e.target.checked; savePrefs(); drawLook();
   if(!$("library").hidden) drawLibrary();
 });
+
+/* ---------- trees of one's own ----------
+   A record (myTrees.js) is kept in this browser and, once planted, in the
+   plan. The plan's copy is what its trees are drawn from. */
+const entryCache = new WeakMap();
+function entryOf(r){
+  let p = entryCache.get(r);
+  if(!p){
+    const base = PRESET_BY_NAME.get(r.base) || PRESETS.find(q=>q.gn === r.sp) || PRESETS[0];
+    entryCache.set(r, p = treeEntry(r, base, GENERA));
+  }
+  return p;
+}
+const planTree = k=>(S.customTrees || []).find(r=>r.k === k);
+/* the entry a key stands for; one deleted from the menu still answers for the trees it left standing */
+function treeEntryFor(key){
+  const own = planTree(key) || keptTrees.trees.find(r=>r.k === key);
+  return own ? entryOf(own) : PRESET_BY_NAME.get(key) || null;
+}
+let keptTrees = readMyTrees(SHAPES);
+const myTrees = ()=>keptTrees.trees.map(r=>{ const own = planTree(r.k); return entryOf(own && !own.gone ? own : r); });
+function findTree(key){ return myTrees().find(p=>p.k === key) || PRESET_BY_NAME.get(key) || null; }
+/* a plan carries the record of every tree of one's own that it plants */
+function plantMyTree(r){
+  S.customTrees ??= [];
+  const i = S.customTrees.findIndex(x=>x.k === r.k);
+  if(i < 0) S.customTrees.push(r); else S.customTrees[i] = r;
+}
+/* Makes an edit on every tree planted from a record. Only the settings the edit
+   changed are touched, and never a name given to one tree, so what was set on a
+   single tree lasts until the record's own setting changes. */
+function spreadEdit(was, now){
+  const a = presetTree(entryOf(was), 0), b = presetTree(entryOf(now), 0), same = (x, y)=>JSON.stringify(x) === JSON.stringify(y), hit = [];
+  for(const o of S.objects){
+    if(o.type !== "tree" || o.mine !== now.k) continue;
+    for(const k of ENTRY_KEYS){
+      if(same(a[k], b[k]) || (k === "name" && o.name !== a.name)) continue;
+      if(b[k] === undefined) delete o[k]; else o[k] = JSON.parse(JSON.stringify(b[k]));
+    }
+    if(o.look !== a.look && !b.train) delete o.train;
+    if(o.crownBase != null) o.crownBase = Math.min(o.crownBase, o.height*.9);
+    if(o.plantH) o.plantH = Math.min(o.plantH, o.height);
+    hit.push(o);
+  }
+  return hit;
+}
+/* Brings a plan and this browser's trees together as the plan is read. The
+   newer copy of a tree wins, and a deleted one stays out of the menu. Undo and
+   redo carry their own copy, which always wins. */
+function syncMyTrees(stepping){
+  S.customTrees = cleanTrees(S.customTrees, SHAPES);
+  keptTrees = readMyTrees(SHAPES);
+  for(const o of S.objects || []){
+    if(o.type !== "tree") continue;
+    if(o.tint !== undefined){ o.tint = cleanTint(o.tint); if(!o.tint) delete o.tint; }
+    if(o.mine !== undefined && !planTree(o.mine)) delete o.mine;
+  }
+  for(const r of [...S.customTrees]){
+    const own = keptTrees.trees.find(x=>x.k === r.k);
+    if(stepping){
+      if(r.gone){ if(own) forgetTree(r.k, SHAPES, Math.max(r.t, Date.now())); }
+      else if(!own || JSON.stringify(own) !== JSON.stringify(r)) keepTree(r, SHAPES);
+    }
+    else if(!r.gone && keptTrees.gone[r.k] >= r.t) r.gone = true;
+    else if(!r.gone && (!own || own.t < r.t)) keepTree(r, SHAPES);
+    else if(!r.gone && own.t > r.t){ plantMyTree(own); spreadEdit(r, own); }
+    keptTrees = readMyTrees(SHAPES);
+  }
+  if(!stepping) S.customTrees = S.customTrees.filter(r=>!r.gone || S.objects.some(o=>o.mine === r.k));
+}
+/* built, changed or deleted in another tab */
+window.addEventListener("storage", e=>{ if(isMyTreesKey(e.key)){ keptTrees = readMyTrees(SHAPES); if(!$("library").hidden && !byo) drawLibrary(); } });
+function deleteMyTree(k){
+  const r = planTree(k), at = Date.now();
+  forgetTree(k, SHAPES, at); keptTrees = readMyTrees(SHAPES);
+  if(r) plantMyTree({...r, gone:true});
+  for(const list of [shelf.trees.fav, shelf.trees.recent, comparing.trees, ...shelf.trees.folders.map(f=>f.items)]) if(list.includes(k)) flip(list, k);
+  saveShelf(); scheduleHist();
+}
+/* the end of a tree's panel: keep it as one's own, or change the one it came from */
+function ownTreeHTML(o){
+  const r = o.mine && planTree(o.mine), live = r && !r.gone, n = live ? S.objects.filter(x=>x.mine === r.k).length : 0;
+  return `<div class="fh"><h4>Your own trees</h4></div>
+    <p class="hint" style="margin-top:0">${live ? `Settings here change this tree alone. Edit <b>${escapeHTML(r.n)}</b> to change ${n > 1 ? `all ${n} you have planted` : "it in the planting menu too"}.` : "Keep this tree, with your changes, in the planting menu. You can set its species, colors and zones too."}</p>
+    <div class="btnrow">${live ? `<button class="btn" data-act="byoedit">Edit my tree</button>` : ""}<button class="btn" data-act="byosave">${live ? "Save as a new tree" : "Save as my own tree"}</button></div>`;
+}
+
+/* ---------- the tree builder ----------
+   One sheet: a form on the left that fills itself in from the look-alike, and
+   the tree on the right, drawn as it stands. `touched` holds what the person set by
+   hand, which another look-alike leaves alone. */
+let byo = null, byoTimer = 0;
+const BROADLEAF_SHAPES = ["round", "oval", "linden", "pyramidal", "fastigiate", "spreading", "vase", "weeping", "mound"];
+const MAPLE_SHAPES = {upright:["round", "oval", "vase", "spreading"], cascade:["mound", "round", "weeping"]};
+const CONIFER_SHAPES = {tier:["pyramidal", "columnar", "teardrop", "drop", "spire"], mound:["globe", "mound", "drop", "teardrop", "spire", "pyramidal"],
+  weep:[], drape:["teardrop", "mound"], arms:["teardrop", "spire", "columnar"]};
+/* the crowns a model can fill: named maples and conifers are built on a set framework */
+function shapesFor(p){
+  const t = presetTree(p, 1), cv = mapleKey(t), con = SPECIES[speciesFor(t)].conifer && coniferModel(t, speciesFor(t))[1];
+  const list = cv ? MAPLE_SHAPES[MAPLES[cv].frame.kind] : con ? CONIFER_SHAPES[con.frame.kind] : BROADLEAF_SHAPES;
+  return [...new Set([p.s, ...(list || [])])];
+}
+/* a model's flowers or fruit, if it has any */
+function showOf(p, fruit){
+  const t = presetTree(p, 1);
+  if(mapleKey(t)) return null;
+  return SPECIES[speciesFor(t)].ornaments?.find(o=>fruit ? FRUIT.has(o.type) : o.bloom) || null;
+}
+/* the settings a library tree starts a new one off with */
+function startFrom(p){
+  return {s:p.s, h:p.h, w:p.w, cb:crownBaseFt(presetTree(p, 1)), d:p.d, gr:p.gr ?? growthRate(speciesFor(presetTree(p, 1))), z:p.z ? [...p.z] : null, tint:null, bloom:null, fruit:null};
+}
+function recordFromTree(o){
+  const p = presetFor(o), key = speciesFor(o), own = p?.rec;
+  const base = PRESET_BY_NAME.get(o.look) || PRESETS.find(q=>q.ev === !!o.evergreen && speciesFor(presetTree(q, 1)) === key) || PRESETS[0];
+  const r = {...startFrom(base), base:base.n, sp:own?.sp || base.gn, n:p && o.name === p.n ? o.name.slice(0, NAME_LENGTH - 9)+" (my own)" : o.name.slice(0, NAME_LENGTH),
+    s:o.shape, h:o.height, w:o.spread, cb:crownBaseFt(o), d:o.density ?? .85, gr:treeGrowthRate(o), z:p?.z ? [...p.z] : null, tint:o.tint ? {...o.tint} : null, bloom:own?.bloom ?? null, fruit:own?.fruit ?? null};
+  if(!!o.evergreen !== base.ev) r.ev = !!o.evergreen;
+  if(o.train) r.train = JSON.parse(JSON.stringify(o.train));
+  return r;
+}
+const SETTINGS = ["s", "h", "w", "cb", "d", "gr", "z", "tint", "bloom", "fruit"];
+function openBuilder({edit, tree, base} = {}){
+  const was = edit && (planTree(edit) || keptTrees.trees.find(r=>r.k === edit));
+  const rec = was ? JSON.parse(JSON.stringify(was)) : tree ? recordFromTree(tree) : {n:"", sp:"", base:"", ...(base ? {base:base.n, sp:base.gn, ...startFrom(base)} : {})};
+  byo = {rec, was, treeId:tree?.id ?? null, place:!was && !tree, touched:new Set(was || tree ? SETTINGS : []), other:!!rec.sp && !GENERA.has(rec.sp), q:"", season:"summer", changed:false, from:document.activeElement};
+  closeLook();
+  $("byoover").hidden = false;
+  $("byosheet").innerHTML = builderHTML();
+  drawBuilderParts();
+  $("byosheet").scrollTop = 0;
+  if(tree || was) $("byosheet").focus({preventScroll:true}); else $("byosheet").querySelector("[data-byo=n]").focus({preventScroll:true});
+}
+function closeBuilder(){
+  if(!byo) return;
+  const {from} = byo;
+  byo = null; clearTimeout(byoTimer);
+  $("byoover").hidden = true; $("byosheet").innerHTML = "";
+  if(from?.isConnected) from.focus({preventScroll:true});
+}
+/* leaves at once when nothing was changed; else the first press asks */
+function leaveBuilder(){
+  const b = $("byosheet").querySelector("[data-byocancel]");
+  if(!byo.changed || b.dataset.sure){ closeBuilder(); return; }
+  b.dataset.sure = 1; b.textContent = "Discard changes"; b.classList.add("danger"); b.focus({preventScroll:true});
+}
+const byoEntry = ()=>byo.rec.base ? treeEntry({...byo.rec, n:byo.rec.n || "New tree"}, PRESET_BY_NAME.get(byo.rec.base) || PRESETS[0], GENERA) : null;
+const byoStep = (n, title, hint, body, id)=>`<section class="byostep"><h2><i>${n}</i>${title}</h2>${hint ? `<p class="hint">${hint}</p>` : ""}<div${id ? ` data-part="${id}"` : ""}>${body}</div></section>`;
+function builderHTML(){
+  const {rec, was, place, treeId} = byo;
+  const groups = presetGroups().map(G=>`<optgroup label="${G.label}">${G.genera.map(g=>`<option${g.name === rec.sp ? " selected" : ""}>${escapeHTML(g.name)}</option>`).join("")}</optgroup>`);
+  return `<div class="byohead"><div><h1 id="byotitle">${was ? "Edit my tree" : treeId != null ? "Save as my own tree" : "Build your own tree"}</h1>
+      <p class="sub">${was ? "Every one you have planted changes with it. Their places, planting years and planting sizes stay." : "Start from the closest tree in the library, then change what's different."}</p></div>
+      <button class="ibtn big" data-byoclose title="Close (Esc)"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <div class="byomain"><div class="byoform">
+      ${byoStep(1, "Name", "", `<span class="inp byotext"><input type="text" data-byo="n" maxlength="${NAME_LENGTH}" value="${escapeHTML(rec.n)}" placeholder="What do you call it?" aria-label="Name"></span><p class="byoerr" data-err="n" hidden>Give it a name first.</p>`)}
+      ${byoStep(2, "Species", "", `<select data-byo="sp" aria-label="Species"><option value="" ${rec.sp ? "" : "selected"} disabled>Choose a species</option>${groups.join("")}<option value="*" ${byo.other ? "selected" : ""}>Not listed…</option></select>
+        <span class="inp byotext" data-othersp ${byo.other ? "" : "hidden"}><input type="text" data-byo="sp2" maxlength="${SPECIES_LENGTH}" value="${byo.other ? escapeHTML(rec.sp) : ""}" placeholder="Which species? For example, walnut" aria-label="Species name"></span><p class="byoerr" data-err="sp" hidden>Choose its species first.</p>`)}
+      ${byoStep(3, "Looks most like", "It borrows this tree's leaves, branches and bark, and flowers and turns with it.", "", "base")}
+      <div data-part="rest"></div></div>
+      <div class="byoside"><figure><div class="bigpic" data-part="pic"></div><div class="seg byoseasons" role="group" aria-label="Season" data-part="seasons"></div></figure>
+        <dl data-part="facts"></dl></div></div>
+    <div class="byofoot">${was ? `<button class="btn danger" data-byodelete>Delete</button>` : ""}<span class="grow"></span><button class="btn" data-byocancel>Cancel</button>${
+      place ? `<button class="btn" data-byosave="">Save</button><button class="btn solid" data-byosave="place">${libMode === "replace" ? "Save and use it" : "Save and place"}</button>` : `<button class="btn solid" data-byosave="">${was ? "Save changes" : "Save"}</button>`}</div>`;
+}
+const byoPart = k=>$("byosheet").querySelector(`[data-part="${k}"]`);
+function drawBuilderParts(){ byoPart("base").innerHTML = baseHTML(); drawBaseList(); drawRest(); }
+function baseHTML(){ return `<label class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" data-byoq value="${escapeHTML(byo.q)}" placeholder="Search all ${PRESETS.length} trees" aria-label="Search every tree"></label><div class="byobases"></div><p class="byoerr" data-err="base" hidden>Pick the tree it looks most like.</p>`; }
+const BASES_SHOWN = 90;
+function drawBaseList(){
+  const {rec, q} = byo, words = q.toLowerCase().split(/\s+/).filter(Boolean), host = $("byosheet").querySelector(".byobases");
+  let list = words.length ? PRESETS.filter(p=>{ const hay = (p.n+" "+p.sci+" "+p.gn).toLowerCase(); return words.every(w=>hay.includes(w)); }) : PRESETS.filter(p=>!GENERA.has(rec.sp) || p.gn === rec.sp);
+  const found = list.length, cur = PRESET_BY_NAME.get(rec.base);
+  /* the one in use leads, so it is never out of sight */
+  if(cur && (!words.length || list.includes(cur))) list = [cur, ...list.filter(p=>p !== cur)];
+  host.innerHTML = !rec.sp && !words.length ? `<p class="hint">Choose a species to see its trees, or search them all.</p>`
+    : !found ? `<p class="hint">No tree matches.</p>`
+    : list.slice(0, BASES_SHOWN).map(p=>`<button type="button" class="byobase" data-base="${escapeHTML(p.n)}" aria-pressed="${p.n === rec.base}" title="${escapeHTML(p.n)}"><img src="data:image/webp;base64,${TREE_PICTURES[p.n] || ""}" alt="" loading="lazy" decoding="async"><span>${escapeHTML(p.n)}</span></button>`).join("")
+      + (found > BASES_SHOWN ? `<p class="hint">${found - BASES_SHOWN} more. Search to find them.</p>` : "");
+}
+const byoUnits = {h:[dli, fromDl], w:[dli, fromDl], cb:[dli, fromDl], gr:[v=>rateDl(v), v=>v/(metric() ? 30.48 : 12)], d:[v=>Math.round(v*100), v=>v/100]};
+function byoSlide(label, key, min, max, step, unit){
+  const [out] = byoUnits[key], at = `data-byo="${key}" min="${out(min)}" max="${out(max)}" step="${step}" value="${out(byo.rec[key])}" aria-label="${label}"`;
+  return `<div class="sl"><div class="slh"><label>${label}</label>${numBox(at, unit)}</div><input type="range" ${at}></div>`;
+}
+const byoColor = (label, key, v)=>`<div class="byocolor"><span class="inp colr"><input type="color" data-byocolor="${key}" value="${hexCss(v)}" aria-label="${label}"></span><span>${label}</span></div>`;
+const isSteady = t=>t.spring === t.summer && t.summer === t.fall && t.fall === t.winter;
+function drawRest(){
+  const p = byoEntry(), host = byoPart("rest"), {rec} = byo;
+  if(!p){ host.innerHTML = ""; byoPart("seasons").innerHTML = ""; drawPreview(); return; }
+  const t = seasonTint(presetTree(p, 1)), steady = p.ev && (byo.steady ?? isSteady(t)), flower = showOf(p), fruit = showOf(p, true);
+  const tiles = shapesFor(p).map(k=>{ const sh = SHAPES[k], tb = 32 - 28*clamp(sh.base, .03, .5); return `<button type="button" class="tile" data-byoshape="${k}" aria-pressed="${k === rec.s}" title="${escapeHTML(sh.label)}"><svg viewBox="0 0 40 34" aria-hidden="true"><path d="${crownPath(sh.r, 20, 3, tb, 13, 20)}"/><line x1="20" y1="${tb.toFixed(1)}" x2="20" y2="32"/></svg><span>${SHAPE_TILES.find(x=>x[0] === k)[1]}</span></button>`; });
+  const colors = steady ? byoColor("All year", "all", t.summer) : ["spring", "summer", "fall", ...(p.ev ? ["winter"] : [])].map(k=>byoColor(k[0].toUpperCase()+k.slice(1), k, t[k])).join("");
+  const own = rec.tint || rec.bloom != null || rec.fruit != null, zone = (i, label)=>`<select data-byozone="${i}" aria-label="${label}"><option value="">Not sure</option>${Array.from({length:13}, (x, n)=>`<option ${rec.z?.[i] === n + 1 ? "selected" : ""}>${n + 1}</option>`).join("")}</select>`;
+  host.innerHTML = byoStep(4, "Crown shape", tiles.length === 1 ? "This one only grows in its own shape. Size it below." : tiles.length < BROADLEAF_SHAPES.length ? "The shapes this kind of tree can take." : "", `<div class="tiles">${tiles.join("")}</div>`)
+    + byoStep(5, "Size and growth", "", byoSlide("Mature height", "h", Math.min(1, rec.h), Math.max(100, rec.h), dstep(rec.h < 10 ? .5 : 1), lu()) + byoSlide("Mature width", "w", Math.min(1, rec.w), Math.max(80, rec.w), dstep(rec.w < 10 ? .5 : 1), lu())
+      + byoSlide("Canopy starts at", "cb", 0, Math.max(.5, rec.h*.9), dstep(.5), lu()) + byoSlide("Growth when young", "gr", Math.min(1/12, rec.gr), Math.max(5, rec.gr), 1, rateU()+"/yr") + byoSlide("Leaf density", "d", .1, 1, 5, "%"))
+    + byoStep(6, "Colors", "", (p.ev ? `<div class="swrow"><span>Same color all year</span><input type="checkbox" class="sw" data-byosteady ${steady ? "checked" : ""} aria-label="Same color all year"></div>` : "")
+      + `<div class="byocolors">${colors}</div>${flower || fruit ? `<div class="byocolors">${flower ? byoColor("Flowers", "bloom", rec.bloom ?? p.bloom?.[1] ?? DEFAULT_BLOOM[flower.type][1]) : ""}${fruit ? byoColor("Fruit", "fruit", rec.fruit ?? p.fruit?.[0] ?? fruit.color[0]) : ""}</div>` : ""}
+      <div class="btnrow"${own ? "" : " hidden"}><button class="btn ghost" data-byoreset>Use the look-alike's colors</button></div>`)
+    + byoStep(7, "Hardiness zones", "Optional. They warn you when a tree won't make it through your winters.", `<div class="byozones">${zone(0, "Coldest zone")}<i>to</i>${zone(1, "Warmest zone")}</div>`);
+  const seasons = [...(flower ? [["bloom", "In flower"]] : []), ["spring", "Spring"], ["summer", "Summer"], ["fall", "Fall"], ["winter", "Winter"]];
+  if(!seasons.some(s=>s[0] === byo.season)) byo.season = "summer";
+  byoPart("seasons").innerHTML = seasons.map(([k, label])=>`<button type="button" data-byoseason="${k}" aria-pressed="${k === byo.season}">${label}</button>`).join("");
+  syncRanges(host);
+  drawPreview();
+}
+const BYO_MONTHS = {spring:5, summer:7, fall:"fall", winter:1}, BYO_PICTURE = {width:800, height:600};
+/* The tree as built so far. Drawn once the sliders rest, since a large tree takes a moment. */
+function drawPreview(wait = 0){
+  clearTimeout(byoTimer);
+  const p = byoEntry(), el = byoPart("pic"), facts = byoPart("facts");
+  if(!p){ el.innerHTML = `<p class="hint">Your tree shows up here.</p>`; facts.innerHTML = ""; return; }
+  facts.innerHTML = [["Size", `${dl(p.h)} × ${uL(p.w)}`], ["Shade", shadeClass(p.d)], ["Growth", growthClass(p.gr)], ["In winter", p.ev ? "Evergreen" : "Drops its leaves"]].map(([a, b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  el.classList.add("wait");
+  byoTimer = setTimeout(()=>{
+    /* an evergreen's fall is the turn of September, as a maple's is the week before it drops */
+    const m = p.ev && byo.season === "fall" ? 10 : BYO_MONTHS[byo.season];
+    try{ el.innerHTML = `<img src="${byo.season === "bloom" ? presetPicture({...p, gn:"", bloom:p.bloom || DEFAULT_BLOOM[showOf(p).type]}, BYO_PICTURE) : presetInMonth(p, m, BYO_PICTURE)}" alt="Your tree, ${byo.season === "bloom" ? "in flower" : "in "+byo.season}">`; }
+    catch(err){ console.warn("No picture for this tree", err); }
+    el.classList.remove("wait");
+    if(barkLoading()) barkReady().then(()=>{ if(byo && el.isConnected) drawPreview(); });
+  }, wait || 30);
+}
+/* another look-alike refills whatever hasn't been set by hand */
+function pickBase(name){
+  const {rec, touched} = byo, p = PRESET_BY_NAME.get(name), before = PRESET_BY_NAME.get(rec.base);
+  if(!p || p === before) return;
+  const fresh = startFrom(p);
+  rec.base = name; delete rec.train; delete rec.ev; delete byo.steady;
+  for(const k of SETTINGS) if(!touched.has(k)) rec[k] = fresh[k];
+  rec.cb = Math.min(rec.cb, rec.h*.9);
+  const q = byoEntry();
+  if(!shapesFor({...p, s:fresh.s}).includes(rec.s)) rec.s = fresh.s;
+  if(rec.tint && before && before.ev !== p.ev) rec.tint = null;      // three seasons of color don't make four
+  if(!showOf(q)) rec.bloom = null;
+  if(!showOf(q, true)) rec.fruit = null;
+  byo.changed = true;
+  $("byosheet").querySelectorAll("[data-base]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.base === name));
+  $("byosheet").querySelector('[data-err="base"]').hidden = true;
+  drawRest();
+}
+function saveBuilder(then){
+  const {rec, was, treeId} = byo, miss = !rec.n.trim() ? "n" : !rec.sp.trim() ? "sp" : !rec.base ? "base" : null;
+  $("byosheet").querySelectorAll("[data-err]").forEach(el=>{ el.hidden = el.dataset.err !== miss; });
+  if(miss){
+    const el = $("byosheet").querySelector({n:"[data-byo=n]", sp:byo.other ? "[data-byo=sp2]" : "[data-byo=sp]", base:"[data-byoq]"}[miss]);
+    el.scrollIntoView({block:"center"}); el.focus({preventScroll:true});
+    return;
+  }
+  const r = cleanTrees([{...rec, k:was?.k ?? newTreeKey(), t:Math.max(Date.now(), (was?.t ?? 0) + 1)}], SHAPES)[0], p = entryOf(r);
+  const stored = keepTree(r, SHAPES), o = was || treeId == null ? null : S.objects.find(x=>x.id === treeId);
+  keptTrees = readMyTrees(SHAPES);
+  plantMyTree(r);
+  let hit = [];
+  if(was) hit = spreadEdit(was, r);
+  else if(o){ becomeTree(o, p); delete o.gr; hit = [o]; }
+  closeBuilder();
+  for(const x of hit) rebuildObject(x);
+  panelFor = null; drawPanel(); drawList(); updateSelection();
+  if(hit.length) scheduleCompute();
+  scheduleHist();
+  const cur = selected();
+  if(then === "place" && libMode === "replace" && cur?.type === "tree"){ closeLibrary(); applyPreset(cur, p); plantUsed("trees", p.k); toast("Now a " + p.n); }
+  else if(then === "place"){ closeLibrary(); pendingPreset = p.k; setTool("tree"); toast("Click the yard to place the " + p.n); }
+  else {
+    if(!$("library").hidden) openFolder("trees/own");
+    toast(!stored ? `Saved ${p.n} in this plan. This browser won't keep it for other yards.` : was ? `Saved ${p.n}${hit.length ? ` and changed ${hit.length === 1 ? "the one" : "all "+hit.length} in this yard` : ""}` : `${p.n} is in My trees`);
+  }
+}
+/* the builder's own buttons wherever they stand in the library */
+function builderClick(e){
+  const ed = e.target.closest("[data-byoedit]");
+  if(ed){ openBuilder({edit:ed.dataset.byoedit}); return true; }
+  if(e.target.closest("[data-byonew]")){ openBuilder(); return true; }
+  return false;
+}
+$("byosheet").addEventListener("click", e=>{
+  const at = sel=>e.target.closest(sel), base = at("[data-base]"), shape = at("[data-byoshape]"), season = at("[data-byoseason]"), save = at("[data-byosave]"), del = at("[data-byodelete]");
+  if(at("[data-byoclose],[data-byocancel]")) leaveBuilder();
+  else if(base) pickBase(base.dataset.base);
+  else if(shape){
+    byo.rec.s = shape.dataset.byoshape; byo.touched.add("s"); byo.changed = true;
+    $("byosheet").querySelectorAll("[data-byoshape]").forEach(b=>b.setAttribute("aria-pressed", b === shape));
+    drawPreview();
+  }
+  else if(season){
+    byo.season = season.dataset.byoseason;
+    $("byosheet").querySelectorAll("[data-byoseason]").forEach(b=>b.setAttribute("aria-pressed", b === season));
+    drawPreview();
+  }
+  else if(at("[data-byoreset]")){
+    byo.rec.tint = byo.rec.bloom = byo.rec.fruit = null; delete byo.steady;
+    for(const k of ["tint", "bloom", "fruit"]) byo.touched.delete(k);
+    byo.changed = true; drawRest();
+  }
+  else if(save) saveBuilder(save.dataset.byosave);
+  else if(del && !del.dataset.sure){ del.dataset.sure = 1; del.textContent = "Delete it? Planted ones stay"; }
+  else if(del){
+    const {was} = byo;
+    deleteMyTree(was.k); closeBuilder(); panelFor = null; drawPanel();
+    if(!$("library").hidden) openFolder(keptTrees.trees.length ? "trees/own" : "trees");
+    toast(`${was.n} is out of My trees`);
+  }
+});
+$("byosheet").addEventListener("input", e=>{
+  const el = e.target, {byo:key, byocolor:color} = el.dataset, {rec, touched} = byo;
+  if("byoq" in el.dataset){ byo.q = el.value.trim(); drawBaseList(); return; }
+  byo.changed = true;
+  if(key === "n"){ rec.n = el.value; if(el.value.trim()) $("byosheet").querySelector('[data-err="n"]').hidden = true; }
+  else if(key === "sp" || key === "sp2"){
+    if(key === "sp"){ byo.other = el.value === "*"; rec.sp = byo.other ? "" : el.value; }
+    else rec.sp = el.value;
+    const box = $("byosheet").querySelector("[data-othersp]");
+    box.hidden = !byo.other;
+    if(key === "sp2") return;
+    if(byo.other){ box.querySelector("input").value = ""; box.querySelector("input").focus(); }
+    $("byosheet").querySelector('[data-err="sp"]').hidden = true;
+    byo.q = ""; $("byosheet").querySelector("[data-byoq]").value = "";
+    /* the species' first tree stands in until a closer one is picked */
+    if(!byo.other && PRESET_BY_NAME.get(rec.base)?.gn !== rec.sp) pickBase(PRESETS.find(p=>p.gn === rec.sp).n);
+    drawBaseList();
+  }
+  else if(byoUnits[key]){
+    const v = parseFloat(el.value), top = key === "cb" ? [0, rec.h*.9] : TREE_LIMITS[key];
+    if(!Number.isFinite(v)) return;
+    const was = rec.h;
+    rec[key] = rnd(clamp(byoUnits[key][1](v), ...top), 3);
+    touched.add(key);
+    if(key === "h"){       // the trunk keeps its share of the height, and its slider's end moves with it
+      rec.cb = rnd(Math.min(rec.cb*rec.h/was, rec.h*.9), 1);
+      $("byosheet").querySelectorAll('[data-byo="cb"]').forEach(i=>{ i.max = dli(Math.max(.5, rec.h*.9)); i.value = dli(rec.cb); });
+    }
+    $("byosheet").querySelectorAll(`[data-byo="${key}"]`).forEach(i=>{ if(i !== el) i.value = byoUnits[key][0](rec[key]); });
+    syncRanges(byoPart("rest"));
+    drawPreview(220);
+  }
+  else if(color){
+    const v = parseInt(el.value.slice(1), 16);
+    if(color === "bloom" || color === "fruit") rec[color] = v;
+    else {
+      const t = rec.tint || seasonTint(presetTree(byoEntry(), 1));
+      rec.tint = color === "all" ? {spring:v, summer:v, fall:v, winter:v} : {...t, [color]:v};
+      if(!byoEntry().ev) rec.tint.winter = rec.tint.fall;
+    }
+    touched.add(color === "bloom" || color === "fruit" ? color : "tint");
+    byoPart("rest").querySelector("[data-byoreset]").parentNode.hidden = false;
+    /* show the season whose color is being set */
+    const show = color === "all" ? byo.season : color === "fruit" ? "fall" : color;
+    if(show !== byo.season){ byo.season = show; $("byosheet").querySelectorAll("[data-byoseason]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.byoseason === show)); }
+    drawPreview(120);
+  }
+  else if("byosteady" in el.dataset){
+    const t = rec.tint || seasonTint(presetTree(byoEntry(), 1));
+    byo.steady = el.checked; touched.add("tint");
+    rec.tint = el.checked ? {spring:t.summer, summer:t.summer, fall:t.summer, winter:t.summer} : t;
+    drawRest();
+  }
+  else if("byozone" in el.dataset){
+    const i = +el.dataset.byozone, v = +el.value, both = $("byosheet").querySelectorAll("[data-byozone]");
+    rec.z = v ? (rec.z ? [...rec.z] : [v, v]) : null;
+    if(v){ rec.z[i] = v; if(rec.z[0] > rec.z[1]) rec.z[1 - i] = v; }
+    both.forEach((b, n)=>{ b.value = rec.z ? rec.z[n] : ""; });
+    touched.add("z");
+  }
+});
+/* a number box settles on what was kept, when what was typed was out of range */
+$("byosheet").addEventListener("change", e=>{ const u = byoUnits[e.target.dataset.byo]; if(u) e.target.value = u[0](byo.rec[e.target.dataset.byo]); });
+$("byoover").addEventListener("keydown", e=>{ if(e.key === "Escape") leaveBuilder(); e.stopPropagation(); });
 
 /* ---------- the library beside the bed ----------
    A small version in the designer's panel. It stands in the same folder, with
@@ -8267,6 +8676,7 @@ document.addEventListener("keydown", e=>{
       return;
     }
   }
+  if(byo) return;
   if(look){ if(e.key === "Escape") closeLook(); return; }
   if(!$("library").hidden){ if(e.key === "Escape") closeLibrary(); return; }
   if(obsMode){
@@ -8622,7 +9032,9 @@ function loadState(data, frame){
   try{
     S = Object.assign(baseState(), data);
     /* Presets that were renamed or replaced. */
-    for(const o of S.objects || []) if(o.type === "tree" && (o.name === "Flowering crabapple" || o.name === "Snowbound Crabapple")) o.name = "Snowdrift Crabapple";
+    for(const o of S.objects || []) if(o.type === "tree" && (o.name === "Flowering crabapple" || o.name === "Snowbound Crabapple") && typeof o.look !== "string") o.name = "Snowdrift Crabapple";
+    keepLooks(S.objects);
+    syncMyTrees(!frame);
     /* deciduous trees now leaf out two weeks earlier than the old default */
     if(S.leafOut === "05-05") S.leafOut = "04-21";
     if(!data.mugoShape) mugoTeardrops(S);
@@ -8635,7 +9047,7 @@ function loadState(data, frame){
       if(o.type === "tree" && o.train !== undefined){ o.train = trainSpec(o); if(!o.train) delete o.train; }
       if(o.type === "tree" && o.planted != null) o.planted = plantYear(o);
       /* trees placed before clumps were drawn as clumps */
-      if(o.type === "tree" && o.clump == null && PRESETS.find(p=>p.n === o.name)?.clump) o.clump = true;
+      if(o.type === "tree" && o.clump == null && PRESET_BY_NAME.get(o.look)?.clump) o.clump = true;
       if(isOutlineType(o) && !o.poly) o.poly = rectPoly(o.w || PAVING[o.type]?.w || 12, o.h || PAVING[o.type]?.h || 10);
       if(o.type === "deck" && !(o.height >= 0)) o.height = .5;
       if(o.type === "structure" && o.openings !== undefined){ o.openings = cleanOpenings(o.openings); if(!o.openings) delete o.openings; }
@@ -9153,7 +9565,7 @@ function maybeWelcome(){
 
 window.applyImportedBoundary = applyImportedBoundary;   // hook for the property-image importer
 /* development-only hook for automated screenshots */
-if(import.meta.env.DEV) window.__yardDebug = { PRESETS, presetPicture, get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
+if(import.meta.env.DEV) window.__yardDebug = { PRESETS, presetPicture, presetInMonth, treeEntry, GENERA, startFrom, shapesFor,  get S(){ return S; }, get photo(){ return photo; }, get scene(){ return scene; }, rebuildAll, fromPreset, grown, select, worldPoly, project, get observer(){ return observer; }, setView, flyTo, orbit, applyCamera, markDirty, scheduleCompute, autosaveNow(){ nextAutosave = 0; autosaveTick(); }, get plan(){ return plan; },
   get terrain(){ return TERR; }, groundHeight, groundAt, casters, sunFraction, loadState, landChanged, get bedStats(){ return bedStats; }, get computing(){ return !!computeJob; },
   enterDesign, exitDesign, setStamp, setPlantView, get design(){ return design; }, afterDateChange };
 initLocationUI();

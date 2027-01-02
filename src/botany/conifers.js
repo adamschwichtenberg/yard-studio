@@ -1,6 +1,7 @@
 import { SPECIES_CONIFERS, STAND_IN } from './coniferSpecies.js';
 import { catalogConifers, SESTER_ALSO } from './coniferCatalog.js';
 import { ISELI_CONIFERS, ISELI_ALSO } from './iseliConifers.js';
+import { tintCalendar } from './tint.js';
 import { KINGDOM_CONIFERS, KINGDOM_ALSO, KINGDOM_AT_ISELI } from './kingdomConifers.js';
 
 /*
@@ -259,11 +260,15 @@ const BY_NAME = Object.fromEntries(Object.entries(CONIFERS).map(([k, c]) => [c.n
 export function coniferKey(t) {
   if (!t) return null;
   if (Object.hasOwn(CONIFERS, t.cv ?? '')) return t.cv;
-  return BY_NAME[(t.name || '').toLowerCase()] || null;
+  return BY_NAME[(t.look || t.name || '').toLowerCase()] || null;
 }
 
 /** The settings any conifer grows from: its own, or its species' stand-in recolored to its leaf. */
 export function coniferModel(t, species) {
+  const [key, con] = modelOf(t, species);
+  return con && t.tint ? [key, { ...con, color: tintCalendar(con.color, t.tint, !con.deciduous) }] : [key, con];
+}
+function modelOf(t, species) {
   const own = coniferKey(t);
   if (own) return [own, CONIFERS[own]];
   const key = STAND_IN[species];
