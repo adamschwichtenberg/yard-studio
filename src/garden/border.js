@@ -34,6 +34,13 @@ export function astilbe(P, p, o){
   const H = P.H, R = P.R, r = P.rnd;
   if(o.plumes === false){
     /* a shuttlecock: fronds in a ring from one crown, arching out only near their tips */
+    if(o.low){
+      /* painted fern: low layers of fronds that lie outward, the young ones standing in the middle */
+      const m = count(40 + R*22, 46, 80), FL = Math.hypot(R, H*.7)*.98;
+      P.nrm = q=>V(q.x*.6, H*.6, q.z*.6).normalize(); P.ao = q=>clamp(.25 + .5*q.y/H + .4*Math.hypot(q.x, q.z)/R, .25, 1);
+      for(let i = 0; i < m; i++){ const az = i*GOLD + r()*.3, f = Math.sqrt((i + .5)/m), e = lerp(1.35, .55, f) - .15*r(), k = (.62 + .38*f)*(.85 + .2*r()); blade(P, "leaf:fern+painted", polar(az, R*.08*f, .02), V(Math.cos(az)*Math.cos(e), Math.sin(e), Math.sin(az)*Math.cos(e)), FL*k, FL*k*.34, {bend:.75 + .45*f, fold:.18, segs:6, roll:(r() - .5)*.5}); }
+      return;
+    }
     const L = Math.hypot(R*.75, H)*1.03, n = count(15 + R*3, 15, 22);
     P.nrm = q=>V(q.x, H*.5, q.z).normalize();
     P.ao = q=>clamp(.2 + .5*q.y/H + .45*Math.hypot(q.x, q.z)/R, .2, 1);

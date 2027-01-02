@@ -154,7 +154,7 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 ![Designing a bed from above](docs/planting-design.png)
 ![The same bed in 3D](docs/planting-3d.png)
 
-- **Plant library:** 232 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. They are built from single leaves, petals and florets on real branching, so they hold up at eye level and shrubs show their twigs in winter. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Browse it in folders, sizes and details like the species library; with the same filters plus sun, and **Fits this spot**, which matches your zone and the sun the bed gets.
+- **Plant library:** 449 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. They are built from single leaves, petals and florets on real branching, so they hold up at eye level and shrubs show their twigs in winter. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Browse it in folders, sizes and details like the species library; with the same filters plus sun, and **Fits this spot**, which matches your zone and the sun the bed gets.
 - **Plants beside the bed:** the designer's panel holds a small version of the library, as a list or icons. It shares the library's folders, search, filters, sorting, favorites and compare. Notes about sun go by the growing season (May to September), whatever date the plan shows.
 - **Shape:** any outline. Reshape it corner by corner like a driveway; **Curved edge** runs a smooth curve through the corners. Surface is bark, soil, gravel or lawn.
 - **Edging:** optional, for beds and for tree mulch rings. Pick a style in the panel, then its color, sizes and how much the stones vary.
@@ -177,18 +177,23 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 - **Seasons:** flowers appear inside each plant's bloom dates, and panicle and smooth hydrangeas change colour through theirs (lime, then white, then pink). Leaves take their fall colour before leaf drop. Coneflowers drop their petals and keep their cones. Out of season, perennials are cut back, grasses and seedheads stand tan, hydrangeas keep their dried heads on bare stems, dogwoods show their coloured canes and evergreens stay.
 - **Shade:** shrubs and perennials 2.5 ft and taller cast shade in the sun-hours maths, on the lawn, on other beds and on the heat map. A bed's own reading ignores its own plants, so a spot is not called shady because of the plant meant to grow there.
 
+- **Proven Winners shrubs and perennials:** 100 shrubs and vines and 100 perennials from their catalogue, the ones garden-center and online lists carry most, with sizes, zones and bloom times from each plant's own page. Purple Fountain Grass and 16 azaleas and rhododendrons came in with them: the University of Minnesota's Lights azaleas and PJM rhododendrons for cold yards, and five reblooming evergreen azaleas for zone 7 and warmer.
+
+![Azaleas and rhododendrons](docs/plant-azaleas.jpg)
+![Some of the shrubs added from Proven Winners' catalogue](docs/plant-new-shrubs.jpg)
+![Some of the perennials, and Purple Fountain Grass](docs/plant-new-perennials.jpg)
 ![The plant library](docs/plant-library.png)
 ![Hydrangea presets from the QA gallery](docs/plant-models.png)
 ![Evergreen shrubs](docs/plant-evergreens.png)
 
 #### Plant models
 
-Every variety is a preset on one of 24 parametric growth forms, built like the trees: alpha-tested cards with procedural leaf and flower textures, tubes for stems and a dark inner mass.
+Every variety is a preset on one of 36 parametric growth forms, built like the trees: alpha-tested cards with procedural leaf and flower textures, tubes for stems and a dark inner mass.
 
 | Group | Growth forms |
 | --- | --- |
-| Perennials | Coneflowers & daisies, hostas, spikes, daylilies, tall clumps (bee balm, phlox, sedum, lilies), globes on stalks, peonies & bushy perennials, astilbes & ferns, ruffled mounds (coral bells), columbines & bleeding hearts, cushions, groundcover mats, upright grasses, fountain grasses, irises |
-| Shrubs | Panicle hydrangeas, mophead hydrangeas, arching shrubs (weigela, forsythia), upright shrubs (dogwood, ninebark, viburnum, smokebush), cut-leaf shrubs (sumac, elderberry), mounding shrubs (spirea, potentilla), lilacs, small-leaved mounds (barberry, boxwood), columnar shrubs |
+| Perennials | Coneflowers & daisies, hostas, spikes, daylilies, tall clumps (bee balm, phlox, sedum, lilies), globes on stalks, peonies & bushy perennials, astilbes & ferns, ruffled mounds (coral bells), columbines & bleeding hearts, cushions, groundcover mats, upright grasses, fountain grasses, irises, hardy hibiscus, Japanese anemones, foxgloves & lupines, globe thistles & sea hollies, lavender |
+| Shrubs | Panicle hydrangeas, mophead hydrangeas, arching shrubs (weigela, forsythia), upright shrubs (dogwood, ninebark, viburnum, smokebush), cut-leaf shrubs (sumac, elderberry), mounding shrubs (spirea, potentilla), lilacs, small-leaved mounds (barberry, boxwood), columnar shrubs, azaleas & rhododendrons, shrub roses, rose of Sharon, butterfly bushes, vines on an obelisk |
 | Evergreen shrubs | One conifer model with five structures: globe (arborvitae, mugo pine, nest spruce), flat-topped globe (dwarf blue spruce), cone (dwarf Colorado spruce), spreading (creeping junipers, which turn plum in winter) and mounded yews; spruce, pine, arborvitae, juniper and yew foliage |
 | Add-on | A standard trunk (`opt.trunk`, in feet) turns any shrub canopy into a patio tree |
 
@@ -201,7 +206,7 @@ Sizes, zones and bloom dates are typical mature figures; check the tag of the pl
 | To change | Edit | Notes |
 | --- | --- | --- |
 | The plant list | `src/garden/plants.js` | One row per variety in a `group()` that shares a model and defaults: name, size, flower colour, overrides. The header documents every field. |
-| Growth forms and plan symbols | `src/garden/models.js` | `MODELS` registers each form. The forms are short functions in `shrubs.js`, `perennials.js`, `carpets.js`, `border.js` and `evergreens.js`, built on the shared generators and flower heads in `models.js`. |
+| Growth forms and plan symbols | `src/garden/models.js` | `MODELS` registers each form. The forms are short functions in `shrubs.js`, `perennials.js`, `carpets.js`, `border.js`, `showy.js` and `evergreens.js`, built on the shared generators and flower heads in `models.js`. |
 | Leaf and flower textures | `src/garden/plantTextures.js` | Painted on a canvas: brightness in red, which of the plant's two colours in green, shape in alpha. One texture serves every colour. |
 | How a bed is drawn | `src/garden/beds.js` | Outline, mulch, materials for the date, instancing. |
 | Bed edging | `src/garden/edging.js` | `EDGINGS` lists the styles, colors and size ranges, and the panel is drawn from it. Heights come from a `ground(x, y)` function, so edging follows slopes. Grain is painted in `edgingTextures.js`. |
