@@ -199,6 +199,7 @@ function hostaBlade(o){
     shape(1); g.fillStyle = ink(.78, variegation === "edge" ? 1 : 0); g.fill();
     if(variegation === "edge"){ shape(.8, true); g.fillStyle = ink(.76, 0); g.fill(); }
     if(variegation === "centre"){ shape(.6, true); g.fillStyle = ink(.86, 1); g.fill(); }
+    if(variegation === "flame"){ shape(.42, true); g.fillStyle = ink(.78, .45); g.fill(); shape(.24, true); g.fillStyle = ink(.9, 1); g.fill(); }
     g.save(); shape(1); g.clip();
     /* ribs: each bay between two sunken veins is lit along its crest */
     for(let i = -7; i <= 7; i++){
@@ -1052,6 +1053,7 @@ const KINDS = {
   "leaf:hosta-blade":        [256, hostaBlade({})],
   "leaf:hosta-blade+edge":   [256, hostaBlade({variegation:"edge"})],
   "leaf:hosta-blade+centre": [256, hostaBlade({variegation:"centre"})],
+  "leaf:hosta-blade+flame": [256, hostaBlade({variegation:"flame"})],
   "leaf:round":        [512, ruffled({})],
   "leaf:round+silver": [512, ruffled({overlay:true})],
   "leaf:blades":        [512, blades({})],

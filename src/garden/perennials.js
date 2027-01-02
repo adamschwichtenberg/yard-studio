@@ -165,7 +165,7 @@ export function grass(P, p, o){
   P.nrm = q=>V(q.x, R*.55, q.z).normalize();
   P.ao = q=>clamp(.16 + .42*Math.hypot(q.x, q.z)/R + .6*q.y/fh, .16, 1);
   const K = {reed:{n:280, reach:1.1, arch:.62, w:.036, ring:.34}, panic:{n:300, reach:1, arch:.34, w:.036, ring:.36}, stem:{n:320, reach:.95, arch:.22, w:.024, ring:.36},
-    fan:{n:360, reach:1.12, arch:.85, w:.04, ring:.26}, sweep:{n:340, reach:1.08, arch:1.05, w:.045, ring:.34}, tuft:{n:460, reach:1.08, arch:.66, w:.012, ring:.18}, fox:{n:420, reach:1.08, arch:.9, w:.05, ring:.3, bow:.3}}[form];
+    fan:{n:360, reach:1.12, arch:.85, w:.04, ring:.26}, sweep:{n:340, reach:1.08, arch:1.05, w:.045, ring:.34}, tuft:{n:460, reach:1.08, arch:.66, w:.012, ring:.18}, fox:{n:460, reach:1.12, arch:.72, w:.046, ring:.17, bow:.6}}[form];
   straps(P, {tex, n:count(K.n*(.7 + R*.22), 200, 520), h:fh*1.06, reach:R*K.reach, arch:K.arch, bow:K.bow, width:K.w*clamp(.75 + H*.06, .8, 1.15), ring:R*K.ring, segs:form === "tuft" ? 3 : 5, vary:form === "tuft" ? .25 : .45});
   if(p.flower == null) return;
   const S = {reed:[26, 9], panic:[22, 8], stem:[34, 10], fan:[14, 4], tuft:[24, 0], fox:[32, 8]}[form] || [14, 4], n = count(S[0] + R*R*S[1], 10, 44), pl = H*(o.plume ?? .3);
