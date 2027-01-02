@@ -1,7 +1,8 @@
 /* ============================================================ tree pictures
    Studio renders of single trees, drawn from the same models as the yard.
    scripts/tree-pictures.mjs shrinks them into treePictures.json, which is what
-   the species library shows; this file is not part of the built app. */
+   the species library shows. Only a quick look and a comparison of real
+   pictures are drawn in the app, a tree at a time. */
 import * as THREE from "three";
 import { TreeLibrary } from "./library.js";
 import { dropShoots, shootKeys } from "./needles.js";
@@ -36,16 +37,29 @@ function discard(tree){
     if(o.isInstancedMesh) o.dispose();
   });
 }
+/* someone 5 ft 8 in tall, to tell sizes by */
+function person(){
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({color:0xD8D2C2, roughness:1});
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.55, 3.5, 4, 12), m), head = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), m);
+  body.scale.z = .6; body.position.y = 2.3; head.position.y = 5.25;
+  g.add(body, head);
+  return g;
+}
 const cache = new Map();
-/* a data URL of tree `t`, as build() in library.js takes it; `opts` are its options */
-export function treeThumb(key, t, opts, {width = 480, height = 360} = {}){
+const KEPT = 60;      // large pictures; the oldest makes way
+/* A data URL of tree `t`, as build() in library.js takes it; `opts` are its
+   options. With `frame`, the size in feet {h, w} to leave room for, trees
+   drawn apart share one scale, with a person beside each. */
+export function treeThumb(name, t, opts, {width = 480, height = 360, frame} = {}){
+  const key = [name, width, height, frame ? [frame.h, frame.w] : ""].join("|");
   const had = cache.get(key);
   if(had) return had;
   const {renderer, scene, camera, sun, ground, library} = studio();
   const shoots = shootKeys();
   const tree = library.build(t, opts);
   scene.add(tree);
-  const H = Math.max(.35, t.height), W = Math.max(.5, t.spread);
+  const figure = frame ? person() : null, H = Math.max(.35, frame?.h ?? t.height), W = Math.max(.5, frame ? frame.w + 4 : t.spread);
+  if(figure){ figure.position.set(W*.5 - 1, 0, t.spread*.2); scene.add(figure); }
   ground.scale.setScalar(W*.62);
   const reach = Math.max(H, W)*.85;
   sun.target.position.set(0, H*.45, 0);
@@ -65,10 +79,12 @@ export function treeThumb(key, t, opts, {width = 480, height = 360} = {}){
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   const url = renderer.domElement.toDataURL("image/webp", .86);
+  if(figure){ scene.remove(figure); discard(figure); }
   scene.remove(tree);
   discard(tree);
   library.forget();
   dropShoots(shoots);
   cache.set(key, url);
+  if(cache.size > KEPT) cache.delete(cache.keys().next().value);
   return url;
 }

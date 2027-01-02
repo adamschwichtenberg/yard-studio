@@ -107,7 +107,9 @@ All of the original planner's features are here, in a quieter "field notebook" i
   - Drag the size slider from a list to extra large cards, or switch to **Details** and click a column to sort by size, growth, zone or flowering.
   - Turn on **Real pictures** to swap the outlines for each tree's 3D model. They are small stored pictures (`src/botany/treePictures.json`); after adding a tree or changing a model, run `npm run tree-pictures` to redraw them.
   - Filter by height, spread, shade, leaf and flower color, flowering month, shape and evergreen or not. Each choice shows how many trees it leaves. **Fits my yard** keeps to your hardiness zone (from the yard's location, or pick one). Sort by name, size, flowering or growth, or search.
-  - **Large** or **Compact** cards; compact fits about twice as many trees on screen.
+  - At the top: **Favorites** (the star on any plant), **Recently used**, **In my yard**, and folders of your own. They are kept in this browser (`src/plantShelf.js`), not in the plan file.
+  - **Quick look:** click a picture, or the eye on a small icon, for a large picture of the plant in any month, its details, similar plants and your folders. The large picture is drawn from the 3D model when you ask for it.
+  - **Compare** two to four plants side by side at one scale, with their details underneath.
   - Tags flag invasive species and emerald ash borer risk.
   - Place one, or use it to change the species of the selected tree.
 - **Tree inspector:**
@@ -133,6 +135,7 @@ A planting bed is an in-ground bed of perennials, grasses, groundcovers and shru
 ![The same bed in 3D](docs/planting-3d.png)
 
 - **Plant library:** 197 perennials, grasses, groundcovers, shrubs and evergreen shrubs, each pictured in bloom from its own 3D model. They are built from single leaves, petals and florets on real branching, so they hold up at eye level and shrubs show their twigs in winter. Open it from **Add to yard → Perennial or shrub**, from **Plants** in the rail, or from the designer. Browse it in folders, sizes and details like the species library; with the same filters plus sun, and **Fits this spot**, which matches your zone and the sun the bed gets.
+- **Plants beside the bed:** the designer's panel holds a small version of the library, as a list or icons. It shares the library's folders, search, filters, sorting, favorites and compare. Notes about sun go by the growing season (May to September), whatever date the plan shows.
 - **Shape:** any outline. Reshape it corner by corner like a driveway; **Curved edge** runs a smooth curve through the corners. Surface is bark, soil, gravel or lawn.
 - **Edging:** optional, for beds and for tree mulch rings. Pick a style in the panel, then its color, sizes and how much the stones vary.
   - Natural edge or a spade-cut edge.
@@ -183,7 +186,7 @@ Sizes, zones and bloom dates are typical mature figures; check the tag of the pl
 | How a bed is drawn | `src/garden/beds.js` | Outline, mulch, materials for the date, instancing. |
 | Bed edging | `src/garden/edging.js` | `EDGINGS` lists the styles, colors and size ranges, and the panel is drawn from it. Heights come from a `ground(x, y)` function, so edging follows slopes. Grain is painted in `edgingTextures.js`. |
 | Bed fill | `src/garden/fill.js` | How high the surface stands at a point in the bed. The surface, plants, trees and sun-hours overlay all ask it. |
-| Library pictures | `src/garden/thumbs.js` | Studio renders of single plants. |
+| Library pictures | `src/garden/thumbs.js`, `src/botany/treeThumbs.js` | Studio renders of single plants and trees. |
 
 In plan files a bed is `{type:"planting", x, y, rot, poly, smooth, mulch, edging, fill, plants:[{id, k, x, y}]}`: `edging` is `{style, color, form, vary, sizeVary, length, depth, height, courses}` in feet, left out for a natural edge, `fill` runs from 0 to 2, `k` is the catalog key and `x, y` are feet in the bed's own axes.
 
