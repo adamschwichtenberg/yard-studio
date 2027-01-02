@@ -23,7 +23,7 @@ const LAYERS = {
   osm: {label:"Street map", native:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
         url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
 };
-const SEARCH = "https://nominatim.openstreetmap.org/search";
+export const SEARCH = "https://nominatim.openstreetmap.org/search";
 const PAGES_URL = "https://adamschwichtenberg.github.io/yard-studio/";
 const FT = 3.28084;
 
@@ -245,7 +245,7 @@ export class LotMap {
     this.onApply({points, anchor, label:this.label});
   }
 }
-function shortName(r){
+export function shortName(r){
   const a = r.address || {};
   const street = [a.house_number, a.road].filter(Boolean).join(" ");
   const town = a.city || a.town || a.village || a.hamlet || a.suburb || "";
