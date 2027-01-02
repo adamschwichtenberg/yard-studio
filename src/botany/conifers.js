@@ -3,6 +3,7 @@ import { catalogConifers, SESTER_ALSO } from './coniferCatalog.js';
 import { ISELI_CONIFERS, ISELI_ALSO } from './iseliConifers.js';
 import { tintCalendar } from './tint.js';
 import { COMMON_CONIFERS, COMMON_AT_ISELI } from './commonConifers.js';
+import { NDSU_CONIFERS } from './ndsuConifers.js';
 import { KINGDOM_CONIFERS, KINGDOM_ALSO, KINGDOM_AT_ISELI } from './kingdomConifers.js';
 
 /*
@@ -255,6 +256,7 @@ Object.assign(CONIFERS, KINGDOM_CONIFERS);
 /** Conifer Kingdom's 25 most popular conifers. */
 export const KINGDOM = new Set([...Object.keys(KINGDOM_CONIFERS), ...KINGDOM_ALSO]);
 Object.assign(CONIFERS, COMMON_CONIFERS);
+Object.assign(CONIFERS, NDSU_CONIFERS);
 /** Garden-center staples the lists above lacked. */
 export const COMMON = new Set(Object.keys(COMMON_CONIFERS));
 

@@ -65,7 +65,7 @@ const BY_KIND = {
 };
 
 export function barkMaps(kind) {
-  if (kind === 'birch' || kind === 'riverbirch') return paintedBirch(kind);
+  if (kind === 'birch' || kind === 'planetree' || PEELING[kind]) return paintedBark(kind);
   const b = BY_KIND[kind];
   if (!b) return null;
   const [d, n, size, [mr, mg, mb]] = SCANS[b[0]];
@@ -74,9 +74,16 @@ export function barkMaps(kind) {
 }
 
 /* Birch: chalk-white with dark horizontal lenticels and black patches where
-   limbs meet. River birch: salmon to cinnamon, peeling in curls. */
+   limbs meet. Peeling barks: paper that lifts in curls, from salmon and cinnamon
+   (river birch) to ivory with cinnamon undersides and glowing copper (Pekin
+   lilac). Sycamore: gray-brown plates flaking off cream and white. */
+const PEELING = {
+  riverbirch: { base: '#b07a5a', hue: [18, 14], sat: [38, 20], light: [48, 24], color: 0xe2dad0 },
+  ivorybirch: { base: '#dccbb2', hue: [26, 12], sat: [28, 26], light: [70, 20], color: 0xeee6da, curl: 0.24 },
+  copper: { base: '#a8713f', hue: [22, 12], sat: [36, 22], light: [42, 24], color: 0xd8d0c8 },
+};
 const painted = {};
-function paintedBirch(kind) {
+function paintedBark(kind) {
   if (painted[kind]) return painted[kind];
   const N = 512;
   const c = document.createElement('canvas');
@@ -107,12 +114,36 @@ function paintedBirch(kind) {
       g.quadraticCurveTo(x + 30, y + 6, x, y);
       g.fill();
     }
+  } else if (kind === 'planetree') {
+    g.fillStyle = '#e2ddcb';
+    g.fillRect(0, 0, N, N);
+    const shades = ['#cfc8ae', '#b9b493', '#9c977c', '#857c69', '#f0ecdf', '#d8d4bf'];
+    for (let i = 0; i < 150; i++) {
+      const x = r() * N;
+      const y = r() * N;
+      const a = 10 + r() * 30;
+      const b = a * (1.1 + r() * 1.2);
+      g.fillStyle = shades[Math.floor(r() * shades.length)];
+      // Drawn again over the edges, so the pattern repeats without a seam.
+      const wob = Array.from({ length: 9 }, () => 0.72 + r() * 0.5);
+      for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+        g.beginPath();
+        wob.forEach((w, k) => {
+          const t = (k / 9) * Math.PI * 2;
+          const px = x + ox + Math.cos(t) * a * w;
+          const py = y + oy + Math.sin(t) * b * w;
+          if (k) g.lineTo(px, py); else g.moveTo(px, py);
+        });
+        g.fill();
+      }
+    }
   } else {
-    g.fillStyle = '#b07a5a';
+    const { base, hue, sat, light, curl = 0 } = PEELING[kind];
+    g.fillStyle = base;
     g.fillRect(0, 0, N, N);
     for (let i = 0; i < 420; i++) {
       const L = 50 + r() * 60;
-      g.fillStyle = `hsl(${18 + r() * 14}, ${38 + r() * 20}%, ${48 + r() * 24}%)`;
+      g.fillStyle = curl && r() < curl ? `hsl(${18 + r() * 10}, 48%, ${44 + r() * 14}%)` : `hsl(${hue[0] + r() * hue[1]}, ${sat[0] + r() * sat[1]}%, ${light[0] + r() * light[1]}%)`;
       g.beginPath();
       const x = r() * N;
       const y = r() * N;
@@ -129,6 +160,6 @@ function paintedBirch(kind) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  painted[kind] = { map, texSize: 1.6, tinted: true, color: new THREE.Color(kind === 'birch' ? 0xf4f2ee : 0xe2dad0) };
+  painted[kind] = { map, texSize: kind === 'planetree' ? 3.6 : 1.6, tinted: true, color: new THREE.Color(PEELING[kind]?.color ?? 0xf4f2ee) };
   return painted[kind];
 }
