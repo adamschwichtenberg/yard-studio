@@ -1,6 +1,6 @@
 /* ============================================================ plant models
-   The 3D plant library for planting beds: 24 parametric growth forms (14
-   perennial, 10 shrub) plus a standard-trunk add-on. A catalog entry in
+   The 3D plant library for planting beds: 36 parametric growth forms (20
+   perennial, 16 shrub) plus a standard-trunk add-on. A catalog entry in
    plants.js is a preset on one of them: a model key, a size in feet, colours
    and a few model options. No variety has its own mesh.
 
@@ -13,6 +13,8 @@
      carpets.js     groundcover mats and flowering domes
      border.js      astilbes, ferns, onions, irises, columbines
      evergreens.js  mugo pines, yews, globe arborvitae
+     showy.js       azalea, rose, hibiscus and other big flower heads; hardy
+                    hibiscus, anemones, foxgloves, thistles, lavender, vines
    Each plant comes out as a few merged geometries, one per layer:
 
      role "leaf"    textured foliage, takes the plant's foliage colours
@@ -39,6 +41,7 @@ import { hosta, daylily, grass, plume, lilyTruss } from "./perennials.js";
 import { evergreen } from "./evergreens.js";
 import { mat, cushion } from "./carpets.js";
 import { astilbe, allium, iris, columbine } from "./border.js";
+import { showyHead, hardyHibiscus, anemone, spires, thistle, lavender, vine } from "./showy.js";
 
 export function seeded(a){
   return function(){
@@ -392,7 +395,7 @@ class Plant {
         /* a phlox panicle: five-petalled flowers over a low dome, a few on their own below it */
         const c = pos.clone().addScaledVector(dir, size*.08), rad = size*.45;
         this.ball(F, "flower:core", c, rad*.7, .72);
-        this.florets(c, dir, 34, t=>rad*(1.02 - .22*Math.abs(t - .55) + .12*this.rnd()), size*.42, 2.2, .78, 0, "flower:phlox");
+        this.florets(c, dir, 34, t=>rad*(1.02 - .22*Math.abs(t - .55) + .12*this.rnd()), size*.42, 2.2, .78, 0, o.tex || "flower:phlox");
         break;
       }
       case "flat":
@@ -483,7 +486,7 @@ class Plant {
         /* a billow of fine hairs: three crossed puffs, so the haze has depth from any side */
         this.cross(F, "flower:smoke", pos.clone().addScaledVector(dir, -size*.25), dir, size, size, 3, {normal:dir.clone().lerp(UP, .5).normalize()});
         break;
-      default: this.cross(F, o.tex || "flower:spike", pos, dir, size*.4, size, 2);
+      default: if(!showyHead(this, type, pos, dir, size, o)) this.cross(F, o.tex || "flower:spike", pos, dir, size*.4, size, 2);
     }
   }
 
@@ -804,6 +807,11 @@ export const MODELS = {
       }
     }},
   hosta: {label:"Hostas & bold foliage", symbol:"lobed", build:hosta},
+  hibiscus: {label:"Hardy hibiscus", symbol:"lobed", build:hardyHibiscus},
+  anemone: {label:"Japanese anemones", symbol:"star", build:anemone},
+  spires: {label:"Foxgloves & lupines", symbol:"star", build:spires},
+  thistle: {label:"Globe thistles & sea hollies", symbol:"spray", build:thistle},
+  lavender: {label:"Lavender", symbol:"spray", build:lavender},
   spikes: {label:"Spikes", symbol:"star",
     build(P, p, o){
       const H = P.H, R = P.R, r = P.rnd, loose = o.density === "loose", grassy = o.leafTex === "leaf:blades";
@@ -832,19 +840,19 @@ export const MODELS = {
     }},
   daylily: {label:"Daylilies", symbol:"spray", build:daylily},
   tallclump: {label:"Tall clumps", symbol:"scallop",
-    /* opt.leaf: "lance" (phlox) | "mint" (bee balm) | "fleshy" (sedum) */
+    /* opt.leaf: "lance" (phlox) | "mint" (bee balm) | "fleshy" (sedum) | "ferny" (yarrow, Jacob's ladder) */
     build(P, p, o){
       const H = P.H, R = P.R, r = P.rnd, head = o.head || "dome";
       const sizes = {shag:.46, dome:.56, corymb:.5, trumpet:.42, plume:.85};
       const hs = (o.headSize ?? sizes[head])*clamp(H/3, head === "shag" ? .85 : .75, 1.3), kind = o.leaf || (head === "shag" ? "mint" : "lance");
-      const L = clamp(H*.18, .28, .6), W = L*({mint:.44, fleshy:.6}[kind] || .32);
+      const L = clamp(H*.18, .28, .6), W = L*({mint:.44, fleshy:.6, ferny:.5}[kind] || .32);
       const n = count(9 + R*R*(head === "trumpet" ? 6 : 12), 7, 28);
       for(let i = 0; i < n; i++){
         const az = i*GOLD + r()*.5, f = Math.sqrt((i + .4)/n), out = polar(az, 1);
         const h = H*(1 - .24*f*f - .1*r()) - hs*(head === "plume" ? .5 : .3);
         const pts = P.shoot(az, R*.5*f, R*.84*f, h, clamp(H*.006, .009, .02));
         /* leafy from the ground up, longest in the middle of the stem */
-        P.clothe(pts, "leaf:one-"+kind+(p.foliage2 != null ? "+edge" : ""), {n:count(h/(L*.36), 5, 11), from:.04, to:.97, L, W, az:r()*6, taper:.3, lift:.65, arch:1.15});
+        P.clothe(pts, kind === "ferny" ? "leaf:pinnate-one" : "leaf:one-"+kind+(p.foliage2 != null ? "+edge" : ""), {n:count(h/(L*.36), 5, 11), from:.04, to:.97, L, W, az:r()*6, taper:.3, lift:.65, arch:1.15});
         const dir = P.on(pts, 1)[1].lerp(UP, .5).normalize();
         if(head === "trumpet"){ lilyTruss(P, pts[4], dir, az, hs, {n:o.truss ?? 4, recurve:o.recurve ?? .9, lift:o.lift ?? 1.1, wide:.66}); continue; }
         if(head === "plume"){
@@ -924,7 +932,7 @@ export const MODELS = {
       {
         /* each leaf on its own stalk from the crown, blades overlapping like
            roof tiles down the mound, the inner ones standing up */
-        const tex = "leaf:round" + (o.silver ? "+silver" : ""), n = count(56 + R*R*60, 56, 120), s0 = clamp(R*.5, .2, .5);
+        const tex = o.leafTex || "leaf:round" + (o.silver ? "+silver" : ""), n = count(56 + R*R*60, 56, 120), s0 = clamp(R*.5, .2, .5);
         for(let i = 0; i < n; i++){
           const f = Math.sqrt((i + .5)/n), az = i*GOLD + r()*.4, out = polar(az, 1), s = s0*(.75 + .4*r())*(.8 + .25*f);
           const at = polar(az, R*.66*f, Math.max(.04, H*mh*Math.sqrt(1 - .84*f*f)*(.86 + .22*r())));
@@ -954,10 +962,11 @@ export const MODELS = {
 
   /* ----- shrubs ----- */
   panicle: {label:"Panicle hydrangeas", symbol:"cloud",
+    /* opt: leafTex, leafWide   another leaf (oakleaf hydrangeas) */
     build(P, p, o){
       const H = P.H, R = P.R, trunk = o.trunk || 0, ch = H - trunk;
       const hs = o.bloom ?? clamp(.17*ch + .4, .62, 1.2);
-      P.hydrangea({profile:trunk ? P_BALL : P_ROUND, trunk, leaf:clamp(ch*.095, .38, .6),
+      P.hydrangea({profile:trunk ? P_BALL : P_ROUND, trunk, leaf:o.leaf ?? clamp(ch*.095, .38, .6), leafTex:o.leafTex, wide:o.leafWide, nod:o.nod ?? 0,
         head:{type:"panicle", n:count((o.dense ? 9 : 6) + R*R*(o.dense ? 3.6 : 2.6), 7, 46), size:hs, zone:[.32, 1], fat:o.fat}});
     }},
   mophead: {label:"Mophead hydrangeas", symbol:"cloud",
@@ -970,8 +979,8 @@ export const MODELS = {
           heads:{type:"pom", n:count(R*R*8, 60, 230), size:hs, from:.12, hang:.35, lift:.22}});
         return;
       }
-      P.hydrangea({profile:P_MOUND, leaf:clamp(H*.11, .38, .62), nod:o.fine ? 0 : .5,
-        head:{type:"mop", n:count(6 + R*R*(o.fine ? 3.6 : 3), 6, 60), size:hs, zone:[.35, 1], fine:o.fine}});
+      P.hydrangea({profile:P_MOUND, leaf:o.leaf ?? clamp(H*.11, .38, .62), nod:o.fine ? 0 : .5,
+        head:{type:o.lace ? "lace" : "mop", n:count(6 + R*R*(o.heads ?? (o.fine ? 3.6 : 3)), 6, 60), size:hs, zone:[.35, 1], fine:o.fine}});
     }},
   weigela: {label:"Arching shrubs", symbol:"cloud",
     build(P, p, o){
@@ -982,19 +991,57 @@ export const MODELS = {
         heads:p.flower != null ? {type:umbel ? "single" : "trumpets", n:count(((o.sparse ? 22 : 70) + R*R*(o.sparse ? 5 : 26))*(o.cover ?? 1), 20, 1500), size:fs*(umbel ? 1.1 : 1), from:umbel ? .25 : .38, tex:o.flowerTex} : null});
     }},
   vase: {label:"Upright shrubs", symbol:"cloud",
-    /* opt: leaf      "round" (smokebush, arrowwood) | "lobed" (cranberrybush) | "oval"; leafSize in feet
+    /* opt: leaf      "round" (smokebush, arrowwood) | "lobed" (cranberrybush) | "lance" (sweetspire) | "oval"; leafSize in feet
             canes     0 a branching crown … 1 straight canes from the ground (red-twig dogwood)
-            head, headSize, cover (share of the shoots that flower), weep */
+            head, headSize, cover (share of the shoots that flower), up (how upright the heads stand), weep
+            low       a wide mound instead of an upright bush */
     build(P, p, o){
       const H = P.H, R = P.R, head = o.head, edge = p.foliage2 != null ? "+edge" : "", kind = o.leaf || "oval";
       const tip = shoots(P, o.leafSize ?? clamp(.3 + H*.045, .4, .72), 1.5, 760);
-      const sizes = {corymb:.34, berries:.5, spike:.52, single:.2, smoke:.95};
-      branched(P, {outline:P_DOME, tip, billow:.2, weep:o.weep ?? 0, droop:.55,
-        whorl:"leaf:whorl" + (kind === "round" ? "-round" : kind === "lobed" ? "-lobed" : edge), leaf:(kind === "round" ? "leaf:one-round" : kind === "lobed" ? "leaf:one-mint" : "leaf:one-oval" + edge), wide:kind === "oval" ? .52 : .78,
+      const sizes = {corymb:.34, berries:.5, beads:.5, spike:.52, single:.2, smoke:.95, pom:.3};
+      branched(P, {outline:o.low ? P_BUN : P_DOME, tip, billow:.2, weep:o.weep ?? 0, droop:.55,
+        whorl:"leaf:whorl" + (kind === "round" ? "-round" : kind === "lobed" ? "-lobed" : kind === "lance" ? "-lance" : edge), leaf:(kind === "round" ? "leaf:one-round" : kind === "lobed" ? "leaf:one-mint" : kind === "lance" ? "leaf:one-lance" : "leaf:one-oval" + edge), wide:kind === "oval" ? .52 : kind === "lance" ? .3 : .78,
         stems:o.canes ? {n:count(12 + R*3, 14, 26), straight:o.canes, limbs:count(tip.n/10, 24, 80)} : {straight:.35},
         heads:head && p.flower != null ? {type:head, n:count(tip.n*(o.cover ?? .2), 12, 260), size:(o.headSize ?? sizes[head])*(head === "smoke" ? clamp(H*.22, .7, 1.5) : 1),
-          from:o.from ?? .3, hang:head === "berries" ? .45 : undefined, up:head === "spike" ? .7 : head === "smoke" ? .5 : .35, tex:o.headTex, wide:o.headWide, droop:head === "single" ? .1 : undefined} : null});
+          from:o.from ?? .3, hang:head === "berries" ? .45 : undefined, up:o.up ?? (head === "spike" ? .7 : head === "smoke" ? .5 : .35), n2:o.n2, bead:o.bead, tex:o.headTex, wide:o.headWide, droop:head === "single" ? .1 : undefined} : null});
     }},
+  azalea: {label:"Azaleas & rhododendrons", symbol:"cloud",
+    /* A mound or an open bush that ends every shoot in a ball of funnel flowers.
+       opt: cover  share of the shoots in flower      truss  across one flower cluster (ft)
+            big    long leathery leaves (rhododendrons)   ruffle  double flowers   plain  no blotch
+            open   an airy, stemmy bush (the deciduous Lights azaleas) */
+    build(P, p, o){
+      const H = P.H, R = P.R, open = o.open, tip = shoots(P, o.leafSize ?? (o.big ? clamp(.34 + H*.03, .38, .52) : .3), open ? 1.15 : 1.5, 700);
+      const ts = o.truss ?? (o.big ? .46 : open ? .48 : .3);
+      branched(P, {outline:open ? P_DOME : P_BUN, tip, billow:open ? .28 : .15, droop:.45, whorl:o.big ? "leaf:whorl-lance" : "leaf:whorl", leaf:"leaf:one-lance", wide:o.big ? .36 : .42, loose:open ? 1 : 2, core:open ? 0 : .5,
+        stems:open ? {straight:.5, n:count(7 + R*2, 8, 14)} : {straight:.3},
+        heads:{type:"truss", n:count(tip.n*(o.cover ?? .6), 24, 420), size:ts, n2:o.ruffle ? 9 : open || o.big ? 9 : 5, each:open || o.big ? .56 : .74, from:open ? .1 : .06, up:.4, lift:.16, tex:o.plain ? "flower:azalea-plain" : undefined, ...(o.ruffle ? {type:"rosette"} : {})}});
+    }},
+  rose: {label:"Shrub roses", symbol:"scallop",
+    /* opt: petals  1 single … 2 semi-double … 4 and up, full     headSize, cover */
+    build(P, p, o){
+      const H = P.H, R = P.R, tip = shoots(P, o.leafSize ?? .3, 1.4, 760);
+      branched(P, {outline:P_BUN, tip, billow:.2, droop:.45, whorl:"leaf:whorl-round", leaf:"leaf:one-mint", wide:.62, loose:2, core:.45, stems:{n:count(7 + R*2, 8, 14), straight:.45},
+        heads:{type:"rose", n:count(tip.n*(o.cover ?? .3), 22, 190), size:o.headSize ?? .25, petals:o.petals, from:.12, up:.12, lift:.26}});
+    }},
+  althea: {label:"Rose of Sharon", symbol:"cloud",
+    /* opt: canes  0 a spreading bush … 1 a narrow pillar    ruffle  lacy middles (the Chiffons)   headSize, cover */
+    build(P, p, o){
+      const H = P.H, R = P.R, edge = p.foliage2 != null, tip = shoots(P, o.leafSize ?? clamp(.3 + H*.014, .32, .44), 1.5, 780);
+      branched(P, {outline:P_DOME, tip, billow:.14, whorl:edge ? "leaf:whorl+edge" : "leaf:whorl-lobed", leaf:edge ? "leaf:one-oval+edge" : "leaf:one-maple", wide:edge ? .56 : .84, loose:2, stems:{n:count(7 + R*2, 8, 16), straight:o.canes ?? .7, limbs:count(tip.n/11, 24, 76)},
+        heads:{type:"hibiscus", ruffle:o.ruffle, slim:o.slim, n:count(tip.n*(o.cover ?? .3), 18, 260), size:o.headSize ?? .42, from:.16, up:.12, lift:.34}});
+    }},
+  butterflybush: {label:"Butterfly bushes", symbol:"spray",
+    /* arching wands of narrow grey-green leaves, each ending in a long flower cone. opt: headSize, cover, nod */
+    build(P, p, o){
+      const H = P.H, R = P.R, hs = o.headSize ?? clamp(.4 + H*.08, .42, .95);
+      /* the leaves stop short of the plant's size so that the wands end at it */
+      P.H = H - Math.min(hs*.75, H*.24); P.R = R - Math.min(hs*.5, R*.2);
+      const tip = shoots(P, o.leafSize ?? clamp(.34 + H*.03, .38, .56), 1.35, 640);
+      branched(P, {outline:o.low ? P_BUN : P_DOME, tip, billow:.26, weep:.12, droop:.6, whorl:"leaf:whorl-lance", leaf:"leaf:one-lance", wide:.27, loose:3, core:.42, stems:{n:count(8 + R*2.4, 9, 18), straight:.45},
+        heads:{type:"wand", n:count(tip.n*(o.cover ?? .17), 16, 74), size:hs, nod:o.nod, fat:o.fat, from:.22, up:.35, lift:.1}});
+    }},
+  vine: {label:"Vines on a support", symbol:"lobed", build:vine},
   ninebark: {label:"Ninebarks & cane shrubs", symbol:"cloud",
     build(P, p, o){
       const H = P.H, R = P.R;
@@ -1079,7 +1126,7 @@ export const MODELS = {
 MODELS.conifer = {label:"Evergreen shrubs", symbol:"box",
   build(P, p, o){
     const kind = {"leaf:pine":"pine", "leaf:yew":"yew", "leaf:arborvitae":"arb"}[o.leafTex];
-    if(kind) return evergreen(P, {form:o.form || "globe", kind, trunk:o.trunk || 0});
+    if(kind && o.form !== "spreading") return evergreen(P, {form:o.form || "globe", kind, trunk:o.trunk || 0});
     const H = P.H, R = P.R, form = o.form || "globe", tex = o.leafTex || "leaf:spruce", r = P.rnd;
     if(form === "spreading"){
       /* main branches radiate along the ground, each carrying flat sprays that lift at the tips */

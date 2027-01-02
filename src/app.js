@@ -7718,7 +7718,7 @@ const COLOURS = [["red","Red",0xC8202A],["orange","Orange",0xE87A1C],["yellow","
 /* ---------- filters: one panel for both libraries ----------
    Within a group any choice will do; between groups all must hold. Every
    choice shows how many plants of the open folder it would leave. */
-const RANGE_STOPS = {trees:[0, 1, 2, 3, 4, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60], plants:[0, .5, 1, 1.5, 2, 3, 4, 5, 6, 8]};
+const RANGE_STOPS = {trees:[0, 1, 2, 3, 4, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60], plants:[0, .5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15]};
 const FILTER_MONTHS = [3, 4, 5, 6, 7, 8, 9, 10];
 const FILTER_GROUPS = {
   trees:[{k:"shade", label:"Shade it casts", opts:[["Dappled", "Dappled"], ["Moderate", "Moderate"], ["Dense", "Dense"]], of:p=>[shadeClass(p.d)]}],

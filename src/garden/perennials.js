@@ -64,7 +64,7 @@ export function hosta(P, p, o){
   const H = P.H, R = P.R, r = P.rnd, mh = H*(o.mound ?? .62), L = o.leaf ?? clamp(R*.42, .28, .9), W = L*(o.wide ?? .68);
   P.nrm = q=>V(q.x, mh*.25 + q.y*.35, q.z).normalize();
   P.ao = q=>{ const k = Math.hypot(q.x/R, q.y/mh); return clamp(.1 + .95*Math.pow(k, 2.2), .1, 1); };
-  const tex = "leaf:hosta-blade" + (o.variegation ? "+"+o.variegation : ""), bend = o.bend ?? .9;
+  const tex = o.leafTex || "leaf:hosta-blade" + (o.variegation ? "+"+o.variegation : ""), bend = o.bend ?? .9;
   /* blades lie over one another like shingles: each tip rests on the outline of
      the mound and the blade runs back up the slope to its stalk */
   const dome = u=>Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.4))), n = count(2.9*Math.PI*R*(R*.8 + mh)/(L*W), 34, 200);
@@ -77,6 +77,15 @@ export function hosta(P, p, o){
     blade(P, tex, at, dir, L*s, W*s, {bend:B, fold:o.fold ?? .26, roll:(r() - .5)*.5});
   });
   if(p.flower == null) return;
+  if(o.wand === "forget"){
+    /* brunnera: thin branching stems with a haze of forget-me-nots over the leaves */
+    const nw = count(6 + R*R*7, 7, 18);
+    for(let i = 0; i < nw; i++){
+      const az = i*GOLD + r(), f = Math.sqrt((i + .5)/nw), pts = P.shoot(az, R*.08, R*.8*f, H*(.96 - .2*f*r()), .006, .35, "scape");
+      for(let k = 0; k < 5; k++){ const [q] = P.on(pts, .72 + .07*k), d = polar(az + k*GOLD, .7).setY(.8).normalize(), s = .24*(.8 + .4*r()); P.card("flower", "flower:forget", q, d, V(-d.z, .5, d.x), s, s, {normal:UP, ao:1}); }
+    }
+    return;
+  }
   const m = count(3 + R*2.6, 3, 9);
   for(let i = 0; i < m; i++){
     /* leaning scapes, bells hanging to all sides of the top third */
@@ -149,21 +158,23 @@ export function plume(P, pts, len, {n = 16, reach = .2, spread = .5, tex = "flow
   P.strip("flower", tex, [P.on(axis, .9)[0], axis[4].clone().addScaledVector(d0, len*.06)], perp(d0), UP, len*reach*wide*.8, {cup:0, own:.2, rnd, ao:1});
 }
 /* form: "reed" (feather reed grass)  "panic" (switchgrass)  "stem" (little bluestem)
-         "fan" (maiden grass)  "sweep" (hakone)  "tuft" (fescue) */
+         "fan" (maiden grass)  "sweep" (hakone)  "tuft" (fescue)
+         "fox" (fountain grass: soft foxtails nodding out of an arching mound) */
 export function grass(P, p, o){
   const H = P.H, R = P.R, r = P.rnd, form = o.form || "reed", fh = H*(o.foliage ?? .62), tex = "leaf:ribbon" + (o.stripe ? "+stripe" : "");
   P.nrm = q=>V(q.x, R*.55, q.z).normalize();
   P.ao = q=>clamp(.16 + .42*Math.hypot(q.x, q.z)/R + .6*q.y/fh, .16, 1);
   const K = {reed:{n:280, reach:1.1, arch:.62, w:.036, ring:.34}, panic:{n:300, reach:1, arch:.34, w:.036, ring:.36}, stem:{n:320, reach:.95, arch:.22, w:.024, ring:.36},
-    fan:{n:360, reach:1.12, arch:.85, w:.04, ring:.26}, sweep:{n:340, reach:1.08, arch:1.05, w:.045, ring:.34}, tuft:{n:460, reach:1.08, arch:.66, w:.012, ring:.18}}[form];
-  straps(P, {tex, n:count(K.n*(.7 + R*.22), 200, 520), h:fh*1.06, reach:R*K.reach, arch:K.arch, width:K.w*clamp(.75 + H*.06, .8, 1.15), ring:R*K.ring, segs:form === "tuft" ? 3 : 5, vary:form === "tuft" ? .25 : .45});
+    fan:{n:360, reach:1.12, arch:.85, w:.04, ring:.26}, sweep:{n:340, reach:1.08, arch:1.05, w:.045, ring:.34}, tuft:{n:460, reach:1.08, arch:.66, w:.012, ring:.18}, fox:{n:460, reach:1.12, arch:.72, w:.046, ring:.17, bow:.6}}[form];
+  straps(P, {tex, n:count(K.n*(.7 + R*.22), 200, 520), h:fh*1.06, reach:R*K.reach, arch:K.arch, bow:K.bow, width:K.w*clamp(.75 + H*.06, .8, 1.15), ring:R*K.ring, segs:form === "tuft" ? 3 : 5, vary:form === "tuft" ? .25 : .45});
   if(p.flower == null) return;
-  const S = {reed:[26, 9], panic:[22, 8], stem:[34, 10], fan:[14, 4], tuft:[24, 0]}[form] || [14, 4], n = count(S[0] + R*R*S[1], 10, 44), pl = H*(o.plume ?? .3);
+  const S = {reed:[26, 9], panic:[22, 8], stem:[34, 10], fan:[14, 4], tuft:[24, 0], fox:[32, 8]}[form] || [14, 4], n = count(S[0] + R*R*S[1], 10, 44), pl = H*(o.plume ?? .3);
   for(let i = 0; i < n; i++){
-    const az = i*GOLD + r()*.5, f = Math.sqrt((i + .5)/n), lean = {reed:.5, panic:.85, stem:.75, fan:.72, tuft:.95}[form] ?? .6;
+    const az = i*GOLD + r()*.5, f = Math.sqrt((i + .5)/n), lean = {reed:.5, panic:.85, stem:.75, fan:.72, tuft:.95, fox:.8}[form] ?? .6;
     const pts = P.shoot(az, R*.28*f, R*lean*f, (H - pl*.95)*(1 - .13*r() - (form === "reed" ? .03 : .12)*f), clamp(H*.0016, .003, .008), .35, "scape");
     const len = pl*(.85 + .25*r());
-    if(form === "panic") plume(P, pts, len, {n:10, reach:.62, spread:.8, tex:"flower:haze", wide:.8, taper:.6});
+    if(form === "fox") plume(P, pts, len, {n:46, reach:.115, spread:.66, tex:"flower:spray", wide:.3, taper:.35, nod:.25 + .6*f, layers:2});
+    else if(form === "panic") plume(P, pts, len, {n:10, reach:.62, spread:.8, tex:"flower:haze", wide:.8, taper:.6});
     else if(form === "fan") plume(P, pts, len, {n:13, reach:.85, spread:.42, tex:"flower:finger", wide:.13, nod:.35, taper:.15, sag:.18});
     else if(form === "stem"){ for(let k = 0; k < 7; k++){ const [q, d] = P.on(pts, .5 + .5*k/7), sd = polar(az + k*GOLD, 1), dir = d.clone().addScaledVector(sd, .35).normalize(); P.strip("flower", "flower:finger", [q, q.clone().addScaledVector(dir, H*.085)], V(-sd.z, 0, sd.x), sd, .03, {cup:0, own:.2, ao:1}); } plume(P, pts, len*.6, {n:6, reach:.5, spread:.3, tex:"flower:finger", wide:.16}); }
     else plume(P, pts, len, {n:form === "tuft" ? 12 : 15, reach:.26, spread:form === "tuft" ? .25 : .36, wide:.42, taper:.6, nod:form === "tuft" ? .12 : .1});

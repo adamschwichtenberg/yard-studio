@@ -290,7 +290,7 @@ export function plantLayers(p, season){
       if(fc){
         out.push({geometry:L.geometry, material:texturedMaterial(L.tex, C(fc[0]).multiplyScalar(dim), C(fc[1]), p.mix ? p.mix.map(C) : null, .45), scale:[1, 1], shadow:true});
       } else if(ph.spent && !L.tex.startsWith("petal:")){      // petals fall; the cones stand
-        const dry = p.cat === "grass" ? STRAW : winterKeepsColour(p) ? DRIED : SEED;
+        const dry = p.spent != null ? C(p.spent) : p.cat === "grass" ? STRAW : winterKeepsColour(p) ? DRIED : SEED;
         out.push({geometry:L.geometry, material:texturedMaterial(L.tex, dry, dry.clone().multiplyScalar(.8), null, .6), scale:[1, 1], shadow:true});
       }
     } else if(L.role === "stem" || L.role === "scape"){
