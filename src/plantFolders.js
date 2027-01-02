@@ -13,7 +13,7 @@ const SPLIT = 15;
 const ALONE = 3;
 
 const FLOWERING = new Set(["Crabapples", "Apples", "Hydrangeas", "Ninebarks", "Lilacs", "Serviceberries", "Cherries & plums", "Hawthorns",
-  "Mountain ash", "Dogwoods", "Magnolias", "Redbuds", "Pears", "Smoke trees", "Maackias", "Catalpas"]);
+  "Mountain ash", "Dogwoods", "Magnolias", "Redbuds", "Pears", "Smoke trees", "Maackias", "Catalpas", "Goldenrain trees", "Yellowwoods", "Seven-son flowers"]);
 const CONIFEROUS = new Set(["Larches", "Dawn redwoods & bald cypresses", "Giant sequoias"]);
 
 /* Botanical names → the folder a tree goes in, within its genus. */

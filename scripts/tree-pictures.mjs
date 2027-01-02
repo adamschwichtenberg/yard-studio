@@ -49,8 +49,13 @@ async function worker(w) {
   for (const name of mine) {
     pictures[name] = slim(await page.evaluate(async ([n, W, H, q]) => {
       const { PRESETS, presetPicture } = window.__yardDebug;
+      const { barkReady } = await import('/src/botany/barkMaps.js');
       const img = new Image();
-      img.src = presetPicture(PRESETS.find((p) => p.n === n));
+      const p = PRESETS.find((p) => p.n === n);
+      // The first tree of a kind asks for its bark; until that is in, its trunk draws black.
+      presetPicture(p);
+      await barkReady();
+      img.src = presetPicture(p);
       await img.decode();
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
