@@ -104,6 +104,14 @@ export const LEAF = {
   redbud: { outline: 'cordate', length: 3.8 * IN, width: 1.05, petiole: 2 * IN, petioleColor: '#6a5a2a', underside: '#b0bc9c', margin: 'entire' },
   // Magnolia: obovate, smooth, leathery. 4–6 in.
   magnolia: { wx: 0.72, outline: 'elliptic', length: 5 * IN, width: 0.55, petiole: 0.6 * IN, petioleColor: '#5a5a2a', underside: '#b8c0a8', margin: 'entire' },
+  // Sycamore: huge, 3–5 shallow, coarsely toothed lobes, wider than long. 5–9 in.
+  planetree: { outline: 'palmate', lobes: 5, depth: 0.3, length: 6.5 * IN, width: 1.15, petiole: 3 * IN, petioleColor: '#7a7a44', underside: '#c0c8ac', margin: 'toothed' },
+  // Katsura: small, neat hearts with scalloped edges, in pairs. 2–4 in.
+  katsura: { outline: 'cordate', length: 2.7 * IN, width: 1.02, petiole: 1.3 * IN, petioleColor: '#9a5a4a', underside: '#b4c4b4', margin: 'crenate' },
+  // Ussurian pear: broad, leathery, glossy, bristle-toothed. 2–4 in.
+  pear: { outline: 'ovate', length: 3.2 * IN, width: 0.74, petiole: 1.4 * IN, petioleColor: '#7a7a3a', underside: '#a8b494', margin: 'serrate' },
+  // Japanese elm: like an American elm's, smaller. 2–4 in.
+  japaneseelm: { outline: 'ovate', length: 2.9 * IN, width: 0.58, skew: 0.18, petiole: 0.3 * IN, petioleColor: '#4f4a2a', underside: '#a0ae8c', margin: 'double', veins: 'parallel' },
   // Black gum: elliptic, glossy, smooth edged. 3–5 in.
   blackgum: { wx: 0.8, outline: 'elliptic', length: 4 * IN, width: 0.55, petiole: 0.8 * IN, petioleColor: '#6a2a2a', underside: '#aab89a', margin: 'entire' },
 };
@@ -123,12 +131,18 @@ export const SPECIES = {
   norwaymaple: { leaf: 'norway', bark: 'maple', leader: false, angle: 48, tropism: 0.2, arrange: 'opposite', perShoot: 6, twiggy: 0.8 },
   linden: { leaf: 'linden', bark: 'linden', leader: true, angle: 62, tropism: 0.1, arrange: 'alternate', perShoot: 5, twiggy: 0.8,
     ornaments: [{ type: 'bract', from: 40, to: 62, color: [0xd8dc9a, 0xe4e0a0] }] },
+  // Limeburst opens gold and settles to lime green (`shift`, with the preset's leaf2).
   littleleaf: { leaf: 'littleleaf', bark: 'linden', leader: true, angle: 60, tropism: 0.1, arrange: 'alternate', perShoot: 7, twiggy: 0.9,
+    shift: { from: 25, to: 85 },
     ornaments: [{ type: 'bract', from: 40, to: 62, color: [0xd8dc9a, 0xe4e0a0] }] },
   birch: { leaf: 'birch', bark: 'birch', leader: true, angle: 16, tropism: 0.6, arrange: 'alternate', perShoot: 5, twiggy: 0.75,
     ornaments: [{ type: 'catkin', from: -30, to: 12, color: [0x8a6a44, 0xb89a5a], winter: true }] },
   riverbirch: { leaf: 'birch', bark: 'riverbirch', leader: false, angle: 34, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.7, stems: 3,
     ornaments: [{ type: 'catkin', from: -30, to: 12, color: [0x8a6a44, 0xb89a5a], winter: true }] },
+  // Northern Tribute: ivory bark peeling to copper. Cinnamon Curls: the same look on a low, round, single-stemmed tree.
+  ivorybirch: { leaf: 'birch', bark: 'ivorybirch', leader: false, angle: 34, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.7, stems: 3,
+    ornaments: [{ type: 'catkin', from: -30, to: 12, color: [0x8a6a44, 0xb89a5a], winter: true }] },
+  dwarfbirch: { leaf: 'birch', bark: 'ivorybirch', leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.85, scaffolds: 5 },
   alder: { leaf: 'alder', bark: 'alder', leader: true, angle: 45, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.55,
     ornaments: [{ type: 'catkin', from: -40, to: 10, color: [0x6a3a4a, 0x8a4a5a], winter: true },
                 { type: 'strobile', from: 90, to: 400, color: [0x4a3a28, 0x3a2c20], winter: true }] },
@@ -138,6 +152,8 @@ export const SPECIES = {
   hackberry: { leaf: 'hackberry', bark: 'hackberry', leader: false, angle: 52, tropism: 0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.75, scaffolds: 5,
     ornaments: [{ type: 'drupe', from: 110, to: 260, color: [0x8a5a3a, 0x3a2430] }] },
   elm: { leaf: 'elm', bark: 'elm', leader: false, angle: 24, tropism: 0.45, arrange: 'alternate', perShoot: 7, twiggy: 0.8, scaffolds: 5, vase: true, arch: 0.5 },
+  // Japanese elm: a rounded, open crown rather than a vase.
+  japaneseelm: { leaf: 'japaneseelm', bark: 'elm', leader: false, angle: 46, tropism: 0.15, arrange: 'alternate', perShoot: 7, twiggy: 0.8, scaffolds: 5 },
   buroak: { leaf: 'buroak', bark: 'oak', leader: false, angle: 64, tropism: -0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.6, scaffolds: 5, gnarl: 0.35,
     ornaments: [{ type: 'acorn', from: 100, to: 160, color: [0x7a7a3a, 0x7a5430], size: 1.1 }] },
   whiteoak: { leaf: 'whiteoak', bark: 'oak', leader: true, angle: 14, tropism: 0.7, arrange: 'alternate', perShoot: 6, twiggy: 0.8,
@@ -163,6 +179,9 @@ export const SPECIES = {
   broadleaf: { leaf: 'linden', bark: 'maple', leader: false, angle: 45, tropism: 0.2, arrange: 'alternate', perShoot: 5, twiggy: 0.7 },
 
   sugarmaple: { leaf: 'sugar', bark: 'maple', leader: false, angle: 34, tropism: 0.35, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5 },
+  // September Flare: colors by mid-September, ahead of every other maple (NDSU).
+  earlysugar: { leaf: 'sugar', bark: 'maple', leader: false, angle: 34, tropism: 0.35, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5,
+    pheno: { out: 0, drop: -10 } },
   redmaple: { leaf: 'redmaple', bark: 'smooth', leader: false, angle: 30, tropism: 0.45, arrange: 'opposite', perShoot: 6, twiggy: 0.7,
     ornaments: [{ type: 'blossom', from: -16, to: -3, bloom: true }] },
   silvermaple: { leaf: 'silvermaple', bark: 'maple', leader: false, angle: 30, tropism: 0.3, arrange: 'opposite', perShoot: 5, twiggy: 0.6, scaffolds: 4, vase: true, arch: 0.7,
@@ -184,6 +203,10 @@ export const SPECIES = {
   buckeye: { leaf: 'buckeye', bark: 'oak', leader: false, angle: 45, tropism: 0.2, arrange: 'opposite', perShoot: 3, twiggy: 0.55, scaffolds: 4,
     pheno: { out: -7, drop: -14 },
     ornaments: [{ type: 'panicle', from: 10, to: 28, bloom: true, size: 1.3 }, { type: 'drupe', from: 100, to: 140, color: [0x8a6a3a, 0x5a3a20], size: 2.2 }] },
+  // NDSU's buckeyes resist leaf scorch, so they keep their leaves into October.
+  scorchfree: { leaf: 'buckeye', bark: 'oak', leader: false, angle: 40, tropism: 0.3, arrange: 'opposite', perShoot: 4, twiggy: 0.65, scaffolds: 5,
+    pheno: { out: -7, drop: -3 },
+    ornaments: [{ type: 'panicle', from: 10, to: 28, bloom: true, size: 1.1 }, { type: 'drupe', from: 100, to: 140, color: [0x8a6a3a, 0x5a3a20], size: 2 }] },
   // Smoke tree: a low, rounded head on a short trunk. The "smoke" is the
   // spent flower panicles: hair-fine stalks that billow among the leaves in summer.
   smoketree: { leaf: 'smoke', bark: 'smooth', leader: false, angle: 48, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.8, scaffolds: 5,
@@ -193,6 +216,9 @@ export const SPECIES = {
     ornaments: [{ type: 'blossom', from: 36, to: 56, bloom: true, size: 1.1 }] },
   treelilac: { leaf: 'lilac', bark: 'cherry', leader: false, angle: 40, tropism: 0.3, arrange: 'opposite', perShoot: 4, twiggy: 0.7,
     ornaments: [{ type: 'panicle', from: 36, to: 52, bloom: true, size: 1.7 }] },
+  // Pekin lilac: finer and more open, on coppery, curling bark; flowers a little before the Japanese one.
+  pekinlilac: { leaf: 'lilac', bark: 'copper', leader: false, angle: 46, tropism: 0.2, arrange: 'opposite', perShoot: 4, twiggy: 0.6, scaffolds: 5,
+    ornaments: [{ type: 'panicle', from: 33, to: 48, bloom: true, size: 1.5 }] },
   serviceberry: { leaf: 'serviceberry', bark: 'smooth', leader: false, angle: 24, tropism: 0.45, arrange: 'alternate', perShoot: 5, twiggy: 0.75, stems: 4,
     ornaments: [{ type: 'blossom', from: -5, to: 8, bloom: true, size: 1.4 }, { type: 'drupe', from: 40, to: 62, color: [0x5a2a4a, 0x2a1a3a] }] },
   // Canada Red: leaves open green and turn purple over early summer (`shift`).
@@ -217,13 +243,27 @@ export const SPECIES = {
   ginkgo: { leaf: 'ginkgo', bark: 'ginkgo', leader: true, angle: 40, tropism: 0.35, arrange: 'alternate', perShoot: 7, twiggy: 0.3, spurs: true, syncDrop: true },
   magnolia: { leaf: 'magnolia', bark: 'smooth', leader: false, angle: 40, tropism: 0.3, arrange: 'alternate', perShoot: 4, twiggy: 0.6, stems: 3,
     ornaments: [{ type: 'blossom', from: -14, to: 2, bloom: true, size: 1.6 }] },
+  // Spring Welcome: a denser head, smothered in flower (NDSU).
+  densemagnolia: { leaf: 'magnolia', bark: 'smooth', leader: false, angle: 40, tropism: 0.3, arrange: 'alternate', perShoot: 4, twiggy: 0.6, scaffolds: 5,
+    ornaments: [{ type: 'blossom', from: -14, to: 2, bloom: true, size: 2, many: 11 }] },
   redbud: { leaf: 'redbud', bark: 'brown', leader: false, angle: 56, tropism: 0.1, arrange: 'alternate', perShoot: 4, twiggy: 0.7, scaffolds: 4,
+    ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 1.6 }, { type: 'pod', from: 90, to: 300, color: [0x7a4a3a, 0x4a2a1a], winter: true, size: 0.25 }] },
+  // Northern Herald: the redbud, with bronze new leaves (NDSU).
+  bronzeredbud: { leaf: 'redbud', bark: 'brown', flush: { color: 0x7e4434, from: 8, to: 40 }, leader: false, angle: 56, tropism: 0.1, arrange: 'alternate', perShoot: 4, twiggy: 0.7, scaffolds: 4,
     ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 1.6 }, { type: 'pod', from: 90, to: 300, color: [0x7a4a3a, 0x4a2a1a], winter: true, size: 0.25 }] },
   sweetgum: { leaf: 'sweetgum', bark: 'oak', leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 5, twiggy: 0.7,
     pheno: { out: 0, drop: 7 },
     ornaments: [{ type: 'drupe', from: 100, to: 330, color: [0x6a4a2a, 0x3a2a1a], winter: true, size: 3.5 }] },
   tulip: { leaf: 'tulip', bark: 'oak', leader: true, angle: 50, tropism: 0.35, arrange: 'alternate', perShoot: 5, twiggy: 0.6,
     ornaments: [{ type: 'blossom', from: 30, to: 44, bloom: true, size: 1.3 }] },
+  // Sycamore: massive, open crown; bark flakes off in plates to show cream and white.
+  planetree: { leaf: 'planetree', bark: 'planetree', leader: false, angle: 48, tropism: 0.2, arrange: 'alternate', perShoot: 4, twiggy: 0.5, scaffolds: 5, gnarl: 0.15,
+    pheno: { out: 7, drop: 0 },
+    ornaments: [{ type: 'drupe', from: 90, to: 330, color: [0x8a8a4a, 0x7a5a34], winter: true, size: 2.6 }] },
+  katsura: { leaf: 'katsura', bark: 'brown', flush: { color: 0x8a4a3c, from: 10, to: 52 }, leader: true, angle: 42, tropism: 0.35, arrange: 'opposite', perShoot: 7, twiggy: 0.8,
+    pheno: { out: -3, drop: -7 } },
+  pear: { leaf: 'pear', bark: 'brown', leader: false, angle: 36, tropism: 0.3, arrange: 'alternate', perShoot: 6, twiggy: 0.85, spurs: true,
+    ornaments: [{ type: 'blossom', from: -6, to: 8, bloom: true, size: 2.1, many: 12 }] },
   blackgum: { leaf: 'blackgum', bark: 'oak', leader: true, angle: 78, tropism: 0, arrange: 'alternate', perShoot: 6, twiggy: 0.75 },
 
   // Conifers keep their branches, needles and colors in conifers.js and coniferSpecies.js; here, only bark and leaf season.
@@ -267,8 +307,9 @@ const GROWTH = {
   hackberry: 1.7, hackberrycol: 1.6, elm: 2.2, siberianelm: 3, buroak: 1, whiteoak: 1.5, swampoak: 1.5,
   pinoak: 2, redoak: 2, willow: 3, crabapple: 1.2, apple: 1.2, hydrangea: 1.5, smoketree: 1.2, ninebark: 1.5, locust: 2.2, ash: 2,
   coffeetree: 1.4, buckeye: 1, treelilac: 1.2, serviceberry: 1.2, chokecherry: 2, plum: 1.4, hawthorn: 1,
-  mtnash: 1.4, pagoda: 1, dogwood: 1, ironwood: 0.9, bluebeech: 0.9, ginkgo: 1.1, magnolia: 1.3, redbud: 1.6,
-  sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5,
+  mtnash: 1.4, pagoda: 1, dogwood: 1, ironwood: 0.9, bluebeech: 0.9, ginkgo: 1.1, magnolia: 1.3, densemagnolia: 0.8, redbud: 1.6, bronzeredbud: 1.6,
+  sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5, planetree: 2.5, katsura: 1.8, pear: 1.7,
+  ivorybirch: 2.2, dwarfbirch: 0.5, japaneseelm: 1.7, earlysugar: 1.2, scorchfree: 1.2, pekinlilac: 1.2,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
   scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1, yew: 0.5,
   cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, sequoia: 1.25, redwood: 0.6, baldcypress: 0.6,
@@ -300,6 +341,15 @@ const CONIFER_BY_NAME = [
   [/pine|mugo/, 'pine'],
 ];
 const BROADLEAF_BY_NAME = [
+  // NDSU's introductions that differ from their species' model
+  [/northern tribute/, 'ivorybirch'],
+  [/cinnamon curls/, 'dwarfbirch'],
+  [/northern empress|japanese elm/, 'japaneseelm'],
+  [/september flare/, 'earlysugar'],
+  [/lavaburst|prairie torch/, 'scorchfree'],
+  [/pekin lilac|copper curls/, 'pekinlilac'],
+  [/northern herald/, 'bronzeredbud'],
+  [/spring welcome/, 'densemagnolia'],
   [/hydrangea/, 'hydrangea'],
   [/crab|prairifire/, 'crabapple'],
   [/apple|honeycrisp|domestica/, 'apple'],
@@ -344,8 +394,11 @@ const BROADLEAF_BY_NAME = [
   [/sweet ?gum|liquidambar/, 'sweetgum'],
   [/tulip|liriodendron/, 'tulip'],
   [/black ?gum|tupelo|nyssa/, 'blackgum'],
+  [/sycamore|plane ?tree|platanus/, 'planetree'],
+  [/katsura|cercidiphyllum/, 'katsura'],
+  [/\bpear\b|pyrus/, 'pear'],
   // No model of their own yet: a maple's, whatever crown shape they are given.
-  [/catalpa|katsura|maackia|\bpear\b/, 'maple'],
+  [/catalpa|maackia/, 'maple'],
 ];
 
 /** Which profile a plan tree grows from: its variety or look (the preset it was planted as) where we can tell, else by shape.
@@ -378,6 +431,9 @@ export const BARK = {
   linden: { scan: 'oak', tint: 0x9a948a },
   birch: { paint: 'birch', tint: 0xf2efe8 },
   riverbirch: { paint: 'riverbirch', tint: 0xc89a7a },
+  ivorybirch: { paint: 'ivorybirch', tint: 0xe4d2ba },
+  copper: { paint: 'copper', tint: 0xb0683a },
+  planetree: { paint: 'planetree', tint: 0xd0cab4 },
   alder: { scan: 'birch', tint: 0x8a8278 },
   aspen: { paint: 'aspen', tint: 0xdfe2cf },
   poplar: { scan: 'oak', tint: 0xaaa597 },

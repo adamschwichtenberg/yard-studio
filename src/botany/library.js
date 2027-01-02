@@ -564,6 +564,7 @@ export class TreeLibrary {
       mesh.userData.foliage = { kind: 'leaves', evergreen: !!t.evergreen };
       // Canada Red chokecherry: leaves open green and turn purple by midsummer.
       if (sp.shift && t.leaf2 != null) mesh.userData.foliage.shift = { ...sp.shift, c0: new THREE.Color(leafColor), c1: new THREE.Color(t.leaf2) };
+      if (sp.flush) mesh.userData.foliage.shift = { ...sp.flush, c0: new THREE.Color(sp.flush.color), c1: new THREE.Color(leafColor) };
       if (t.tint && !maple) mesh.userData.foliage.shift = { ...TINT_SHIFT, c0: new THREE.Color(t.tint.spring), c1: new THREE.Color(t.tint.summer) };
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.raycast = () => {};
@@ -755,7 +756,6 @@ function writeLitter(mesh, season) {
 
 function barkKey(t, key) {
   const sp = SPECIES[key];
-  if (key === 'riverbirch') return 'riverbirch';
   return sp.bark || 'maple';
 }
 

@@ -60,22 +60,22 @@ const FLUFFY = fluffy('falsecypress', 0.32, 0.055);
 // Mossy cushions.
 const CUSHION = fluffy('falsecypress', 0.2, 0.05);
 const LAWSON = { species: 'falsecypress', shoot: (L) => fans({ length: round(L * 0.9), fork: 0.7 }) };
-const PLUMES = { species: 'juniper', shoot: (L) => plumes({ length: L }), upright: (L) => sheaf(round(L * 0.8)) };
+export const PLUMES = { species: 'juniper', shoot: (L) => plumes({ length: L }), upright: (L) => sheaf(round(L * 0.8)) };
 export const PRICKLY = brushy('juniper', 0.42, 0.065, 0.85, { backs: 0.2 });
 const NORWAY = brushy('norway', 0.6, 0.085, 1);
 const TINY_NORWAY = brushy('norway', 0.36, 0.06, 0.95);
 const ALBERTA = { species: 'spruce', shoot: (L) => ({ kind: 'brush', length: round(clamp(L * 0.5, 1.8, 3.4)), needle: 0.42, width: 0.05, angle: 0.85, count: 90 }) };
 const WHITE = brushy('spruce', 0.58, 0.09, 0.95);
-const COLORADO = brushy('bluespruce', 0.92, 0.11, 1.05);
-const SHORT_COLORADO = brushy('bluespruce', 0.6, 0.1, 1);
+export const COLORADO = brushy('bluespruce', 0.92, 0.11, 1.05);
+export const SHORT_COLORADO = brushy('bluespruce', 0.6, 0.1, 1);
 const SERBIAN = brushy('norway', 0.65, 0.11, 1, { backs: 0.3 });
-const ORIENTAL = brushy('spruce', 0.42, 0.12, 0.85);
+export const ORIENTAL = brushy('spruce', 0.42, 0.12, 0.85);
 const SITKA = brushy('bluespruce', 0.6, 0.1, 1.05, { backs: 0.45 });
-const MUGO = bushy('pine', 2.4, 0.085, 0.85);
-const TINY_MUGO = bushy('pine', 1.2, 0.07, 0.9);
+export const MUGO = bushy('pine', 2.4, 0.085, 0.85);
+export const TINY_MUGO = bushy('pine', 1.2, 0.07, 0.9);
 const BOSNIAN = bushy('pine', 3, 0.095, 0.75);
 const TINY_BOSNIAN = bushy('pine', 1.5, 0.08, 0.85);
-const AUSTRIAN = bushy('pine', 4, 0.11, 0.8);
+export const AUSTRIAN = bushy('pine', 4, 0.11, 0.8);
 const SCOTS = tufty('scotchpine', 2, 0.095, 0.95);
 const RED_PINE = tufty('scotchpine', 3.4, 0.085, 0.9);
 const TINY_RED = tufty('scotchpine', 1.6, 0.07, 1);
@@ -86,7 +86,7 @@ const CURVED = tufty('whitepine', 1.9, 0.09, 1, { bundle: 3, bend: 0.65 });
 const TINY_CURVED = tufty('whitepine', 1.2, 0.08, 1.05, { bundle: 3, bend: 0.6 });
 const SOFT = tufty('whitepine', 3.1, 0.08, 0.9, { bundle: 3, bend: 0.4 });
 const LIMBER = tufty('whitepine', 2.6, 0.09, 0.8, { bundle: 3, bend: 0.35 });
-const STONE = tufty('whitepine', 3, 0.095, 0.75, { bundle: 3, bend: 0.3 });
+export const STONE = tufty('whitepine', 3, 0.095, 0.75, { bundle: 3, bend: 0.3 });
 const HIMALAYAN = tufty('whitepine', 5.5, 0.08, 1.05, { bundle: 3, bend: 0.8 });
 const FOXTAIL = tufty('whitepine', 1.25, 0.09, 0.85, { bundle: 3, bend: 0.5, crowd: 0.97, from: 0.03 });
 
@@ -131,7 +131,7 @@ export const globe = (H, W, frame) => ({
   pineFoliage: { gap: 0.68, splay: 0.58, tuft: 3, up: 0.4 },
 });
 // Wider than tall, shoots lying out from the middle.
-const nest = (H, W, frame) => ({
+export const nest = (H, W, frame) => ({
   L: bushShoot(H, W),
   frame: { kind: 'mound', tip: round(0.09 + 0.033 * W), lump: 0.22, shell: 2.1, rise: 0.12, arch: 0.15, trunk: 0.05, core: 0.58, inset: 0.3, ...frame },
   foliage: { gap: 0.58, splay: 0.62, tuft: 3, flat: 0.5, up: 0.05, wood: H >= 4 },
@@ -151,7 +151,7 @@ const cascade = (H, W, frame) => ({
   foliage: { gap: 0.42, splay: 0.5, tuft: 3, up: 0, hang: 0.7, flat: 0.7, loose: 0.2 },
 });
 // Runners close to the soil, every shoot tipped up.
-const carpet = (H, W, frame) => ({
+export const carpet = (H, W, frame) => ({
   L: round(clamp(4.5 + 0.2 * W + 0.6 * H, 5, 7)),
   frame: { kind: 'mound', tip: 0.32, lump: 0.35, shell: 3, rise: 0.1, arch: 0.03, trunk: 0.02, inset: 0.15, wander: 0.6, core: 0.62, coreTop: 0.35, most: 9000, ...frame },
   foliage: { wood: false, gap: 0.5, splay: 0.6, tuft: 3, up: 0.25, flat: 0.6, loose: 0.25, tumble: 0.5 },
