@@ -951,13 +951,16 @@ function placeOrnaments(nodes, depth, p) {
     // all along last year's twigs, not only at the tips: a cloud of colour.
     const bareWood = orn.type === 'blossom' && orn.to != null && orn.to <= 8;
     for (let i = 0; i < nodes.length; i++) {
-      if (depth[i] > (bareWood ? 1 : 0) || nodes.pos[i].y < cb) continue;
+      // Weeping branches flower down their length, below the crown's foot too.
+      const along = sp.weeping && orn.type === 'blossom';
+      if (depth[i] > (along ? (crownH * 0.7) / p.D : bareWood ? 1 : 0) || nodes.pos[i].y < (along ? cb * 0.4 : cb)) continue;
       const b = nodes.pos[i];
       const a = nodes.pos[nodes.parent[i]] || b;
       const dir = V().subVectors(b, a).normalize();
       const outer = THREE.MathUtils.clamp(Math.hypot(b.x, b.z) / Math.max(0.3, envelope(b.y)), 0, 1);
       const height = (b.y - cb) / crownH;
       let chance = { blossom: 0.9, panicle: 0.65, smoke: 0.5, bract: 0.35, catkin: 0.3, strobile: 0.25, acorn: 0.3, drupe: 0.4, pome: 0.55, pod: 0.25 }[orn.type] ?? 0.3;
+      if (along) chance *= 0.55;
       if (orn.type === 'panicle') chance *= height > 0.35 ? 1 : 0.3;
       if (r() > chance * (0.5 + 0.5 * outer)) continue;
       const hang = { blossom: false, panicle: false, smoke: false }[orn.type] === false ? false : true;

@@ -4,6 +4,7 @@ import { SPECIES, LEAF, BARK, speciesFor } from './species.js';
 import { growBroadleaf } from './grow.js';
 import { leafCard, flowerCard, bractCard } from './leafArt.js';
 import { barkMaps } from './barkMaps.js';
+import { TINT_SHIFT, mixHex, tintCalendar } from './tint.js';
 import { MAPLES, MAX_STAGES, mapleKey, seasonStages, seasonTime } from './maples.js';
 import { sprayCard, sprayGeometry } from './mapleLeaf.js';
 import { coniferModel, coneOrnaments, photoLift, yearTime } from './conifers.js';
@@ -387,7 +388,9 @@ function mdDayOf(md) {
 
 const DEFAULT_LEAF = 0x46702c;
 const DEFAULT_FALL = 0xb5782a;
-const DEFAULT_BLOOM = { blossom: [0xb0305a, 0xe89ab4, 0xf2d6de], panicle: [0xc8dc8a, 0xf1f1e2, 0xd8a4a4], smoke: [0x9a7a86, 0xc8a8b4, 0xa89088] };
+/** Ornaments that are a tree's fruit, whose color can be its own. */
+export const FRUIT = new Set(['pome', 'drupe', 'pod']);
+export const DEFAULT_BLOOM = { blossom: [0xb0305a, 0xe89ab4, 0xf2d6de], panicle: [0xc8dc8a, 0xf1f1e2, 0xd8a4a4], smoke: [0x9a7a86, 0xc8a8b4, 0xa89088] };
 
 export class TreeLibrary {
   constructor() {
@@ -449,7 +452,8 @@ export class TreeLibrary {
     if (con) return this.#growVariety(t, model, con, profile, crownBase, draft);
     const cv = mapleKey(t);
     const maple = cv && MAPLES[cv];
-    const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy, ornaments: maple.seeds ? [seedOrnament(maple.seeds)] : [] } : SPECIES[key];
+    const sp = maple ? { ...SPECIES[key], twiggy: maple.foliage.twiggy, ornaments: maple.seeds ? [seedOrnament(maple.seeds)] : [] }
+      : t.shape === 'weeping' ? { ...SPECIES[key], weeping: true } : SPECIES[key];
     const H = Math.max(2, t.height);
     const R = Math.max(0.5, t.spread / 2);
     const dens = Math.round(THREE.MathUtils.clamp(t.density ?? 0.85, 0.1, 1) * 20) / 20;
@@ -540,7 +544,7 @@ export class TreeLibrary {
     bark.raycast = () => {};
     inner.add(bark);
 
-    const leafColor = t.leaf ?? DEFAULT_LEAF;
+    const leafColor = t.tint?.spring ?? t.leaf ?? DEFAULT_LEAF;
     const fallColor = t.fall ?? DEFAULT_FALL;
 
     const [model, con] = sp.conifer ? coniferModel(t, key) : [];
@@ -550,8 +554,8 @@ export class TreeLibrary {
       const cv = mapleKey(t);
       const maple = cv && MAPLES[cv];
       const tex = maple ? sprayCard(cv, maple.leaf, maple.foliage, this.high) : leafCard(sp.leaf, this.high);
-      const mat = maple ? mapleMaterial({ map: tex.map, luma: tex.luma, color: maple.color })
-        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, under: new THREE.Color(LEAF[sp.leaf].underside) });
+      const mat = maple ? mapleMaterial({ map: tex.map, luma: tex.luma, color: t.tint ? tintCalendar(maple.color, t.tint) : maple.color })
+        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, under: new THREE.Color(t.tint ? mixHex(new THREE.Color(LEAF[sp.leaf].underside).getHex(), t.tint.summer, 0.5) : LEAF[sp.leaf].underside) });
       const lv = g.leaves;
       const mesh = new THREE.InstancedMesh(maple ? sprayGeometry(tex.aspect) : leafGeometry(tex.aspect), mat, lv.count);
       fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
@@ -560,6 +564,7 @@ export class TreeLibrary {
       mesh.userData.foliage = { kind: 'leaves', evergreen: !!t.evergreen };
       // Canada Red chokecherry: leaves open green and turn purple by midsummer.
       if (sp.shift && t.leaf2 != null) mesh.userData.foliage.shift = { ...sp.shift, c0: new THREE.Color(leafColor), c1: new THREE.Color(t.leaf2) };
+      if (t.tint && !maple) mesh.userData.foliage.shift = { ...TINT_SHIFT, c0: new THREE.Color(t.tint.spring), c1: new THREE.Color(t.tint.summer) };
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.raycast = () => {};
       inner.add(mesh);
@@ -662,7 +667,7 @@ export class TreeLibrary {
       const mat = new THREE.MeshStandardMaterial({ roughness: orn.type === 'berry' || orn.type === 'pome' ? 0.45 : 0.85 });
       mesh = new THREE.InstancedMesh(geo, mat, n);
       // A variety's own fruit colour (Snowdrift's orange-red crabs) wins over the species'.
-      const fc = orn.type === 'pome' && t.fruit ? t.fruit : orn.color || [0x888888, 0x888888];
+      const fc = FRUIT.has(orn.type) && t.fruit ? t.fruit : orn.color || [0x888888, 0x888888];
       const c0 = new THREE.Color(fc[0]);
       const c1 = new THREE.Color(fc[1] ?? fc[0]);
       const c = new THREE.Color();

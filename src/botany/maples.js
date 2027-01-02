@@ -201,11 +201,11 @@ export const MAPLES = {
 
 const BY_NAME = Object.fromEntries(Object.entries(MAPLES).map(([k, m]) => [m.name.toLowerCase(), k]));
 
-/** The variety key a plan tree grows from, or null. Trees saved before varieties existed are known by name. */
+/** The variety key a plan tree grows from, or null. Trees saved before varieties existed are known by their look: the preset they were planted as. */
 export function mapleKey(t) {
   if (!t || t.evergreen) return null;
   if (Object.hasOwn(MAPLES, t.cv ?? '')) return t.cv;
-  return BY_NAME[(t.name || '').toLowerCase()] || null;
+  return BY_NAME[(t.look || t.name || '').toLowerCase()] || null;
 }
 
 /*

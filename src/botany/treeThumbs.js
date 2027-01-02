@@ -5,6 +5,7 @@
    pictures are drawn in the app, a tree at a time. */
 import * as THREE from "three";
 import { TreeLibrary } from "./library.js";
+import { barkLoading } from "./barkMaps.js";
 import { dropShoots, shootKeys } from "./needles.js";
 
 let R = null;
@@ -84,6 +85,7 @@ export function treeThumb(name, t, opts, {width = 480, height = 360, frame} = {}
   discard(tree);
   library.forget();
   dropShoots(shoots);
+  if(barkLoading()) return url;      // its trunk is still black: draw it again once barkReady()
   cache.set(key, url);
   if(cache.size > KEPT) cache.delete(cache.keys().next().value);
   return url;
