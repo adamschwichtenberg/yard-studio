@@ -79,6 +79,15 @@ The list is every plant on [Iseli](https://iselinursery.com/colorful-conifers/)'
 - Iseli gives no growth rate for Blue Tears, Bonna, Cheyenne and Ground Hugger. Theirs are estimates from similar plants.
 - Motala was a narrow spire here. Iseli and the American Conifer Society both describe a dwarf globe, so it was rebuilt as one, 4 x 4 ft. Fat Albert, Tannenbaum, Columnar Mugo, Compact Gem and Ice Breaker moved to Iseli's sizes.
 
+## Garden-center staples
+
+Eighteen pines, spruces and junipers on at least 4 of 12 mainstream lists (garden centers, online sellers, wholesale growers). Iseli grows three, the mugos Mops (4 x 4 ft), Sherwood Compact (3 x 4) and Valley Cushion (1 x 4), and their size, zone and 3 to 5 inches a year are [Iseli's](https://iselinursery.com/colorful-conifers/trudwarf-mugo-pine-collection/). Size and zone for the rest come from the garden centers' shared plant finder, mostly [English Gardens](https://plants.englishgardens.com/12150001/SiteMap) and [Tagawa](https://plants.tagawagardens.com/12130017/SiteMap). Their photos were the reference for habit and color; they are not in this repository.
+
+- Growth in the first ten years from the [American Conifer Society](https://conifersociety.org/conifers/) where it gives figures: Bakeri 7.5 x 4.5 ft after ten years, Blue Pacific 6 to 8 inches a year, mostly outward. The Society gives Gold Cone 8 to 10 inches a year and the plant finder calls it slow, so it is entered at 6. The rest are estimates from the plant finder's "slow" or "medium" and from similar plants.
+- Where the garden centers differ, the entry stays within their range: Broadmoor is 5 to 8 ft across, Gold Cone 4 to 5 ft tall, St. Mary's Broom 1.5 x 2 to 4 x 5.
+- Swiss stone pine (40 x 18 ft), Oriental spruce (60 x 25) and Bakeri (30 x 18) are entered at mature size and slow down as they near it. The Oriental spruce size is the plant finder's for 'Atrovirens', a dark green selection sold as the plain tree.
+- 'Bacheri' (from Sester's list) and 'Bakeri' may be two spellings of one blue spruce. Both are kept, since no source here settles it.
+
 ## Conifers in photo mode
 
 Photo mode traces real light, and light fades fast inside tightly packed needles, so dense mugos, black pines and dwarf spruces used to come out nearly black. Each kind of shoot now has its own needle brightness in photo mode, measured against the normal view: packed tufts, plumes and mounds are lifted the most, open sprays and weeping curtains only a little. The settings are `PHOTO_LIFT` and `BOUGH_LIFT` in `src/botany/conifers.js`. The normal view does not use them, and they do not touch the maples.

@@ -5,7 +5,7 @@ import { lawnTextures, sidingTextures, shingleTextures, concreteTile, paverTextu
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { DEFAULT_BLOOM, FRUIT, TreeLibrary, SUN } from "./botany/library.js";
 import { SPECIES, speciesFor, phenology, growthRate } from "./botany/species.js";
-import { coniferModel, gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
+import { COMMON, coniferModel, gardenSized, ISELI, KINGDOM, SESTER, trainings } from "./botany/conifers.js";
 import { MAPLES, mapleKey } from "./botany/maples.js";
 import { barkLoading, barkReady } from "./botany/barkMaps.js";
 import { createPost } from "./post.js";
@@ -646,6 +646,12 @@ const PRESETS = [
   sci:"Picea sitchensis 'Silberzwerg'", note:"Silver Dwarf: like Papoose, and bluer."},
  {gn:"Spruces", n:"Troemner Hybrid Spruce", cv:"troemner", gr:1.1, z:[4,7], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:0.92, leaf:0x62906e,
   sci:"Picea pungens × omorika 'Troemner'", note:"A fast hybrid of Colorado and Serbian spruce with prickly needles and sweeping branches."},
+ {gn:"Spruces", n:"St. Mary's Broom Blue Spruce", cv:"stmarysbroom", gr:0.25, z:[3,8], s:"mound", h:2, w:4, cb:0, ev:true, d:0.95, leaf:0x84a898,
+  sci:"Picea pungens 'St. Mary's Broom'", note:"A flat-topped bun of steel-blue needles that creeps outward, for the front of a bed."},
+ {gn:"Spruces", n:"Bakeri Blue Spruce", cv:"bakeri", gr:0.75, z:[2,7], s:"pyramidal", h:30, w:18, cb:0, ev:true, d:0.93, leaf:0x769a8c,
+  sci:"Picea pungens 'Bakeri'", note:"Longer, darker blue needles than most blue spruces. Slow for its kind, so it fits smaller yards longer."},
+ {gn:"Spruces", n:"Oriental Spruce", cv:"orientalis", gr:0.9, z:[4,7], s:"pyramidal", h:60, w:25, cb:0, ev:true, d:0.94, leaf:0x406c2e,
+  sci:"Picea orientalis", note:"A narrow, graceful tree with tiny, glossy, near-black needles and purple young cones. Shelter it from dry winter wind."},
  {gn:"Firs", n:"Concolor Fir", cv:"concolor", z:[3,7], s:"pyramidal", h:45, w:22, ev:true, d:.90, leaf:0x7a98a0,
   sci:"Abies concolor", note:"Soft, silvery blue-green needles on a full, even pyramid. Softer to the touch and more heat tolerant than blue spruce."},
  {gn:"Firs", n:"Balsam Fir", cv:"balsam", z:[2,6], s:"pyramidal", h:45, w:18, ev:true, d:.90, leaf:0x2a4a2e,
@@ -936,6 +942,16 @@ const PRESETS = [
   sci:"Pinus × schwerinii 'Orbit'", note:"A soft, tufted blue-green ball with tan spring candles."},
  {gn:"Pines", n:"Wiethorst White Pine", cv:"wiethorst", gr:1.1, z:[4,8], s:"pyramidal", h:20, w:15, cb:0, ev:true, d:0.9, leaf:0x668f5e,
   sci:"Pinus × schwerinii 'Wiethorst'", note:"Airy, long, superfine needles in two colors, and plenty of resinous cones."},
+ {gn:"Pines", n:"Sherwood Compact Mugo Pine", cv:"sherwoodmugo", gr:0.33, z:[2,8], s:"mound", h:3, w:4, cb:0, ev:true, d:0.95, leaf:0x426e30,
+  sci:"Pinus mugo 'Sherwood Compact'", note:"A tidy, dark green mound that stays compact without pruning. Its tips turn gold in winter."},
+ {gn:"Pines", n:"Mops Mugo Pine", cv:"mops", gr:0.33, z:[2,8], s:"globe", h:4, w:4, cb:0, ev:true, d:0.95, leaf:0x568a34,
+  sci:"Pinus mugo 'Mops'", note:"A dense green ball that takes on a warm gold in winter. Very tough."},
+ {gn:"Pines", n:"Valley Cushion Mugo Pine", cv:"valleycushion", gr:0.33, z:[2,8], s:"mound", h:1, w:4, cb:0, ev:true, d:0.95, leaf:0x4a7836,
+  sci:"Pinus mugo 'Valley Cushion'", note:"The lowest mugo: a tight, flat cushion of very short needles, much wider than tall."},
+ {gn:"Pines", n:"Hornbrookiana Austrian Pine", cv:"hornibrookiana", gr:0.4, z:[4,8], s:"mound", h:5, w:6, cb:0, ev:true, d:0.92, leaf:0x4c7832,
+  sci:"Pinus nigra 'Hornibrookiana'", note:"Long, stiff Austrian pine needles on a broad, rugged bush."},
+ {gn:"Pines", n:"Swiss Stone Pine", cv:"swissstone", gr:0.75, z:[3,7], s:"teardrop", h:40, w:18, cb:0, ev:true, d:0.9, leaf:0x56805a,
+  sci:"Pinus cembra", note:"Narrow, dense and soft to the touch, with branches to the ground for decades. Slow and very hardy."},
  {gn:"Cedars", n:"Blue Atlas Cedar", cv:"blueatlas", gr:1.25, z:[6,9], s:"pyramidal", h:25, w:15, cb:0, ev:true, d:0.82, leaf:0x8ca096,
   sci:"Cedrus atlantica 'Glauca'", note:"A large, open pyramid of stiff, layered limbs set with tufts of silver-blue needles. Give it room."},
  {gn:"Cedars", n:"Weeping Blue Atlas Cedar", cv:"weepingatlas", gr:1.1, z:[6,9], s:"mound", h:10, w:12, cb:0, ev:true, d:0.85, leaf:0x8aa294,
@@ -1212,6 +1228,26 @@ const PRESETS = [
   sci:"Juniperus × pfitzeriana 'Sea Green'", note:"A rich green fountain of arching branches."},
  {gn:"Junipers", n:"Star Power Juniper", cv:"starpower", gr:1.1, z:[3,9], s:"spire", h:20, w:10, cb:0, ev:true, d:0.92, leaf:0x62906e,
   sci:"Juniperus 'J.N. Select Blue'", note:"Starry, blue-green needles on a fast, dense, broad column. A good screen."},
+ {gn:"Junipers", n:"Mint Julep Juniper", cv:"mintjulep", gr:0.5, z:[4,9], s:"mound", h:5, w:7, cb:0, ev:true, d:0.92, leaf:0x5c8c40,
+  sci:"Juniperus chinensis 'Monlep'", note:"A mint-green fountain of arching branches, and one of the most widely sold junipers."},
+ {gn:"Junipers", n:"Gold Cone Juniper", cv:"goldconejuniper", gr:0.5, z:[4,8], s:"spire", h:5, w:2, cb:0, ev:true, d:0.95, leaf:0x9cac3c,
+  sci:"Juniperus communis 'Gold Cone'", note:"A narrow golden column, brightest in spring and yellow-green by late summer."},
+ {gn:"Junipers", n:"Hetz Columnar Juniper", cv:"hetzcolumnar", gr:0.75, z:[4,9], s:"teardrop", h:15, w:6, cb:0, ev:true, d:0.94, leaf:0x527e3c,
+  sci:"Juniperus chinensis 'Hetzii Columnaris'", note:"Bright green and narrow, heavy with blue-green berries. A common tall hedge."},
+ {gn:"Junipers", n:"Broadmoor Juniper", cv:"broadmoor", gr:0.5, z:[3,7], s:"mound", h:2, w:8, cb:0, ev:true, d:0.92, leaf:0x5e8c54,
+  sci:"Juniperus sabina 'Broadmoor'", note:"Soft green sprays in low layers that slowly build up in the middle."},
+ {gn:"Junipers", n:"Buffalo Juniper", cv:"buffalo", gr:0.6, z:[3,7], s:"mound", h:1, w:7, cb:0, ev:true, d:0.92, leaf:0x5a923c,
+  sci:"Juniperus sabina 'Buffalo'", note:"A feathery ground cover that stays bright green all winter."},
+ {gn:"Junipers", n:"Blue Pacific Shore Juniper", cv:"bluepacific", gr:0.6, z:[5,9], s:"mound", h:1, w:8, cb:0, ev:true, d:0.92, leaf:0x5a8e6c,
+  sci:"Juniperus conferta 'Blue Pacific'", note:"Trailing blue-green mats for hot, sandy or salty spots. The least cold-hardy of the common ground covers."},
+ {gn:"Junipers", n:"Grey Owl Juniper", cv:"greyowl", gr:0.6, z:[3,9], s:"mound", h:3, w:6, cb:0, ev:true, d:0.9, leaf:0x8ca89a,
+  sci:"Juniperus virginiana 'Grey Owl'", note:"Smoky, silver-gray plumes on low, wide, arching branches."},
+ {gn:"Junipers", n:"Gold Lace Juniper", cv:"goldlace", gr:0.4, z:[4,9], s:"mound", h:2, w:5, cb:0, ev:true, d:0.92, leaf:0xa8b038,
+  sci:"Juniperus × pfitzeriana 'Gold Lace'", note:"Arching sprays in a strong gold that lasts all year."},
+ {gn:"Junipers", n:"Icee Blue Juniper", cv:"iceeblue", gr:0.6, z:[3,9], s:"mound", h:0.33, w:7, cb:0, ev:true, d:0.92, leaf:0x88aca2,
+  sci:"Juniperus horizontalis 'Monber'", note:"A flat, steel-blue mat only four inches high that drapes over stones and walls."},
+ {gn:"Junipers", n:"Green Sargent Juniper", cv:"greensargent", gr:0.5, z:[4,9], s:"mound", h:1.5, w:8, cb:0, ev:true, d:0.93, leaf:0x54884a,
+  sci:"Juniperus chinensis var. sargentii 'Viridis'", note:"An even, dense, grass-green mat. Resists juniper blight better than most."},
  {gn:"Arborvitae", n:"Jantar Amber Gold Arborvitae", cv:"jantar", gr:0.7, z:[3,8], s:"spire", h:15, w:3.5, cb:0, ev:true, d:.95, leaf:0xb9b03c,
   sci:"Thuja occidentalis 'Jantar'", note:"A narrow column the shape of Emerald Green in bright golden yellow, turning amber in winter."},
  {gn:"Arborvitae", n:"Brandon Arborvitae", cv:"brandon", gr:.75, z:[3,7], s:"teardrop", h:15, w:8, cb:0, ev:true, d:.95, leaf:0x467830,
@@ -7244,7 +7280,7 @@ function libSilhouette(p, {W = 280, H = 96, k = 84/LIB_TALLEST, person = .62} = 
 }
 function treeFound(p){
   if(!lib.q) return true;
-  const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")+(SESTER.has(p.cv) ? " sester farms" : "")+(ISELI.has(p.cv) ? " iseli nursery" : "")+(KINGDOM.has(p.cv) ? " conifer kingdom" : "")).toLowerCase();
+  const hay = (p.n+" "+(p.sci||"")+" "+p.gn+" "+(p.note||"")+(SESTER.has(p.cv) ? " sester farms" : "")+(ISELI.has(p.cv) ? " iseli nursery" : "")+(KINGDOM.has(p.cv) ? " conifer kingdom" : "")+(COMMON.has(p.cv) ? " garden center" : "")).toLowerCase();
   return lib.q.split(/\s+/).every(w=>hay.includes(w));
 }
 /* the yard's trees by name, and whether a preset is the one being replaced */

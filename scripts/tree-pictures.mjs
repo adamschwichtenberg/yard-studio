@@ -3,6 +3,7 @@
 // adding a tree or changing how trees look:
 //   npm run tree-pictures            (all of them, a few minutes)
 //   npm run tree-pictures -- Spruce  (only names containing "Spruce")
+//   npm run tree-pictures -- "Mops,Bakeri"  (names containing any of these)
 // Needs Playwright with Chromium (npx playwright install chromium).
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
@@ -14,7 +15,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const file = join(root, 'src', 'botany', 'treePictures.json');
 const WIDTH = 240, HEIGHT = 180, QUALITY = 0.5, WORKERS = 3;
-const only = process.argv[2];
+const only = process.argv[2]?.split(',');
 
 
 const server = await createServer({ root, logLevel: 'error', server: { port: 0, hmr: false, watch: null } });
@@ -44,7 +45,7 @@ async function worker(w) {
   await page.goto(url);
   await page.waitForFunction(() => window.__yardDebug, null, { timeout: 120000 });
   names ??= await page.evaluate(() => window.__yardDebug.PRESETS.map((p) => p.n));
-  const mine = names.filter((n, i) => i % WORKERS === w && (!only || n.includes(only)));
+  const mine = names.filter((n, i) => i % WORKERS === w && (!only || only.some((o) => n.includes(o))));
   for (const name of mine) {
     pictures[name] = slim(await page.evaluate(async ([n, W, H, q]) => {
       const { PRESETS, presetPicture } = window.__yardDebug;
