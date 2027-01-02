@@ -94,6 +94,10 @@ const OUTLINES = {
   oval: (s) => sides((u) => 0.46 * Math.pow(Math.sin(Math.PI * u), 0.62), 90, teeth(s.margin, 22, 0.02)),
   round: (s) => sides((u) => 0.5 * Math.pow(Math.sin(Math.PI * u ** 0.8), 0.5) * (1 - 0.3 * u ** 3), 90, teeth(s.margin, 20, 0.012)),
   ovate: (s) => sides((u, side) => 0.42 * Math.pow(Math.sin(Math.PI * u ** 0.75), 0.72) * (1 - 0.3 * u) * (1 + side * (s.skew || 0) * (1 - u) ** 2), 90, teeth(s.margin, 26, 0.016)),
+  // Widest toward the tip, tapering to the stalk (pawpaw).
+  obovate: (s) => sides((u) => 0.25 * Math.pow(Math.sin(Math.PI * u ** 1.55), 0.85) + 0.03 * Math.sin(Math.PI * u), 90, teeth(s.margin, 22, 0.01)),
+  // Chinkapin oak: a chestnut's long blade, every vein ending in a coarse tooth.
+  chestnut: () => sides((u) => 0.3 * Math.pow(Math.sin(Math.PI * u ** 1.12), 0.75) * (1 + 0.2 * (((u * 11) % 1) - 0.5) * Math.min(1, u * 5)), 160),
   elliptic: (s) => sides((u) => 0.4 * Math.pow(Math.sin(Math.PI * u), 0.8), 90, teeth(s.margin, 30, 0.012)),
   lance: (s) => sides((u) => 0.46 * Math.pow(Math.sin(Math.PI * u), 0.7), 90, teeth(s.margin, 40, 0.01)),
   fiddle: () => sides((u) => {
@@ -209,6 +213,22 @@ function drawBlade(g, spec, pts, sc, ox, oy, rand) {
         g.quadraticCurveTo(s * reach * 0.4, -u * sc - reach * 0.25, s * reach, -u * sc - reach * (spec.veins === 'parallel' ? 0.6 : 0.45));
         g.stroke();
       }
+    }
+  }
+  if (spec.rim) {
+    // Variegated margin, in lilac: the leaf shader swaps it for the variety's edge colour.
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x * sc, y * sc) : g.moveTo(x * sc, y * sc)));
+    g.closePath();
+    g.strokeStyle = 'rgb(190,130,215)';
+    g.lineWidth = sc * spec.rim;
+    g.stroke();
+    for (let i = 0; i < 26; i++) {
+      const [x, y] = pts[Math.floor(rand() * pts.length)];
+      g.beginPath();
+      g.ellipse(x * sc * 0.86, y * sc, sc * (0.03 + rand() * 0.06), sc * 0.02, rand() * 3, 0, Math.PI * 2);
+      g.fillStyle = 'rgb(190,130,215)';
+      g.fill();
     }
   }
   g.restore();
@@ -375,7 +395,8 @@ export function leafCard(key, high = false) {
 }
 
 /** Flower textures for blossoms and panicles. */
-export function flowerCard(type, high = false) {
+export function flowerCard(type, high = false, art = null) {
+  if (art) return leafTexture('bloom:' + art, high);
   return leafTexture(type === 'panicle' ? 'bloom:hydrangea' : type === 'smoke' ? 'bloom:smoke' : 'bloom:crabapple', high);
 }
 

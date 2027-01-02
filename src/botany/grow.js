@@ -125,7 +125,7 @@ export function envelopeLUT(fn, R, cb, crownH) {
  */
 export function growBroadleaf(p) {
   const { H, R, cb, fn, sp, shape, variant } = p;
-  const frame = p.frame; // a maple variety's branch settings (maples.js)
+  const frame = p.frame; // a maple variety's branch settings (maples.js), or a grafted weeper's (species.js)
   // Ground height at (x, z) relative to the trunk's foot. Flat today; a sloped yard passes its own.
   const ground = p.ground || (() => 0);
   const r = rng(hash(`${shape}|${p.key}|${H.toFixed(1)}|${R.toFixed(1)}|${cb.toFixed(2)}|${variant}`));
@@ -177,7 +177,7 @@ export function growBroadleaf(p) {
   // A clump: three stems from one base, leaning apart and sharing a crown.
   const clump = p.clump ? 3 : 0;
   const stems = clump || (sp.stems && H > 12 ? sp.stems : 1);
-  const trunkTop = frame ? Math.min(cb, H * frame.fork) : sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
+  const trunkTop = frame?.graft ? H * frame.fork : frame ? Math.min(cb, H * frame.fork) : sp.leader ? cb + crownH * 0.9 : sp.vase ? cb * 0.78 : cb;
   const axisStep = D * 1.2;
   let lastAxis = [];
   for (let s = 0; s < stems; s++) {
@@ -292,7 +292,7 @@ export function growBroadleaf(p) {
 
   // 5. Weeping: long streamers hang from the outer branch tips.
   const streamers = [];
-  if (sp.weeping) {
+  if (sp.weeping && !frame) {
     const tips = [];
     for (let i = 0; i < nodes.length; i++) if (!nodes.kids[i].length) tips.push(i);
     for (const i of tips) {
@@ -324,6 +324,8 @@ export function growBroadleaf(p) {
       if (frame) {
         // Shoots at the crest turn outward rather than standing up.
         if (frame.weep) dir.addScaledVector(V(nodes.pos[from].x, 0, nodes.pos[from].z).normalize(), 0.4);
+        // A grafted weeper's shoots hang like cords, barely spreading.
+        if (frame.graft) { dir.multiplyScalar(0.3); dir.y -= 1; }
         dir.normalize();
       }
       const q = nodes.pos[from].clone().addScaledVector(dir, len);
@@ -491,7 +493,7 @@ function growArches(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
     const from = tops[k % tops.length];
     const p0 = nodes.pos[from];
     const a = (k / n) * Math.PI * 2 + variant * 0.8 + (r() - 0.5) * 0.7;
-    const y = H * (k === 0 ? 0.9 : 0.86 - 0.3 * r() * irr(1)) * 0.98;
+    const y = Math.max(H * (k === 0 ? 0.9 : 0.86 - 0.3 * r() * irr(1)) * 0.98, p0.y + H * 0.03);
     const out = k === 0 ? R * 0.08 : R * f.spread * (0.75 + 0.5 * r());
     const end = V(Math.cos(a) * out, y, Math.sin(a) * out);
     const c1 = p0.clone().add(V(Math.cos(a) * out * 0.9, (y - p0.y) * 0.2, Math.sin(a) * out * 0.9));
@@ -499,6 +501,9 @@ function growArches(nodes, tops, f, { H, R, envelope, ground, D, variant, r }) {
     limbs.push(...lay(from, c1, c2, end, f.wander * R * 0.12, { axis: true }));
     if (k === 0) crest = limbs[limbs.length - 1];
   }
+
+  // A weeper with a leader (Purple Fountain beech) sends branches off its trunk all the way up.
+  if (f.leader) for (let i = tops[0]; i > 0; i = nodes.parent[i]) if (nodes.pos[i].y > H * f.leader) limbs.push(i);
 
   for (let l = 0; l < f.layers; l++) {
     const u = f.layers === 1 ? 0 : l / (f.layers - 1);
@@ -871,12 +876,13 @@ function placeLeaves(nodes, rad, depth, p) {
           best = twigNodes[k];
         }
       });
-      if (spray && bd > (D * 1.2 + meanLen * 0.4) ** 2) {
+      const graft = p.frame?.graft; // no stray twigs: they would bristle out of a bare weeper
+      if ((spray || graft) && bd > (D * 1.2 + meanLen * (graft ? 0.8 : 0.4)) ** 2) {
         // Too far from any twig: a spray here would float.
         cov[gk] = 1;
         continue;
       }
-      if (bd < (D * 4) ** 2 && chains) chains.push({ pts: [best, hit.clone()], rs: [0.03, 0.012] });
+      if (bd < (D * 4) ** 2 && chains && !graft) chains.push({ pts: [best, hit.clone()], rs: [0.03, 0.012] });
       const outward = V(hit.x, 0, hit.z).normalize();
       const info = aoAt(hit);
       const n = 3;
@@ -952,21 +958,24 @@ function placeOrnaments(nodes, depth, p) {
     const bareWood = orn.type === 'blossom' && orn.to != null && orn.to <= 8;
     for (let i = 0; i < nodes.length; i++) {
       // Weeping branches flower down their length, below the crown's foot too.
-      const along = sp.weeping && orn.type === 'blossom';
-      if (depth[i] > (along ? (crownH * 0.7) / p.D : bareWood ? 1 : 0) || nodes.pos[i].y < (along ? cb * 0.4 : cb)) continue;
+      const along = sp.weeping && (orn.type === 'blossom' || orn.type === 'pussy');
+      if (depth[i] > (along ? (crownH * 0.7) / p.D : bareWood ? 1 : 0) || nodes.pos[i].y < (along ? cb * 0.4 : p.frame ? 0 : cb)) continue;
       const b = nodes.pos[i];
       const a = nodes.pos[nodes.parent[i]] || b;
       const dir = V().subVectors(b, a).normalize();
       const outer = THREE.MathUtils.clamp(Math.hypot(b.x, b.z) / Math.max(0.3, envelope(b.y)), 0, 1);
       const height = (b.y - cb) / crownH;
-      let chance = { blossom: 0.9, panicle: 0.65, smoke: 0.5, bract: 0.35, catkin: 0.3, strobile: 0.25, acorn: 0.3, drupe: 0.4, pome: 0.55, pod: 0.25 }[orn.type] ?? 0.3;
-      if (along) chance *= 0.55;
-      if (orn.type === 'panicle') chance *= height > 0.35 ? 1 : 0.3;
+      let chance = { blossom: 0.9, panicle: 0.65, smoke: 0.5, bract: 0.35, catkin: 0.3, strobile: 0.25, acorn: 0.3, drupe: 0.4, pome: 0.55, pod: 0.25, pussy: 0.9 }[orn.type] ?? 0.3;
+      if (along) chance *= orn.fill ?? 0.55;
+      if (orn.type === 'panicle' && !orn.hang) chance *= height > 0.35 ? 1 : 0.3;
       if (r() > chance * (0.5 + 0.5 * outer)) continue;
-      const hang = { blossom: false, panicle: false, smoke: false }[orn.type] === false ? false : true;
-      const d = hang ? V(dir.x * 0.25, -1, dir.z * 0.25).addScaledVector(randUnit(r), 0.25).normalize()
+      const hang = !!orn.hang || !(orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke');
+      // Star and goblet magnolias, kousa bracts: one big flower at a time, facing up.
+      const d = orn.stand ? V(dir.x * 0.5, 1, dir.z * 0.5).addScaledVector(randUnit(r), 0.3).normalize()
+        : hang ? V(dir.x * 0.25, -1, dir.z * 0.25).addScaledVector(randUnit(r), 0.25).normalize()
         : dir.clone().lerp(UP, orn.type === 'panicle' ? 0.6 : orn.type === 'smoke' ? 0.45 : 0.3).addScaledVector(randUnit(r), 0.4).normalize();
-      const reps = orn.many ?? (orn.type === 'blossom' ? (bareWood ? 4 : 3) : orn.type === 'pome' ? 2 : 1);
+      // A young tree carries fewer of its big flower spikes.
+      const reps = orn.type === 'panicle' && orn.loose ? Math.max(1, Math.round(orn.many * Math.min(1, H / 30))) : orn.many ?? (orn.type === 'blossom' ? (bareWood ? 4 : 3) : orn.type === 'pussy' ? 3 : orn.type === 'pome' ? 2 : 1);
       // The coverage pass clothes the crown out past the twig tips, so flowers
       // sit out at that leaf surface (fruit a little inside it) to be seen.
       // (Flowers that open on bare wood stay on the twigs.)
@@ -976,7 +985,7 @@ function placeOrnaments(nodes, depth, p) {
       const out = V(b.x, 0, b.z).normalize().multiplyScalar(0.7).add(dir.clone().multiplyScalar(0.5)).add(V(0, hang ? 0 : 0.3, 0)).normalize();
       const at = b.clone().addScaledVector(out, reach);
       for (let k = 0; k < reps; k++) {
-        const pos = (bareWood ? b.clone().lerp(a, r() * 0.8) : at.clone()).addScaledVector(randUnit(r), reps > 1 ? 0.18 : 0.02);
+        const pos = (bareWood || orn.type === 'pussy' ? b.clone().lerp(a, r() * 0.8) : at.clone()).addScaledVector(randUnit(r), reps > 1 ? orn.type === 'pussy' ? 0.04 : p.frame ? 0.09 : orn.loose ? orn.loose * Math.min(1, p.D / 0.6) : 0.18 : 0.02);
         list.push({ pos, dir: k ? d.clone().addScaledVector(randUnit(r), 0.35).normalize() : d, rand: r(), outer });
       }
     }

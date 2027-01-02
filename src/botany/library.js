@@ -175,11 +175,13 @@ function sharedGeo(name, make) {
 
 /* ------------------------------------------------------------ materials */
 
-function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, side = THREE.DoubleSide }) {
+function foliageMaterial({ map, luma, leaf, fall, under, edge, translucency = 0.45, side = THREE.DoubleSide }) {
   const uniforms = {
     uLeafColor: { value: new THREE.Color(leaf) },
     uFallColor: { value: new THREE.Color(fall) },
     uUnder: { value: new THREE.Color(under) },
+    uEdge: { value: new THREE.Color(edge ?? 0) },
+    uEdgeOn: { value: edge == null ? 0 : 1 },
     uFall: { value: 0 },
     uLumaNorm: { value: 1 / luma },
     uTrans: { value: translucency },
@@ -187,7 +189,7 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
   };
   const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side, roughness: 0.62, metalness: 0 });
   mat.userData.uniforms = uniforms;
-  mat.customProgramCacheKey = () => 'yard-leaf2';
+  mat.customProgramCacheKey = () => 'yard-leaf3';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -205,6 +207,8 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
         uniform vec3 uLeafColor;
         uniform vec3 uFallColor;
         uniform vec3 uUnder;
+        uniform vec3 uEdge;
+        uniform float uEdgeOn;
         uniform float uFall;
         uniform float uLumaNorm;
         uniform float uTrans;
@@ -217,7 +221,9 @@ function foliageMaterial({ map, luma, leaf, fall, under, translucency = 0.45, si
         float l = min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * uLumaNorm, 1.6);
         // Fall colour starts on the outer, sunlit leaves and works inward.
         float turned = smoothstep(vOrder * 0.75, vOrder * 0.75 + 0.35, uFall);
-        vec3 hue = mix(uLeafColor, uFallColor * (0.85 + 0.3 * vRand), turned);
+        // A variegated leaf's margin is painted lilac in the texture (more blue than green), and takes its own colour.
+        float rim = uEdgeOn * smoothstep(0.0, 0.12, diffuseColor.b - diffuseColor.g);
+        vec3 hue = mix(mix(uLeafColor, uEdge, rim), uFallColor * (0.85 + 0.3 * vRand), turned);
         // Leaf-to-leaf variation: a touch warmer or cooler, lighter or darker.
         hue *= mix(vec3(0.9, 0.96, 1.04), vec3(1.06, 1.03, 0.9), vRand) * (0.84 + 0.3 * fract(vRand * 7.31));
         // Undersides are paler (silver maple, aspen, willow).
@@ -477,6 +483,7 @@ export class TreeLibrary {
       p.leafArea = card.area;
       p.target = Math.round(target * maple.foliage.fill);
     } else {
+      if (sp.frame) p.frame = sp.frame;
       p.leaf = LEAF[sp.leaf];
       p.leafArea = leafCard(sp.leaf, this.high).area;
     }
@@ -555,7 +562,7 @@ export class TreeLibrary {
       const maple = cv && MAPLES[cv];
       const tex = maple ? sprayCard(cv, maple.leaf, maple.foliage, this.high) : leafCard(sp.leaf, this.high);
       const mat = maple ? mapleMaterial({ map: tex.map, luma: tex.luma, color: t.tint ? tintCalendar(maple.color, t.tint) : maple.color })
-        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, under: new THREE.Color(t.tint ? mixHex(new THREE.Color(LEAF[sp.leaf].underside).getHex(), t.tint.summer, 0.5) : LEAF[sp.leaf].underside) });
+        : foliageMaterial({ map: tex.map, luma: tex.luma, leaf: leafColor, fall: fallColor, edge: sp.edge, under: new THREE.Color(sp.under === 'leaf' ? mixHex(new THREE.Color(leafColor).getHex(), 0xb8b4a8, 0.3) : t.tint ? mixHex(new THREE.Color(LEAF[sp.leaf].underside).getHex(), t.tint.summer, 0.5) : LEAF[sp.leaf].underside) });
       const lv = g.leaves;
       const mesh = new THREE.InstancedMesh(maple ? sprayGeometry(tex.aspect) : leafGeometry(tex.aspect), mat, lv.count);
       fillAttrs(mesh.geometry, lv.rand, lv.ao, lv.order);
@@ -644,8 +651,8 @@ export class TreeLibrary {
     const n = orn.list.length;
     let mesh;
     if (orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke') {
-      const tex = flowerCard(orn.type, this.high);
-      const colors = t.bloom || DEFAULT_BLOOM[orn.type];
+      const tex = flowerCard(orn.type, this.high, orn.art);
+      const colors = orn.colors || t.bloom || DEFAULT_BLOOM[orn.type];
       mesh = new THREE.InstancedMesh(crossGeometry(orn.type === 'panicle' ? 0.75 : 1), flowerMaterial(tex.map, tex.luma, colors), n);
       fillAttrs(mesh.geometry, orn.list.map((o) => o.rand), null, null);
     } else if (orn.type === 'samara') {
@@ -664,6 +671,7 @@ export class TreeLibrary {
       const geo = orn.type === 'pod' ? sharedGeo('pod', podGeometry)
         : orn.type === 'cone' || orn.type === 'strobile' || orn.type === 'catkin' ? sharedGeo('cone', coneGeometry)
         : orn.type === 'acorn' ? sharedGeo('acorn', acornGeometry)
+        : orn.type === 'pussy' ? sharedGeo('pussy', () => new THREE.IcosahedronGeometry(0.5, 2).scale(0.55, 1, 0.55))
         : sharedGeo('berry', () => new THREE.IcosahedronGeometry(0.5, 1));
       const mat = new THREE.MeshStandardMaterial({ roughness: orn.type === 'berry' || orn.type === 'pome' ? 0.45 : 0.85 });
       mesh = new THREE.InstancedMesh(geo, mat, n);
@@ -799,7 +807,7 @@ function writeLeaves(mesh, season) {
 }
 
 /* Ornaments appear and go inside their window; flowers open and drop a few at a time. */
-const ORN_SIZE = { blossom: 0.42, panicle: 0.95, smoke: 1.8, bract: 0.45, samara: 0.42, catkin: 0.28, strobile: 0.12, acorn: 0.14, drupe: 0.06, pome: 0.1, berry: 0.06, pod: 1.2, cone: 0.35 };
+const ORN_SIZE = { blossom: 0.42, panicle: 0.95, smoke: 1.8, bract: 0.45, samara: 0.42, catkin: 0.28, strobile: 0.12, acorn: 0.14, drupe: 0.06, pome: 0.1, berry: 0.06, pussy: 0.11, pod: 1.2, cone: 0.35 };
 function writeOrnament(mesh, season) {
   const orn = mesh.userData.orn;
   const day = season.day ?? 60;
@@ -823,7 +831,7 @@ function writeOrnament(mesh, season) {
     }
   }
   if (orn.type === 'samara') mesh.material.color.set(0xffffff).lerp(_c.set(DRY_SEED), orn.ripens ? THREE.MathUtils.smoothstep(phase, 0.7, 1) : 0);
-  if (orn.bloom && mesh.material.userData.uniforms) mesh.material.userData.uniforms.uPhase.value = phase;
+  if ((orn.bloom || orn.colors) && mesh.material.userData.uniforms) mesh.material.userData.uniforms.uPhase.value = phase;
   const key = amount.toFixed(3);
   if (mesh.userData.seasonKey === key) return;
   mesh.userData.seasonKey = key;
@@ -835,6 +843,7 @@ function writeOrnament(mesh, season) {
     const k = o.rand < amount ? 1 : 0;
     const up = orn.type === 'blossom' || orn.type === 'panicle' || orn.type === 'smoke' || orn.type === 'bract' || orn.type === 'samara' ? 1 : -1;
     const dir = o.dir.clone();
+    if (orn.type === 'panicle' && orn.hang) dir.set(dir.x * 0.3, -1, dir.z * 0.3).normalize();
     if (up < 0 && !orn.up) dir.set(dir.x * 0.3, -1, dir.z * 0.3).normalize();
     const x = Math.abs(dir.y) < 0.95 ? V().crossVectors(dir, V(0, 1, 0)).normalize() : V(1, 0, 0);
     _m.makeBasis(x, up > 0 ? dir : dir.clone().negate(), V().crossVectors(x, up > 0 ? dir : dir.clone().negate()));

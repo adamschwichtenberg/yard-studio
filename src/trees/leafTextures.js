@@ -570,6 +570,74 @@ function paintBlossoms(g, N, rand) {
   }
 }
 
+/** One petal, from (x, y) out along angle a (0 = up), L long and w wide; `light` shades it. */
+function petal(g, x, y, a, L, w, light, tip = 0.62) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  const grd = g.createLinearGradient(0, 0, 0, -L);
+  grd.addColorStop(0, `hsl(0, 0%, ${light - 16}%)`);
+  grd.addColorStop(1, `hsl(0, 0%, ${light + 6}%)`);
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(-w * 0.6, -L * 0.25, -w * 0.62, -L * tip, 0, -L);
+  g.bezierCurveTo(w * 0.62, -L * tip, w * 0.6, -L * 0.25, 0, 0);
+  g.fill();
+  g.strokeStyle = `hsla(0, 0%, ${light - 30}%, .5)`;
+  g.lineWidth = L * 0.012;
+  g.stroke();
+  g.restore();
+}
+
+/** Tulip-shaped magnolia flower standing on its twig: overlapping petals in an upright goblet. */
+function paintGoblet(g, N, rand) {
+  const x = N / 2;
+  const y = N * 0.97;
+  const L = N * 0.86;
+  for (const [a, k, l] of [[-0.3, 0.9, 84], [0.28, 0.92, 86], [0.02, 1, 88], [-0.58, 0.84, 70], [0.56, 0.86, 72], [-0.17, 0.92, 62], [0.2, 0.9, 64]])
+    petal(g, x, y, a + (rand() - 0.5) * 0.06, L * k, N * 0.4, l, 0.7);
+}
+
+/** Star magnolia: a dozen or more narrow, straplike petals spread wide. */
+function paintStar(g, N, rand) {
+  const x = N / 2;
+  const y = N * 0.52;
+  for (let ring = 0; ring < 2; ring++) {
+    const n = ring ? 7 : 11;
+    for (let k = 0; k < n; k++) petal(g, x, y, (k / n) * Math.PI * 2 + ring * 0.3 + (rand() - 0.5) * 0.25, N * (ring ? 0.3 : 0.47) * (0.88 + rand() * 0.12), N * 0.14, 72 + rand() * 14, 0.75);
+  }
+  g.fillStyle = 'hsl(52, 50%, 62%)';
+  g.beginPath();
+  g.arc(x, y, N * 0.045, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** Double cherry: a hanging bunch of ruffled pompoms. */
+function paintPompoms(g, N, rand) {
+  for (const [cx, cy] of [[0.3, 0.3], [0.68, 0.26], [0.5, 0.52], [0.24, 0.66], [0.76, 0.62], [0.5, 0.8]]) {
+    const R = N * (0.17 + rand() * 0.03);
+    for (let ring = 0; ring < 4; ring++) {
+      const n = 11 - ring * 2;
+      const rr = R * (1 - ring * 0.24);
+      for (let k = 0; k < n; k++) petal(g, cx * N, cy * N, (k / n) * Math.PI * 2 + ring * 0.5 + rand() * 0.3, rr, rr * 0.62, 62 + ring * 5 + rand() * 14, 0.82);
+    }
+  }
+}
+
+/** Kousa dogwood: four pointed bracts about a small green button, several to a spray. */
+function paintKousa(g, N, rand) {
+  for (const [cx, cy, s] of [[0.28, 0.3, 1], [0.7, 0.28, 0.95], [0.5, 0.58, 1.05], [0.2, 0.74, 0.85], [0.79, 0.75, 0.9]]) {
+    const L = N * 0.235 * s;
+    const rot = rand() * 1.5;
+    for (let k = 0; k < 4; k++) petal(g, cx * N, cy * N, rot + (k * Math.PI) / 2, L, L * 0.95, k % 2 ? 84 : 76, 0.5);
+    g.fillStyle = 'hsl(75, 45%, 42%)';
+    g.beginPath();
+    g.arc(cx * N, cy * N, L * 0.13, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 /** Panicle hydrangea: a cone of tiny four-petal florets, point up (toward the card tip). */
 function paintPanicle(g, N, rand) {
   const base = N * 0.95;
@@ -639,6 +707,10 @@ const PAINTERS = {
   willow: paintWillow,
   locust: paintLocust,
   'bloom:crabapple': paintBlossoms,
+  'bloom:goblet': paintGoblet,
+  'bloom:star': paintStar,
+  'bloom:pompom': paintPompoms,
+  'bloom:kousa': paintKousa,
   'bloom:hydrangea': paintPanicle,
   'bloom:smoke': paintSmoke,
 };

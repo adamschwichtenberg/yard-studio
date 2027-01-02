@@ -114,7 +114,43 @@ export const LEAF = {
   japaneseelm: { outline: 'ovate', length: 2.9 * IN, width: 0.58, skew: 0.18, petiole: 0.3 * IN, petioleColor: '#4f4a2a', underside: '#a0ae8c', margin: 'double', veins: 'parallel' },
   // Black gum: elliptic, glossy, smooth edged. 3–5 in.
   blackgum: { wx: 0.8, outline: 'elliptic', length: 4 * IN, width: 0.55, petiole: 0.8 * IN, petioleColor: '#6a2a2a', underside: '#aab89a', margin: 'entire' },
+  // Chinkapin oak: a chestnut's leaf, long with a coarse tooth at every vein. 4–6 in.
+  chinkapin: { outline: 'chestnut', length: 5 * IN, width: 0.5, petiole: 1 * IN, petioleColor: '#8a8a4a', underside: '#bcc6ae', margin: 'entire', veins: 'parallel' },
+  // Black walnut: 15–23 slender, pointed leaflets. Leaf 12–24 in.
+  walnut: { outline: 'pinnate', pairs: 8, terminal: true, terminalAt: 0.14, lw: 0.17, aspect: 0.5, spread: 0.3, length: 15 * IN, petiole: 2 * IN, petioleColor: '#6a7a3a', underside: '#aabb90', margin: 'serrate' },
+  // Goldenrain tree: 7–15 leaflets, deeply toothed and cut. Leaf 9–15 in.
+  goldenrain: { outline: 'pinnate', pairs: 5, terminal: true, terminalAt: 0.24, lw: 0.27, aspect: 0.62, spread: 0.5, length: 11 * IN, petiole: 1.5 * IN, petioleColor: '#8a5a3a', underside: '#a8b890', margin: 'serrate' },
+  // Yellowwood: 7–9 broad, smooth leaflets, the last one largest. Leaf 8–12 in.
+  yellowwood: { outline: 'pinnate', pairs: 3, terminal: true, terminalAt: 0.36, lw: 0.33, aspect: 0.8, spread: 0.55, length: 10 * IN, petiole: 1.5 * IN, petioleColor: '#7a8a3a', underside: '#b4c49c', margin: 'entire' },
+  // European beech: oval, straight parallel veins, a wavy smooth edge. 2–4 in.
+  beech: { wx: 0.9, outline: 'ovate', length: 3.2 * IN, width: 0.6, petiole: 0.4 * IN, petioleColor: '#5a4a2a', underside: '#a8b494', margin: 'crenate', veins: 'parallel' },
+  copperbeech: { wx: 0.9, outline: 'ovate', length: 3.2 * IN, width: 0.6, petiole: 0.4 * IN, petioleColor: '#5a2a2a', underside: '#6a4a44', margin: 'crenate', veins: 'parallel' },
+  tricolorbeech: { wx: 0.9, outline: 'ovate', rim: 0.17, length: 3.4 * IN, width: 0.6, petiole: 0.4 * IN, petioleColor: '#5a2a2a', underside: '#a87078', margin: 'crenate', veins: 'parallel' },
+  // Flowering cherry: larger than a plum's, long-pointed, bristle-toothed. 3–5 in.
+  cherry: { wx: 0.84, outline: 'ovate', length: 4 * IN, width: 0.5, petiole: 1 * IN, petioleColor: '#8a3a2a', underside: '#a8b494', margin: 'double' },
+  // Paperbark maple: three small leaflets, coarsely toothed, silvery beneath. 3–5 in.
+  paperbark: { outline: 'pinnate', pairs: 1, terminal: true, terminalAt: 0.6, lw: 0.27, aspect: 0.95, spread: 0.75, length: 4.2 * IN, petiole: 1.2 * IN, petioleColor: '#9a5a4a', underside: '#c4d0c8', margin: 'crenate' },
+  // Miyabe maple: five blunt lobes, dull green, downy beneath. 3–5 in.
+  miyabe: { outline: 'palmate', lobes: 5, depth: 0.42, length: 3.8 * IN, width: 1.05, petiole: 2.5 * IN, petioleColor: '#7a7a3a', underside: '#b4c0a0', margin: 'entire' },
+  // Seven-son flower: narrow, folded, three long veins. 3–6 in.
+  sevenson: { wx: 0.8, outline: 'ovate', length: 4.4 * IN, width: 0.5, petiole: 0.6 * IN, petioleColor: '#7a6a3a', underside: '#a4b48c', margin: 'entire' },
+  // Pawpaw: huge, drooping, widest near the tip. 6–12 in.
+  pawpaw: { outline: 'obovate', length: 9 * IN, width: 0.45, petiole: 0.5 * IN, petioleColor: '#6a6a34', underside: '#b4c49c', margin: 'entire', veins: 'parallel' },
+  // Goat willow: oval and crinkled, gray-felted beneath. 2–4 in.
+  pussywillow: { wx: 0.8, outline: 'elliptic', length: 2.8 * IN, width: 0.55, petiole: 0.5 * IN, petioleColor: '#7a7a4a', underside: '#c4ccb8', margin: 'crenate' },
+  // Kousa dogwood: smaller and darker than flowering dogwood's, wavy edged. 2–4 in.
+  kousa: { wx: 0.78, outline: 'ovate', length: 3.2 * IN, width: 0.55, petiole: 0.4 * IN, petioleColor: '#6a3a2a', underside: '#b0bc9c', margin: 'entire', veins: 'parallel' },
 };
+
+/*
+ * Small weepers, grafted high on a straight stem (`UMBRELLA`) or staked up a
+ * leader (`FOUNTAIN`): the cascading frame that laceleaf maples grow on.
+ */
+const UMBRELLA = { kind: 'cascade', graft: true, fork: 0.7, limbs: 6, spread: 0.5, layers: 3, arches: 10, rise: 0.08, hang: 0.5, slope: 0.35, fan: 0.24, weep: 0.8, flat: 0.3, wander: 0.5, irregular: 0.35 };
+const FOUNTAIN = { kind: 'cascade', graft: true, leader: 0.3, fork: 0.93, limbs: 2, spread: 0.2, layers: 6, arches: 7, rise: 0.05, hang: 0.34, slope: 0.3, fan: 0.3, weep: 0.9, flat: 0.3, wander: 0.5, irregular: 0.45 };
+
+const MALUS_POME = { type: 'pome', from: 120, to: 300, color: [0x8a2a2a, 0x5a1a2a], winter: true };
+const ACORNS = { type: 'acorn', from: 110, to: 160, color: [0x7a7a3a, 0x7a5430], size: 0.9 };
 
 /*
  * Architecture, in the terms arborists use:
@@ -264,6 +300,80 @@ export const SPECIES = {
     pheno: { out: -3, drop: -7 } },
   pear: { leaf: 'pear', bark: 'brown', leader: false, angle: 36, tropism: 0.3, arrange: 'alternate', perShoot: 6, twiggy: 0.85, spurs: true,
     ornaments: [{ type: 'blossom', from: -6, to: 8, bloom: true, size: 2.1, many: 12 }] },
+  // White and English oak: massive, round and wide-armed. White oak's new leaves open rosy pink.
+  broadoak: { leaf: 'whiteoak', bark: 'oak', leader: false, angle: 56, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.7, scaffolds: 5, gnarl: 0.25, ornaments: [ACORNS] },
+  americanwhiteoak: { leaf: 'whiteoak', bark: 'oak', flush: { color: 0xbe8a84, from: 2, to: 22 }, leader: false, angle: 56, tropism: 0.05, arrange: 'alternate', perShoot: 6, twiggy: 0.7, scaffolds: 5, gnarl: 0.25, ornaments: [ACORNS] },
+  chinkapin: { leaf: 'chinkapin', bark: 'ash', leader: false, angle: 48, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.7, scaffolds: 5, gnarl: 0.1, ornaments: [{ ...ACORNS, size: 0.7 }] },
+  // American Dream and its kind: a straight leader and a tidy pyramid.
+  leaderoak: { leaf: 'swampoak', bark: 'oak', leader: true, angle: 52, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.7, ornaments: [ACORNS] },
+  // Sold as podless; Skyline keeps a leader, Sunburst's new leaves are gold until midsummer.
+  podlesslocust: { leaf: 'locust', bark: 'locust', leader: false, angle: 46, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  skylinelocust: { leaf: 'locust', bark: 'locust', leader: true, angle: 55, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.55 },
+  goldlocust: { leaf: 'locust', bark: 'locust', flush: { color: 0xd8c42c, from: 25, to: 90 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 6, twiggy: 0.55, scaffolds: 5 },
+  // Cottonwood: a huge open crown on a few great limbs, furrowed bark.
+  cottonwood: { leaf: 'poplar', bark: 'ash', leader: false, angle: 38, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.5, scaffolds: 4, gnarl: 0.1 },
+  miyabemaple: { leaf: 'miyabe', bark: 'maple', leader: false, angle: 40, tropism: 0.3, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5 },
+  paperbarkmaple: { leaf: 'paperbark', bark: 'cinnamon', leader: false, angle: 34, tropism: 0.35, arrange: 'opposite', perShoot: 6, twiggy: 0.8, scaffolds: 5 },
+  leaderplane: { leaf: 'planetree', bark: 'planetree', leader: true, angle: 56, tropism: 0.2, arrange: 'alternate', perShoot: 4, twiggy: 0.6,
+    ornaments: [{ type: 'drupe', from: 90, to: 330, color: [0x8a8a4a, 0x7a5a34], winter: true, size: 2.6 }] },
+  // Black walnut: a high, open crown of long feathery leaves, late to open and early to drop, and green tennis balls of fruit.
+  walnut: { leaf: 'walnut', bark: 'locust', leader: false, angle: 48, tropism: 0.15, arrange: 'alternate', perShoot: 4, twiggy: 0.4, scaffolds: 5,
+    ornaments: [{ type: 'drupe', from: 80, to: 155, color: [0x8a9a3a, 0x7a8434], size: 3.2 }] },
+  // Goldenrain tree: sprays of yellow flowers over the leaves in early summer, then papery lanterns.
+  goldenrain: { leaf: 'goldenrain', bark: 'ash', flush: { color: 0x8a4a3a, from: 8, to: 30 }, leader: false, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 4, twiggy: 0.6, scaffolds: 5,
+    ornaments: [{ type: 'panicle', from: 44, to: 70, bloom: true, size: 1.6, many: 3, loose: 0.8 }, { type: 'panicle', from: 72, to: 190, colors: [0xb8c060, 0xc8a070, 0x9a6a3a], size: 0.9 }] },
+  // Yellowwood: hanging chains of white pea flowers in late spring, on smooth gray limbs.
+  yellowwood: { leaf: 'yellowwood', bark: 'beech', leader: false, angle: 48, tropism: 0.15, arrange: 'alternate', perShoot: 4, twiggy: 0.6, scaffolds: 5,
+    ornaments: [{ type: 'panicle', from: 26, to: 42, bloom: true, hang: true, size: 1.5, many: 4, loose: 1 }] },
+  beech: { leaf: 'beech', bark: 'beech', leader: true, angle: 55, tropism: 0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.9 },
+  tricolorbeech: { leaf: 'tricolorbeech', bark: 'beech', edge: 0xe8a0a8, leader: true, angle: 48, tropism: 0.2, arrange: 'alternate', perShoot: 6, twiggy: 0.9 },
+  weepingbeech: { leaf: 'copperbeech', bark: 'beech', leader: true, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 7, twiggy: 0.8, weeping: true, frame: FOUNTAIN },
+  // Kwanzan: a stiff vase smothered in double pink pompoms as its bronze leaves open.
+  kwanzan: { leaf: 'cherry', bark: 'cherry', flush: { color: 0x9a5a3a, from: 4, to: 34 }, leader: false, angle: 34, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.7, scaffolds: 6, spurs: true,
+    ornaments: [{ type: 'blossom', from: -3, to: 14, bloom: true, art: 'pompom', size: 1.9, many: 4 }] },
+  weepingcherry: { leaf: 'cherry', bark: 'cherry', leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.5, weeping: true, frame: UMBRELLA,
+    ornaments: [{ type: 'blossom', from: -12, to: 3, bloom: true, size: 0.9, many: 6, fill: 1 }] },
+  // Redbuds grown as weepers: Ruby Falls up a stake, Lavender Twist over the top of one, its limbs zigzagging.
+  rubyfalls: { leaf: 'redbud', under: 'leaf', bark: 'brown', leader: false, angle: 56, tropism: -0.1, arrange: 'alternate', perShoot: 5, twiggy: 0.5, weeping: true, frame: { ...FOUNTAIN, layers: 5, arches: 7, hang: 0.42 },
+    ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 0.55, many: 3, fill: 0.9 }] },
+  lavendertwist: { leaf: 'redbud', bark: 'brown', leader: false, angle: 56, tropism: -0.1, arrange: 'alternate', perShoot: 5, twiggy: 0.5, weeping: true, frame: { ...UMBRELLA, wander: 1.5, fork: 0.66 },
+    ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 0.6, many: 3, fill: 0.9 }] },
+  // Armstrong Gold: a red maple as a tight column.
+  columnarredmaple: { leaf: 'redmaple', bark: 'smooth', leader: true, angle: 16, tropism: 0.7, arrange: 'opposite', perShoot: 6, twiggy: 0.8,
+    ornaments: [{ type: 'blossom', from: -16, to: -3, bloom: true }] },
+  // Forest Pansy: burgundy on both sides of the leaf, greening a little late in summer.
+  pansyredbud: { leaf: 'redbud', under: 'leaf', bark: 'brown', leader: false, angle: 56, tropism: 0.1, arrange: 'alternate', perShoot: 4, twiggy: 0.7, scaffolds: 4,
+    ornaments: [{ type: 'blossom', from: -12, to: 6, bloom: true, size: 1.5, many: 11, loose: 0.45 }, { type: 'pod', from: 90, to: 300, color: [0x7a4a3a, 0x4a2a1a], winter: true, size: 0.25 }] },
+  // Crabapples that differ from the round ones: no fruit (Spring Snow), or grafted to weep.
+  fruitlesscrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 34, tropism: 0.3, arrange: 'alternate', perShoot: 5, twiggy: 0.85, spurs: true, scaffolds: 5,
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 2.2, many: 12, loose: 1 }] },
+  // Pink Spires, Sugar Tyme: flowers so thick at full size that they hide the leaves.
+  showycrab: { leaf: 'crabapple', bark: 'crabapple', leader: false, angle: 28, tropism: 0.35, arrange: 'alternate', perShoot: 5, twiggy: 0.85, spurs: true, scaffolds: 5, shift: { from: 8, to: 38 },
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 2.2, many: 12, loose: 1 }, MALUS_POME] },
+  weepingcrab: { leaf: 'crabapple', under: 'leaf', bark: 'crabapple', shift: { from: 8, to: 45 }, leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.6, weeping: true, frame: UMBRELLA,
+    ornaments: [{ type: 'blossom', md: ['04-27', '05-29'], fade: 0.22, bloom: true, size: 1.5, many: 5, fill: 1 }, { ...MALUS_POME, size: 0.8 }] },
+  // Red horse chestnut: rosy spikes with yellow throats, and leaves that hold through summer.
+  redhorsechestnut: { leaf: 'buckeye', bark: 'oak', leader: false, angle: 42, tropism: 0.25, arrange: 'opposite', perShoot: 4, twiggy: 0.65, scaffolds: 5, pheno: { out: -5, drop: -5 },
+    ornaments: [{ type: 'panicle', from: 10, to: 30, bloom: true, size: 1.5, many: 3, loose: 1.2 }, { type: 'drupe', from: 100, to: 140, color: [0x8a6a3a, 0x5a3a20], size: 2 }] },
+  // Magnolias: big goblets on bare twigs (Ann, Jane, Galaxy, Butterflies) and many-petaled stars (Royal Star, Leonard Messel).
+  gobletmagnolia: { leaf: 'magnolia', bark: 'beech', leader: false, angle: 38, tropism: 0.35, arrange: 'alternate', perShoot: 4, twiggy: 0.65, scaffolds: 5,
+    ornaments: [{ type: 'blossom', from: -12, to: 8, bloom: true, art: 'goblet', size: 1.15, many: 2, stand: true }] },
+  treemagnolia: { leaf: 'magnolia', bark: 'beech', leader: true, angle: 42, tropism: 0.35, arrange: 'alternate', perShoot: 4, twiggy: 0.7,
+    ornaments: [{ type: 'blossom', from: -14, to: 5, bloom: true, art: 'goblet', size: 1.5, many: 3, stand: true }] },
+  starmagnolia: { leaf: 'magnolia', bark: 'beech', leader: false, angle: 44, tropism: 0.25, arrange: 'alternate', perShoot: 5, twiggy: 0.8, scaffolds: 6,
+    ornaments: [{ type: 'blossom', from: -18, to: 0, bloom: true, art: 'star', size: 1, many: 4 }] },
+  // Kousa dogwood: pointed white bracts above the leaves in June, raspberry-like fruit, mottled bark.
+  kousa: { leaf: 'kousa', bark: 'planetree', leader: false, angle: 50, tropism: 0.1, arrange: 'opposite', perShoot: 5, twiggy: 0.8, scaffolds: 5,
+    ornaments: [{ type: 'blossom', from: 34, to: 62, bloom: true, art: 'kousa', size: 1.8, many: 4, loose: 0.5 }, { type: 'drupe', from: 115, to: 165, color: [0xd05a62, 0xb83a48], size: 1.7 }] },
+  // Seven-son flower: cream flowers in late summer, then the sepals turn rose red. Tan bark in long strips.
+  sevenson: { leaf: 'sevenson', bark: 'tanpeel', leader: false, angle: 30, tropism: 0.3, arrange: 'opposite', perShoot: 5, twiggy: 0.75, scaffolds: 5, pheno: { out: -3, drop: 8 },
+    ornaments: [{ type: 'panicle', from: 100, to: 130, bloom: true, size: 1, many: 2 }, { type: 'panicle', from: 128, to: 176, colors: [0xd88a7a, 0xc83a50, 0xa83a48], size: 0.95, many: 2 }] },
+  pawpaw: { leaf: 'pawpaw', bark: 'smooth', leader: true, angle: 50, tropism: 0.15, arrange: 'alternate', perShoot: 5, twiggy: 0.5, pheno: { out: 8, drop: 0 },
+    ornaments: [{ type: 'drupe', from: 90, to: 150, color: [0x8a9a4a, 0xa0a048], size: 3.6 }] },
+  // Weeping pussy willow: silver catkins down every cord in early spring, gold with pollen as they age.
+  pussywillow: { leaf: 'pussywillow', bark: 'willow', leader: false, angle: 60, tropism: -0.1, arrange: 'alternate', perShoot: 6, twiggy: 0.4, weeping: true, frame: { ...UMBRELLA, layers: 3, arches: 14, slope: 0.25, weep: 1 },
+    pheno: { out: -4, drop: 4 },
+    ornaments: [{ type: 'pussy', from: -42, to: -2, bloom: true, color: [0xd8d8cc, 0xd4cc90], fill: 1 }] },
   blackgum: { leaf: 'blackgum', bark: 'oak', leader: true, angle: 78, tropism: 0, arrange: 'alternate', perShoot: 6, twiggy: 0.75 },
 
   // Conifers keep their branches, needles and colors in conifers.js and coniferSpecies.js; here, only bark and leaf season.
@@ -292,6 +402,8 @@ export const SPECIES = {
    leaf-drop dates, in days (+ later). Also used by the shade engine. */
 const PHENO = {
   buroak: { out: 7, drop: 0 }, swampoak: { out: 7, drop: 0 }, locust: { out: 7, drop: -7 },
+  podlesslocust: { out: 7, drop: -7 }, skylinelocust: { out: 7, drop: -7 }, goldlocust: { out: 7, drop: -7 }, walnut: { out: 12, drop: -12 },
+  cottonwood: { out: 0, drop: -5 }, broadoak: { out: 5, drop: 6 }, americanwhiteoak: { out: 7, drop: 3 }, chinkapin: { out: 7, drop: 0 }, leaderoak: { out: 7, drop: 0 }, leaderplane: { out: 7, drop: 0 },
   willow: { out: -10, drop: 12 }, aspen: { out: 0, drop: -5 }, poplar: { out: 0, drop: -5 }, columnaraspen: { out: 0, drop: -5 },
 };
 /*
@@ -310,6 +422,10 @@ const GROWTH = {
   mtnash: 1.4, pagoda: 1, dogwood: 1, ironwood: 0.9, bluebeech: 0.9, ginkgo: 1.1, magnolia: 1.3, densemagnolia: 0.8, redbud: 1.6, bronzeredbud: 1.6,
   sweetgum: 1.7, tulip: 2.5, blackgum: 1, broadleaf: 1.5, planetree: 2.5, katsura: 1.8, pear: 1.7,
   ivorybirch: 2.2, dwarfbirch: 0.5, japaneseelm: 1.7, earlysugar: 1.2, scorchfree: 1.2, pekinlilac: 1.2,
+  broadoak: 1.3, americanwhiteoak: 1, chinkapin: 1.3, leaderoak: 1.6, podlesslocust: 2.2, skylinelocust: 2, goldlocust: 1.8, cottonwood: 4,
+  miyabemaple: 1.6, paperbarkmaple: 0.8, leaderplane: 2.5, walnut: 1.8, goldenrain: 1.3, yellowwood: 1.2, beech: 1, tricolorbeech: 0.8, weepingbeech: 1,
+  kwanzan: 1.6, weepingcherry: 1, rubyfalls: 0.8, columnarredmaple: 2, pansyredbud: 1.5, lavendertwist: 0.8, fruitlesscrab: 1.4, showycrab: 1.3, weepingcrab: 0.9, redhorsechestnut: 1,
+  gobletmagnolia: 1, treemagnolia: 1.5, starmagnolia: 0.7, kousa: 1.1, sevenson: 1.4, pawpaw: 1.2, pussywillow: 1,
   spruce: 1, bluespruce: 1, norway: 2, weepingspruce: 0.7, fir: 1, pine: 0.5, redpine: 1.5, whitepine: 2.2,
   scotchpine: 1.5, tamarack: 2, arborvitae: 0.9, juniper: 1, yew: 0.5,
   cedar: 1.1, hemlock: 1.1, falsecypress: 0.5, sequoia: 1.25, redwood: 0.6, baldcypress: 0.6,
@@ -350,6 +466,41 @@ const BROADLEAF_BY_NAME = [
   [/pekin lilac|copper curls/, 'pekinlilac'],
   [/northern herald/, 'bronzeredbud'],
   [/spring welcome/, 'densemagnolia'],
+  // Varieties and trees with a model of their own, before the genus they would fall into
+  [/spring snow/, 'fruitlesscrab'],
+  [/pink spires|sugar tyme/, 'showycrab'],
+  [/ruby tears|louisa|weeping crab/, 'weepingcrab'],
+  [/pussy ?willow|salix caprea|discolor/, 'pussywillow'],
+  [/armstrong/, 'columnarredmaple'],
+  [/skyline/, 'skylinelocust'],
+  [/shademaster/, 'podlesslocust'],
+  [/sunburst|suncole/, 'goldlocust'],
+  [/new horizon/, 'japaneseelm'],
+  [/miyabe|state street/, 'miyabemaple'],
+  [/paperbark|griseum/, 'paperbarkmaple'],
+  [/heritage.*birch/, 'ivorybirch'],
+  [/chinkapin|chinquapin|muehlenbergii/, 'chinkapin'],
+  [/american dream|jfs-kw12qb/, 'leaderoak'],
+  [/(?<!swamp )white oak/, 'americanwhiteoak'],
+  [/exclamation/, 'leaderplane'],
+  [/walnut|juglans/, 'walnut'],
+  [/golden ?rain|koelreuteria/, 'goldenrain'],
+  [/yellow ?wood|cladrastis/, 'yellowwood'],
+  [/purple fountain|weeping.*beech/, 'weepingbeech'],
+  [/tri-?color.*beech|roseomarginata/, 'tricolorbeech'],
+  [/(?<!blue |water )beech|fagus/, 'beech'],
+  [/kwanzan|kanzan/, 'kwanzan'],
+  [/snow fountain|weeping.*cherry/, 'weepingcherry'],
+  [/forest pansy/, 'pansyredbud'],
+  [/ruby falls/, 'rubyfalls'],
+  [/lavender twist|weeping.*redbud/, 'lavendertwist'],
+  [/fort mcnair|red horse ?chestnut|carnea/, 'redhorsechestnut'],
+  [/galaxy|butterflies/, 'treemagnolia'],
+  [/\bann\b.*magnolia|\bjane\b.*magnolia|saucer magnolia/, 'gobletmagnolia'],
+  [/star magnolia|royal star|leonard messel|stellata/, 'starmagnolia'],
+  [/kousa/, 'kousa'],
+  [/seven-? ?son|heptacodium/, 'sevenson'],
+  [/paw ?paw|asimina/, 'pawpaw'],
   [/hydrangea/, 'hydrangea'],
   [/crab|prairifire/, 'crabapple'],
   [/apple|honeycrisp|domestica/, 'apple'],
@@ -357,7 +508,7 @@ const BROADLEAF_BY_NAME = [
   [/japanese maple|palmatum|bloodgood/, 'jmaple'],
   [/sugar maple|saccharum\b|fall fiesta|unity/, 'sugarmaple'],
   [/silver maple|saccharinum/, 'silvermaple'],
-  [/red maple|rubrum|northwood|firedance/, 'redmaple'],
+  [/red maple|rubrum|northwood|firedance|red sunset/, 'redmaple'],
   [/box ?elder|negundo/, 'boxelder'],
   [/crimson king|royal red|norway maple|platanoides|crimson sunset/, 'norwaymaple'],
   [/maple/, 'maple'],
@@ -416,6 +567,8 @@ export function speciesFor(t) {
     return 'spruce';
   }
   if (/aspen/.test(n)) return narrow ? 'columnaraspen' : 'aspen';
+  if (/^((eastern|plains) )?cottonwood/.test(n) && !narrow) return 'cottonwood';
+  if (/^english oak/.test(n) && !narrow) return 'broadoak';
   if (/poplar|cottonwood/.test(n)) return narrow ? 'columnaraspen' : 'poplar';
   for (const [re, key] of BROADLEAF_BY_NAME) {
     if (!re.test(n)) continue;

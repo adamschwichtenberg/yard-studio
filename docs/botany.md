@@ -99,6 +99,16 @@ From [NDSU Select](https://www.ndsu.edu/agriculture/extension/extension-topics/g
 - Other plants already here keep their sizes and gained NDSU's zones. NDSU's own mature sizes are larger for Prairie Dream birch (50 x 40 ft, here 40 x 25), Prairie Expedition elm (60 x 40, here 50 x 30) and Royal Splendor spruce (40 x 25, here Iseli's 25 x 15).
 - Prairie Statesman pine is entered at a mature 25 x 9 ft, the yard owner's figure, between Iseli's garden size (12 x 6) and NDSU's 30 x 15. It slows down as it nears that height.
 
+## The next most common deciduous trees
+
+Forty-six trees ranked by about 580,000 public tree records in Bismarck, Sioux Falls, Grand Forks, Madison, Denver and Aurora CO, plus 12 mainstream nursery lists, with Pink Spires and Ruby Tears crabapples added by request. Plain American linden, Norway maple, littleleaf linden, American elm, red maple and ginkgo were left out because several named varieties of each are already here. Photos were the reference for looks and are not in this repository.
+
+- Size, zone, flower and leaf color from garden-center plant finders ([Gertens](https://plants.gertens.com/12070009/SiteMap) and others on the same database) and the [J. Frank Schmidt catalog](https://jfschmidt.com/wp-content/uploads/2026/06/jfs_cat_26_27_priceless.pdf). Where they differ, the entry sits between them.
+- Zone 5 here means most sources say 5; some garden centers list a few of them (Galaxy magnolia, kousa dogwood, paperbark maple, Fort McNair horse chestnut) at 4b.
+- A grafted weeper (Louisa, Ruby Tears, Lavender Twist, Snow Fountains, weeping pussy willow) is as tall as its graft or stake, so its height is a typical nursery size.
+- Yearly growth is an estimate from the sources' "slow", "medium" and "fast".
+- New frames in `src/botany/species.js`: `UMBRELLA` (grafted on a stem) and `FOUNTAIN` (staked up a leader), both on the cascading frame the laceleaf maples use.
+
 ## Conifers in photo mode
 
 Photo mode traces real light, and light fades fast inside tightly packed needles, so dense mugos, black pines and dwarf spruces used to come out nearly black. Each kind of shoot now has its own needle brightness in photo mode, measured against the normal view: packed tufts, plumes and mounds are lifted the most, open sprays and weeping curtains only a little. The settings are `PHOTO_LIFT` and `BOUGH_LIFT` in `src/botany/conifers.js`. The normal view does not use them, and they do not touch the maples.

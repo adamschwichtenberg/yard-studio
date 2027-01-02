@@ -21,8 +21,8 @@ const V = new THREE.Vector3();
 
 const recolorCache = new Map();
 /** Canvas copy of a luminance-drawn texture, coloured to `color` (linear) with brightness normalised by `norm`. */
-function recolor(tex, color, norm, masks = null) {
-  const key = `${tex.uuid}|${color.getHexString()}|${norm.toFixed(3)}`;
+function recolor(tex, color, norm, masks = null, rim = null) {
+  const key = `${tex.uuid}|${color.getHexString()}|${norm.toFixed(3)}${rim ? '|' + rim.getHexString() : ''}`;
   if (recolorCache.has(key)) return recolorCache.get(key);
   const img = masks ? tex.userData.canvas : tex.image;
   const c = document.createElement('canvas');
@@ -51,9 +51,11 @@ function recolor(tex, color, norm, masks = null) {
       continue;
     }
     const l = Math.min(1.6, (0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2])) * norm);
-    px[i] = enc(color.r * l);
-    px[i + 1] = enc(color.g * l);
-    px[i + 2] = enc(color.b * l);
+    // A variegated margin is painted lilac, like the live leaf shader reads it.
+    const col = rim && px[i + 2] > px[i + 1] + 12 ? rim : color;
+    px[i] = enc(col.r * l);
+    px[i + 1] = enc(col.g * l);
+    px[i + 2] = enc(col.b * l);
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c);
@@ -139,13 +141,17 @@ function photoMaterial(mat, mesh) {
     return new THREE.MeshStandardMaterial({ map: recolorPlant(mat.map, mat.userData.plantUniforms), alphaTest: mat.alphaTest, side: THREE.DoubleSide, roughness: 0.72 });
   }
   if (u?.uLeafColor) {
-    const col = u.uLeafColor.value.clone().lerp(u.uFallColor.value, Math.min(1, (u.uFall?.value || 0) * 1.1));
-    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, col, u.uLumaNorm.value), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.65 });
+    const turned = Math.min(1, (u.uFall?.value || 0) * 1.1);
+    const col = u.uLeafColor.value.clone().lerp(u.uFallColor.value, turned);
+    const rim = u.uEdgeOn?.value ? u.uEdge.value.clone().lerp(u.uFallColor.value, turned) : null;
+    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, col, u.uLumaNorm.value, null, rim), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.65 });
   }
   if (u?.uC0) {
     const ph = u.uPhase.value;
     const col = ph < 0.5 ? u.uC0.value.clone().lerp(u.uC1.value, ph * 2) : u.uC1.value.clone().lerp(u.uC2.value, ph * 2 - 1);
-    return new THREE.MeshStandardMaterial({ map: recolor(mat.map, col, u.uLumaNorm.value), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+    // Petals glow a little, as the live material's do; without it a flowering crown goes dark in its own shade.
+    const map = recolor(mat.map, col, u.uLumaNorm.value);
+    return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   }
   if (mat.transparent && mat.map && mesh.geometry.type === 'CircleGeometry') {
     // Mulch rings and leaf litter: world-tiled texture with a soft edge.

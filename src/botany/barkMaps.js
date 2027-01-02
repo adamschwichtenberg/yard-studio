@@ -65,7 +65,7 @@ const BY_KIND = {
 };
 
 export function barkMaps(kind) {
-  if (kind === 'birch' || kind === 'planetree' || PEELING[kind]) return paintedBark(kind);
+  if (kind === 'birch' || kind === 'planetree' || kind === 'beech' || PEELING[kind]) return paintedBark(kind);
   const b = BY_KIND[kind];
   if (!b) return null;
   const [d, n, size, [mr, mg, mb]] = SCANS[b[0]];
@@ -80,6 +80,9 @@ export function barkMaps(kind) {
 const PEELING = {
   riverbirch: { base: '#b07a5a', hue: [18, 14], sat: [38, 20], light: [48, 24], color: 0xe2dad0 },
   ivorybirch: { base: '#dccbb2', hue: [26, 12], sat: [28, 26], light: [70, 20], color: 0xeee6da, curl: 0.24 },
+  // Paperbark maple: thin cinnamon curls. Seven-son flower: long pale tan strips.
+  cinnamon: { base: '#a4532e', hue: [14, 12], sat: [44, 22], light: [34, 26], color: 0xe0d4cc, curl: 0.12 },
+  tanpeel: { base: '#c9b498', hue: [28, 10], sat: [20, 18], light: [58, 22], color: 0xe6e0d6, upright: true },
   copper: { base: '#a8713f', hue: [22, 12], sat: [36, 22], light: [42, 24], color: 0xd8d0c8 },
 };
 const painted = {};
@@ -137,10 +140,27 @@ function paintedBark(kind) {
         g.fill();
       }
     }
+  } else if (kind === 'beech') {
+    // Smooth, skin-like gray with faint mottling and fine level creases.
+    g.fillStyle = '#a3a59d';
+    g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 150; i++) {
+      const v = r() < 0.5 ? 255 : 60;
+      g.fillStyle = `rgba(${v},${v},${v - 8},${0.03 + r() * 0.06})`;
+      const x = r() * N, y = r() * N, a = 12 + r() * 46, b = a * (0.35 + r() * 0.5);
+      for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+        g.beginPath();
+        g.ellipse(x + ox, y + oy, a, b, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.fillStyle = 'rgba(58,58,52,.3)';
+    for (let i = 0; i < 90; i++) g.fillRect(r() * N, r() * N, 8 + r() * 42, 1 + r());
   } else {
-    const { base, hue, sat, light, curl = 0 } = PEELING[kind];
+    const { base, hue, sat, light, curl = 0, upright } = PEELING[kind];
     g.fillStyle = base;
     g.fillRect(0, 0, N, N);
+    if (upright) g.setTransform(0, 1, 1, 0, 0, 0); // strips that run up the trunk
     for (let i = 0; i < 420; i++) {
       const L = 50 + r() * 60;
       g.fillStyle = curl && r() < curl ? `hsl(${18 + r() * 10}, 48%, ${44 + r() * 14}%)` : `hsl(${hue[0] + r() * hue[1]}, ${sat[0] + r() * sat[1]}%, ${light[0] + r() * light[1]}%)`;
@@ -160,6 +180,6 @@ function paintedBark(kind) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  painted[kind] = { map, texSize: kind === 'planetree' ? 3.6 : 1.6, tinted: true, color: new THREE.Color(PEELING[kind]?.color ?? 0xf4f2ee) };
+  painted[kind] = { map, texSize: kind === 'planetree' ? 3.6 : kind === 'beech' ? 2.4 : 1.6, tinted: true, color: new THREE.Color(PEELING[kind]?.color ?? (kind === 'beech' ? 0xb4b4ac : 0xf4f2ee)) };
   return painted[kind];
 }
